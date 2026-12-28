@@ -1,0 +1,22 @@
+version: 2
+updates:
+  # Keeps the pinned commits of our actions current. Someone reviews every one; never merged automatically.
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7 # a bad release is usually found within days
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Security fixes only: a limit of 0 switches ordinary version updates off.
+  # Each one also needs new checksums in gradle/verification-metadata.xml.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0

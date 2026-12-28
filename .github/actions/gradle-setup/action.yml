@@ -1,0 +1,32 @@
+name: Set up the build
+description: Java, the Android SDK packages and Gradle, the same in every job.
+
+inputs:
+  cache:
+    description: "'write' saves the Gradle cache on main, 'read' only uses it, 'off' starts clean."
+    required: false
+    default: read
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: 21
+
+    - name: Install the Android SDK packages
+      shell: bash
+      run: |
+        manager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+        # sdkmanager closes its input early, which "yes" reports as an error.
+        (yes || true) | "$manager" --licenses >/dev/null
+        "$manager" --install "platforms;android-37.2" "build-tools;37.0.0" "platform-tools" >/dev/null
+        test -f "$ANDROID_HOME/platforms/android-37.2/android.jar"
+
+    # Also checks gradle-wrapper.jar against Gradle's published checksums.
+    - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      with:
+        cache-provider: basic
+        cache-disabled: ${{ inputs.cache == 'off' }}
+        cache-read-only: ${{ inputs.cache != 'write' || github.ref != 'refs/heads/main' }}

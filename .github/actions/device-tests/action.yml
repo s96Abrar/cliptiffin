@@ -1,0 +1,132 @@
+name: Device tests
+description: Boots an emulator, runs scripts/run_device_tests.sh and uploads the pictures and reports.
+
+inputs:
+  api-level:
+    description: Android API level of the emulator
+    required: true
+  target:
+    description: Kind of system image
+    required: true
+  suffix:
+    description: Added to the names of the uploads, so that several jobs of one run don't collide
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Let the emulator use hardware acceleration
+      shell: bash
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+          | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+        sudo udevadm control --reload-rules
+        sudo udevadm trigger --name-match=kvm
+        test -e /dev/kvm
+
+    # Built first, so that the compiler and the emulator don't compete.
+    - name: Build the test apps
+      shell: bash
+      run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+
+    - name: Restore the booted emulator of an earlier run
+      id: snapshot
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.android/avd/*
+          ~/.android/adb*
+        key: avd-${{ runner.os }}-${{ inputs.api-level }}-${{ inputs.target }}-1
+
+    # If this fails, the first try below boots from nothing, so it isn't an error yet.
+    - name: Boot once and keep the snapshot
+      if: steps.snapshot.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+      with:
+        api-level: ${{ inputs.api-level }}
+        target: ${{ inputs.target }}
+        arch: x86_64
+        profile: pixel_6
+        cores: 4
+        emulator-boot-timeout: 300
+        force-avd-creation: false
+        emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+        script: echo "The snapshot is ready"
+
+    - name: Run on the emulator
+      id: first
+      continue-on-error: true
+      uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+      with:
+        api-level: ${{ inputs.api-level }}
+        target: ${{ inputs.target }}
+        arch: x86_64
+        profile: pixel_6
+        cores: 4
+        emulator-boot-timeout: 300
+        force-avd-creation: false
+        emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+        script: scripts/run_device_tests.sh
+
+    # run_device_tests.sh writes this file as soon as the emulator is up. Without it, the emulator
+    # failed to start, and one more try is fair. A failed test is never run again.
+    - name: Did the emulator start?
+      id: boot
+      if: steps.first.outcome == 'failure'
+      shell: bash
+      run: |
+        if [ -f build/device/started ]; then
+          echo "retry=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "::warning::The emulator didn't start. Trying once more with a new one."
+          echo "retry=true" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Run on a new emulator, only after a failed start
+      id: second
+      if: steps.boot.outputs.retry == 'true'
+      continue-on-error: true
+      uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+      with:
+        api-level: ${{ inputs.api-level }}
+        target: ${{ inputs.target }}
+        arch: x86_64
+        profile: pixel_6
+        cores: 4
+        emulator-boot-timeout: 300
+        force-avd-creation: true
+        emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+        script: scripts/run_device_tests.sh
+
+    - name: Upload the screenshots
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ui-screens${{ inputs.suffix }}
+        path: build/device/ui-screens
+        if-no-files-found: warn
+        retention-days: 14
+
+    - name: Upload the reports
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: device-reports${{ inputs.suffix }}
+        path: |
+          build/device/*.txt
+          app/build/reports/androidTests
+          app/build/outputs/androidTest-results
+        if-no-files-found: warn
+        retention-days: 14
+
+    - name: Result
+      if: always()
+      shell: bash
+      env:
+        FIRST: ${{ steps.first.outcome }}
+        SECOND: ${{ steps.second.outcome }}
+      run: |
+        echo "First try: $FIRST. Second try: $SECOND."
+        [ "$FIRST" = success ] || [ "$SECOND" = success ]
