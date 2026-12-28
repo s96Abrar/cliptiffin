@@ -251,3 +251,54 @@ val repoChecks = tasks.register("repoChecks") {
     dependsOn(checkForbidden, checkFixtures, checkWorkflows, checkManifest)
 }
 tasks.named("check") { dependsOn(repoChecks) }
+
+// --- Fixtures, screenshots and coverage (P1.5) ---
+
+android {
+    sourceSets {
+        // Tests read a shared case file as "/fixtures/<name>".
+        getByName("test").resources.directories += rootProject.file("docs/testing").path
+        // The same fakes work on the emulator.
+        getByName("androidTest").kotlin.directories += file("src/test/java/app/cliptiffin/fakes").path
+    }
+}
+
+roborazzi {
+    outputDir.set(layout.projectDirectory.dir("src/test/snapshots"))
+}
+
+// Coverage counts only where there is no Android (TRD section 12.1). Screens have screenshots.
+kover {
+    reports {
+        filters {
+            includes {
+                classes(
+                    "app.cliptiffin.core.*",
+                    "app.cliptiffin.link.*",
+                    "app.cliptiffin.watch.*",
+                    "app.cliptiffin.engine.YtDlpCommands*",
+                    "app.cliptiffin.engine.YtDlpErrorMapper*",
+                    "app.cliptiffin.engine.FormatSizes*",
+                    "app.cliptiffin.engine.Redactor*",
+                    "app.cliptiffin.engine.ReleaseVerifier*",
+                    "app.cliptiffin.files.FileNames*",
+                    "app.cliptiffin.files.CleanupPolicy*",
+                    "app.cliptiffin.transcript.CaptionParser*",
+                    "app.cliptiffin.transcript.TranscriptExporter*",
+                    "app.cliptiffin.transcript.TranscriptImporter*",
+                )
+            }
+        }
+        // Without this, "check" would also compile and test the release and preview apps.
+        total {
+            verify { onCheck = false }
+        }
+        variant("debug") {
+            verify {
+                rule("At least 90 % of lines in pure code") { minBound(90) }
+            }
+        }
+    }
+}
+
+tasks.named("check") { dependsOn("verifyRoborazziDebug", "koverVerifyDebug") }
