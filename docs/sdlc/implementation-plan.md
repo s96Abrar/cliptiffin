@@ -51,7 +51,7 @@ Paths below are relative to `app/src/main/java/app/cliptiffin/` unless they star
 ### P1.1 Gradle project
 Traces: NFR-COMP-1, NFR-SIZE-1
 - **Files:** `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/libs.versions.toml`, `gradle/wrapper/*`, `gradlew`, `gradlew.bat`, `app/build.gradle.kts`, `app/proguard-rules.pro`, `app/src/main/AndroidManifest.xml`, `ClipTiffinApp.kt`, `MainActivity.kt`, `app/src/main/res/xml/data_extraction_rules.xml`, `version.txt` (`0.1.0`), `config/preview.p12`.
-- **Tasks:** Enter the versions of TRD §2.1 and settings of §2.2. Add all libraries now. `MainActivity` shows the word ClipTiffin from `strings.xml`. Three build types. `versionCode` from the commit count through `providers.exec`; if git is missing, the build fails with a clear message. The preview key: alias, passwords and purpose stand openly in `app/build.gradle.kts`, see release plan §3.
+- **Tasks:** Enter the versions of TRD §2.1 and settings of §2.2. Add all libraries now. `MainActivity` shows the word ClipTiffin from `strings.xml`. Three build types. `versionCode` from the commit count through `providers.exec`; if git or its history is missing, the build fails with a clear message, and `-PversionCode=<number>` helps those who build from a source archive. The preview key: alias, passwords and purpose stand openly in `app/build.gradle.kts`, see release plan §3.
 - **Tests:** none.
 - **Done when:** `./gradlew assembleDebug assemblePreview assembleRelease` succeeds from a clean clone.
 
@@ -65,7 +65,7 @@ Traces: NFR-REL-1
 ### P1.3 Dependency verification
 Traces: NFR-SEC-2
 - **Files:** `gradle/verification-metadata.xml`, `gradle/wrapper/gradle-wrapper.properties`.
-- **Tasks:** Write SHA-256 for every artifact, for the tasks `check`, `assembleDebug`, `assemblePreview`, `assembleRelease`, `assembleDebugAndroidTest`. Add `distributionSha256Sum`. Compare the Gradle hash with the one on gradle.org.
+- **Tasks:** Write SHA-256 for every artifact, for the tasks `check`, `assembleDebug`, `assemblePreview`, `assembleRelease`, `assembleDebugAndroidTest`, `connectedDebugAndroidTest`. Start with an empty Gradle cache: with a used one Gradle leaves out parent and BOM files. Add `distributionSha256Sum`. Compare the Gradle hash with the one on gradle.org.
 - **Tests:** TC-CI-2.
 - **Done when:** the tasks above succeed with an empty Gradle cache, and fail after one hash is changed.
 
@@ -79,21 +79,21 @@ Traces: NFR-SEC-2, NFR-PRIV-1
 ### P1.5 Tests, screenshots and coverage set up
 Traces: NFR-UX-1
 - **Files:** `app/build.gradle.kts`, one sample screenshot test and its picture, one emulator test that starts `MainActivity`, `config/min-device-tests.txt` (`1`).
-- **Tasks:** Roborazzi, with `verifyRoborazziDebug` part of `check`. Kover rule for the packages in TRD §12.1. Task that copies `docs/testing/fixtures` into the test resources. `fakes/` shared with `androidTest`.
+- **Tasks:** Roborazzi, with `verifyRoborazziDebug` part of `check`. Kover rule for the packages in TRD §12.1. `docs/testing` as a resource folder of the JVM tests. `fakes/` shared with `androidTest`.
 - **Tests:** none.
 - **Done when:** `./gradlew check` fails after the sample picture is deleted, and passes with it.
 
 ### P1.6 Pull request workflow
 Traces: NFR-SEC-2, NFR-SIZE-1
-- **Files:** `.github/workflows/ci.yml`, `.github/workflows/device-extra.yml`, `.github/dependabot.yml`, `scripts/run_device_tests.sh`.
+- **Files:** `.github/workflows/ci.yml`, `.github/workflows/device-extra.yml`, `.github/dependabot.yml`, `.github/actions/` (steps that several jobs share), `scripts/run_device_tests.sh`, `scripts/check_release_apk.sh`.
 - **Tasks:** Jobs `check`, `release-build`, `device` as in TRD §12.2; check out the full history, because the version code needs it. `release-build` also checks the APK size. `run_device_tests.sh` counts finished tests in the result files and fails below the number in `config/min-device-tests.txt`. Later steps raise that number whenever they add an emulator test.
 - **Tests:** TC-REL-3.
 - **Done when:** all three jobs are green on the pull request, and `device` fails when the minimum is set to 99.
 
 ### P1.7 Preview APK workflow
 Traces: NFR-COMP-1
-- **Files:** `.github/workflows/preview-apk.yml`.
-- **Tasks:** Started by hand, on any branch. Builds `assemblePreview`, renames the file to `cliptiffin-preview-<versionCode>.apk`, adds its SHA-256 as a text file and uploads both as one artifact, kept 30 days. The run's summary shows version, commit and hash. No secrets.
+- **Files:** `.github/workflows/preview-apk.yml`, `scripts/pack_preview.sh`, `scripts/preview_summary.sh`.
+- **Tasks:** Started by hand, on any branch. Builds `assemblePreview`, renames the file to `cliptiffin-preview-<versionCode>.apk`, adds `SHA256SUMS.txt` and `INSTALL.txt` and uploads the three as one artifact, `cliptiffin-preview-<versionName>-<versionCode>`, kept 30 days. An optional note is shown in the summary. The run's summary shows version, commit and hash. No secrets.
 - **Tests:** none.
 - **Done when:** `apksigner verify` in the workflow accepts the APK, and `aapt2 dump badging` shows `app.cliptiffin.preview`.
 
@@ -237,7 +237,7 @@ Traces: FR-20
 ### P4.1 Share receiver and save sheet
 Traces: FR-01, FR-02, FR-03, FR-24, FR-25, NFR-SEC-1
 - **Files:** `share/ShareReceiverActivity.kt`, `share/SaveCopiedActivity.kt`, `ui/save/SaveSheet.kt`, `ui/save/SaveViewModel.kt`, `app/src/main/res/xml/shortcuts.xml`, manifest.
-- **Tasks:** Brief S-02, every row of its table, name editing included. A see-through activity in its own task that returns to the other app. Launcher shortcut "Save copied link"; its activity is not exported.
+- **Tasks:** Brief S-02, every row of its table, name editing included. A see-through activity in its own task that returns to the other app. Add it to `config/manifest-allowlist.json`. Launcher shortcut "Save copied link"; its activity is not exported.
 - **Tests:** TC-SAVE-1, TC-SAVE-4, TC-SAVE-5, TC-SAVE-8, TC-SAVE-11, TC-REN-1, TC-WCH-4, TC-SEC-3, TC-UI-1.
 - **Done when:** all pass and S-02 has a picture for each state.
 
@@ -416,7 +416,7 @@ Traces: FR-10, FR-18, NFR-REL-1
 ### P6.5 Notifications
 Traces: FR-10
 - **Files:** `jobs/AndroidQueueNotifier.kt`.
-- **Tasks:** The channels and texts of the brief. Permission asked once, after the first job is queued. Open screen → snackbar instead of notification. No "needs you" for `EXTRACTOR_OUTDATED`.
+- **Tasks:** `POST_NOTIFICATIONS` in the manifest and in `config/manifest-allowlist.json`. The channels and texts of the brief. Permission asked once, after the first job is queued. Open screen → snackbar instead of notification. No "needs you" for `EXTRACTOR_OUTDATED`.
 - **Tests:** TC-JOB-13, TC-JOB-22.
 - **Done when:** both pass.
 
@@ -590,7 +590,7 @@ Traces: FR-20, NFR-LIC-1
 ### P10.1 Accessibility, landscape and large text
 Traces: NFR-A11Y-1, NFR-L10N-1, NFR-UX-1
 - **Files:** any screen with a fault; screenshots.
-- **Tasks:** Go through brief §10 and §11 for every screen at 130 % and 200 %, in landscape, right-to-left, without animations.
+- **Tasks:** Go through brief §10 and §11 for every screen at 130 % and 200 %, in landscape, right-to-left, without animations. Take `UnusedResources` out of the disabled lint checks and remove texts nobody uses.
 - **Tests:** TC-A11Y-2, TC-A11Y-3, TC-A11Y-5, TC-A11Y-6, TC-UI-1, TC-UI-2, TC-UI-4.
 - **Done when:** the full picture set of TC-UI-1 exists for every screen S-01 to S-14.
 

@@ -18,7 +18,7 @@ Updated: 2026-12-28   Phase: planning finished, version 0.3 waiting for approval
 ## Phases
 | Phase | Prepared | Built | Tested | Merged |
 |---|---|---|---|---|
-| 1 Foundation | – | – | – | – |
+| 1 Foundation | 2026-12-28 | – | – | – |
 | 2 Design system | – | – | – | – |
 | 3 Data core | – | – | – | – |
 | 4 Save and library | – | – | – | – |

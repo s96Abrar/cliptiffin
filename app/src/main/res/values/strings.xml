@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Under the icon. The debug and preview apps replace it, so that three icons can be told apart. -->
+    <string name="launcher_name">ClipTiffin</string>
+    <!-- Inside the app, the same in every build. -->
+    <string name="app_name">ClipTiffin</string>
+    <string name="set_app_version">Version %1$s</string>
+</resources>

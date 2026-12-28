@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Two stacked tins, the Library icon in the mockups. Kept inside the 66 dp safe circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M38,34 H70 A5,5 0 0 1 75,39 V46 A5,5 0 0 1 70,51 H38 A5,5 0 0 1 33,46 V39 A5,5 0 0 1 38,34 Z"
+        android:strokeColor="@color/launcher_foreground"
+        android:strokeWidth="5" />
+    <path
+        android:pathData="M38,57 H70 A5,5 0 0 1 75,62 V69 A5,5 0 0 1 70,74 H38 A5,5 0 0 1 33,69 V62 A5,5 0 0 1 38,57 Z"
+        android:strokeColor="@color/launcher_foreground"
+        android:strokeWidth="5" />
+</vector>

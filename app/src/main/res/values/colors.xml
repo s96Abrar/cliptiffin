@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what Android draws before Compose starts. Everything else is in ui/theme. -->
+<resources>
+    <color name="window_background">#F4F5F7</color>
+    <color name="launcher_background">#FFC83D</color>
+    <color name="launcher_foreground">#2A1F00</color>
+</resources>
