@@ -1,0 +1,4 @@
+{"task":"transcribe","language":"English","duration":7.0,"text":" Wash the rice. Then soak it.","segments":[
+{"id":0,"start":0.0,"end":2.48,"text":" Wash the rice.","avg_logprob":-0.2,"no_speech_prob":0.01},
+{"id":1,"start":2.48,"end":5.04,"text":" Then soak it.","avg_logprob":-0.2,"no_speech_prob":0.01},
+{"id":2,"start":5.04,"end":7.0,"text":"  ","avg_logprob":-0.9,"no_speech_prob":0.9}],"x_groq":{"id":"req_0"}}

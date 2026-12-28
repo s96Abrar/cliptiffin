@@ -1,0 +1,277 @@
+[
+ {
+  "name": "yt short link with tracking",
+  "input": "https://youtu.be/dQw4w9WgXcQ?si=abc",
+  "platform": "YOUTUBE",
+  "mediaKey": "yt:dQw4w9WgXcQ",
+  "canonicalUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  "needsResolve": false
+ },
+ {
+  "name": "yt watch with timestamp",
+  "input": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s",
+  "platform": "YOUTUBE",
+  "mediaKey": "yt:dQw4w9WgXcQ",
+  "canonicalUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  "needsResolve": false
+ },
+ {
+  "name": "yt watch v not first",
+  "input": "https://www.youtube.com/watch?app=desktop&v=dQw4w9WgXcQ",
+  "platform": "YOUTUBE",
+  "mediaKey": "yt:dQw4w9WgXcQ",
+  "canonicalUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  "needsResolve": false
+ },
+ {
+  "name": "yt mobile",
+  "input": "https://m.youtube.com/watch?v=dQw4w9WgXcQ",
+  "platform": "YOUTUBE",
+  "mediaKey": "yt:dQw4w9WgXcQ",
+  "canonicalUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  "needsResolve": false
+ },
+ {
+  "name": "yt shorts",
+  "input": "https://youtube.com/shorts/dQw4w9WgXcQ?si=x",
+  "platform": "YOUTUBE",
+  "mediaKey": "yt:dQw4w9WgXcQ",
+  "canonicalUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  "needsResolve": false
+ },
+ {
+  "name": "yt live",
+  "input": "https://www.youtube.com/live/dQw4w9WgXcQ",
+  "platform": "YOUTUBE",
+  "mediaKey": "yt:dQw4w9WgXcQ",
+  "canonicalUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  "needsResolve": false
+ },
+ {
+  "name": "yt music",
+  "input": "https://music.youtube.com/watch?v=dQw4w9WgXcQ",
+  "platform": "YOUTUBE",
+  "mediaKey": "yt:dQw4w9WgXcQ",
+  "canonicalUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  "needsResolve": false
+ },
+ {
+  "name": "yt embed",
+  "input": "https://www.youtube.com/embed/dQw4w9WgXcQ",
+  "platform": "YOUTUBE",
+  "mediaKey": "yt:dQw4w9WgXcQ",
+  "canonicalUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  "needsResolve": false
+ },
+ {
+  "name": "video inside playlist saves the video only",
+  "input": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL590L5WQmH8fJ54F369BLDSqIwcs-TCfs&index=3",
+  "platform": "YOUTUBE",
+  "mediaKey": "yt:dQw4w9WgXcQ",
+  "canonicalUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  "needsResolve": false
+ },
+ {
+  "name": "http upgraded to https",
+  "input": "http://youtu.be/dQw4w9WgXcQ",
+  "platform": "YOUTUBE",
+  "mediaKey": "yt:dQw4w9WgXcQ",
+  "canonicalUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  "needsResolve": false
+ },
+ {
+  "name": "scheme missing",
+  "input": "youtu.be/dQw4w9WgXcQ",
+  "platform": "YOUTUBE",
+  "mediaKey": "yt:dQw4w9WgXcQ",
+  "canonicalUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  "needsResolve": false
+ },
+ {
+  "name": "host upper case",
+  "input": "HTTPS://YOUTU.BE/dQw4w9WgXcQ",
+  "platform": "YOUTUBE",
+  "mediaKey": "yt:dQw4w9WgXcQ",
+  "canonicalUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  "needsResolve": false
+ },
+ {
+  "name": "fb reel",
+  "input": "https://www.facebook.com/reel/1195289147628387",
+  "platform": "FACEBOOK",
+  "mediaKey": "fb:1195289147628387",
+  "canonicalUrl": "https://www.facebook.com/reel/1195289147628387",
+  "needsResolve": false
+ },
+ {
+  "name": "fb reel mobile with query",
+  "input": "https://m.facebook.com/reel/1195289147628387/?s=abc&fs=e",
+  "platform": "FACEBOOK",
+  "mediaKey": "fb:1195289147628387",
+  "canonicalUrl": "https://www.facebook.com/reel/1195289147628387",
+  "needsResolve": false
+ },
+ {
+  "name": "fb watch",
+  "input": "https://www.facebook.com/watch/?v=10153231379946729",
+  "platform": "FACEBOOK",
+  "mediaKey": "fb:10153231379946729",
+  "canonicalUrl": "https://www.facebook.com/watch/?v=10153231379946729",
+  "needsResolve": false
+ },
+ {
+  "name": "fb page video",
+  "input": "https://www.facebook.com/nasa/videos/10153231379946729/",
+  "platform": "FACEBOOK",
+  "mediaKey": "fb:10153231379946729",
+  "canonicalUrl": "https://www.facebook.com/watch/?v=10153231379946729",
+  "needsResolve": false
+ },
+ {
+  "name": "fb page video with slug",
+  "input": "https://www.facebook.com/nasa/videos/some-title/10153231379946729/",
+  "platform": "FACEBOOK",
+  "mediaKey": "fb:10153231379946729",
+  "canonicalUrl": "https://www.facebook.com/watch/?v=10153231379946729",
+  "needsResolve": false
+ },
+ {
+  "name": "fb share reel",
+  "input": "https://www.facebook.com/share/r/1AbCdEfGhI/?mibextid=x",
+  "platform": "FACEBOOK",
+  "mediaKey": "fbshare:1AbCdEfGhI",
+  "canonicalUrl": "https://www.facebook.com/share/r/1AbCdEfGhI/",
+  "needsResolve": true
+ },
+ {
+  "name": "fb share video",
+  "input": "https://www.facebook.com/share/v/1AbCdEfGhI/",
+  "platform": "FACEBOOK",
+  "mediaKey": "fbshare:1AbCdEfGhI",
+  "canonicalUrl": "https://www.facebook.com/share/v/1AbCdEfGhI/",
+  "needsResolve": true
+ },
+ {
+  "name": "fb share generic",
+  "input": "https://www.facebook.com/share/1AbCdEfGhI/",
+  "platform": "FACEBOOK",
+  "mediaKey": "fbshare:1AbCdEfGhI",
+  "canonicalUrl": "https://www.facebook.com/share/1AbCdEfGhI/",
+  "needsResolve": true
+ },
+ {
+  "name": "fb.watch",
+  "input": "https://fb.watch/abcDEF123/",
+  "platform": "FACEBOOK",
+  "mediaKey": "fbshare:abcDEF123",
+  "canonicalUrl": "https://fb.watch/abcDEF123/",
+  "needsResolve": true
+ },
+ {
+  "name": "title then url",
+  "input": "Best biryani recipe https://youtu.be/dQw4w9WgXcQ?si=q",
+  "platform": "YOUTUBE",
+  "mediaKey": "yt:dQw4w9WgXcQ",
+  "canonicalUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  "needsResolve": false
+ },
+ {
+  "name": "url in brackets with full stop",
+  "input": "Look (https://youtu.be/dQw4w9WgXcQ).",
+  "platform": "YOUTUBE",
+  "mediaKey": "yt:dQw4w9WgXcQ",
+  "canonicalUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  "needsResolve": false
+ },
+ {
+  "name": "url after newline and Bangla text",
+  "input": "দেখুন\nhttps://www.facebook.com/reel/1195289147628387",
+  "platform": "FACEBOOK",
+  "mediaKey": "fb:1195289147628387",
+  "canonicalUrl": "https://www.facebook.com/reel/1195289147628387",
+  "needsResolve": false
+ },
+ {
+  "name": "first supported url wins",
+  "input": "https://example.com https://youtu.be/dQw4w9WgXcQ",
+  "platform": "YOUTUBE",
+  "mediaKey": "yt:dQw4w9WgXcQ",
+  "canonicalUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  "needsResolve": false
+ },
+ {
+  "name": "empty",
+  "input": "",
+  "error": "NO_LINK"
+ },
+ {
+  "name": "blank",
+  "input": "  \n ",
+  "error": "NO_LINK"
+ },
+ {
+  "name": "no link",
+  "input": "just some words",
+  "error": "NO_LINK"
+ },
+ {
+  "name": "other site",
+  "input": "https://vimeo.com/22439234",
+  "error": "UNSUPPORTED_SITE"
+ },
+ {
+  "name": "instagram is post-v1",
+  "input": "https://www.instagram.com/reel/Chunk8-jurw/",
+  "error": "UNSUPPORTED_SITE"
+ },
+ {
+  "name": "lookalike host",
+  "input": "https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ",
+  "error": "UNSUPPORTED_SITE"
+ },
+ {
+  "name": "userinfo trick",
+  "input": "https://youtube.com@evil.example/watch?v=dQw4w9WgXcQ",
+  "error": "UNSUPPORTED_SITE"
+ },
+ {
+  "name": "suffix trick",
+  "input": "https://notyoutube.com/watch?v=dQw4w9WgXcQ",
+  "error": "UNSUPPORTED_SITE"
+ },
+ {
+  "name": "non-http scheme",
+  "input": "file:///data/data/app.cliptiffin/databases/x",
+  "error": "NO_LINK"
+ },
+ {
+  "name": "javascript scheme",
+  "input": "javascript:alert(1)",
+  "error": "NO_LINK"
+ },
+ {
+  "name": "yt channel",
+  "input": "https://www.youtube.com/@NASA",
+  "error": "NOT_A_VIDEO"
+ },
+ {
+  "name": "yt playlist only",
+  "input": "https://www.youtube.com/playlist?list=PL590L5WQmH8fJ54F369BLDSqIwcs-TCfs",
+  "error": "NOT_A_VIDEO"
+ },
+ {
+  "name": "yt id wrong length",
+  "input": "https://youtu.be/short",
+  "error": "NOT_A_VIDEO"
+ },
+ {
+  "name": "fb profile",
+  "input": "https://www.facebook.com/nasa",
+  "error": "NOT_A_VIDEO"
+ },
+ {
+  "name": "fb reel without id",
+  "input": "https://www.facebook.com/reel/",
+  "error": "NOT_A_VIDEO"
+ }
+]

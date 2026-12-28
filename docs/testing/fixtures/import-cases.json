@@ -1,0 +1,13 @@
+[
+{"name":"plain lines","file":null,"content":"First line\n\n  Second line  ","expected":[[-1,"First line"],[-1,"Second line"]]},
+{"name":"bracketed times","file":"a.txt","content":"[00:05] Hello\n[01:02] World","expected":[[5000,"Hello"],[62000,"World"]]},
+{"name":"bare times with hours","file":"a.txt","content":"0:07 Hello\n1:00:01 World","expected":[[7000,"Hello"],[3601000,"World"]]},
+{"name":"time on its own line, as many sites copy it","file":null,"content":"0:07\nHello\n0:12\nWorld","expected":[[7000,"Hello"],[12000,"World"]]},
+{"name":"number that isn't a time","file":null,"content":"3:75 is not a time","expected":[[-1,"3:75 is not a time"]]},
+{"name":"byte-order mark and Windows line ends","file":"a.txt","content":"\ufeffOne\r\nTwo","expected":[[-1,"One"],[-1,"Two"]]},
+{"name":"Bangla","file":null,"content":"[00:01] প্রথমে চাল ধুয়ে নিন","expected":[[1000,"প্রথমে চাল ধুয়ে নিন"]]},
+{"name":"srt file","file":"a.srt","content":"1\n00:00:01,000 --> 00:00:02,000\nHi","expected":[[1000,"Hi"]]},
+{"name":"empty","file":null,"content":"  \n ","error":"BAD_FILE"},
+{"name":"broken vtt","file":"a.vtt","content":"WEBVTT\n\n00:00:01.000 --> 00:0","error":"BAD_FILE"},
+{"name":"binary","file":"a.txt","content":"PK\u0003\u0004\u0000\u0000","error":"BAD_FILE"}
+]
