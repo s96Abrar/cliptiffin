@@ -1,6 +1,7 @@
 # Licences
 
-Version: 0.2   Last updated: 2026-12-28. Practical reading, not legal advice.
+Version: 0.3   Last updated: 2026-12-28. Practical reading, not legal advice.
+Changelog: 0.3 certificate list, yt-dlp key, icons and new test tools added; how to hand over the source · 0.2 first complete list
 
 ## The app: GPL-3.0
 The download library, `youtubedl-android`, is GPL-3.0, so an app that contains it must be GPL-3.0 when it is **given to anyone else**.
@@ -8,7 +9,7 @@ The download library, `youtubedl-android`, is GPL-3.0, so an app that contains i
 | What you do | What the licence asks |
 |---|---|
 | Use it only yourself | Nothing. The source may stay private |
-| Give the APK to a friend, or publish it | Offer them the matching source under GPL-3.0, with its notices |
+| Give the APK to anyone else, also a preview build, or publish it | Give them the matching source under GPL-3.0, with its notices. How: `docs/release/release-plan.md` §12 |
 | Share videos, links or text *made with* the app | Nothing. The licence covers the app, not its output |
 
 `LICENSE` is in place from the first commit, so sharing later needs no relicensing.
@@ -26,11 +27,16 @@ The download library, `youtubedl-android`, is GPL-3.0, so an app that contains i
 | Kotlin, coroutines, serialization, OkHttp, Coil | Apache-2.0 | Yes |
 | Jackson, Commons IO, Commons Compress (used by youtubedl-android) | Apache-2.0 | Yes |
 | Schibsted Grotesk font | SIL OFL 1.1 | Yes, bundled with its licence file |
+| Material Symbols icons | Apache-2.0 | Yes |
+| `cacert.pem`, Mozilla's certificate list, taken from the `certifi` project | MPL-2.0 | Yes. The file stays unchanged and keeps its notice |
+| `ytdlp-signing-key.bin`, the public number of yt-dlp's signing key | A public key, from yt-dlp (Unlicense) | Yes |
 
-Checked in each project's licence file or package data, except the individual libraries inside the Python bundle, which IP-24 must list one by one.
+Checked in each project's licence file or package data, except the individual libraries inside the Python bundle, which step P9.5 must list one by one. The engine is updated on the phone; a newer yt-dlp keeps the same licence, which P10.4 checks again.
+
+The app shows this list, with every licence text, under Settings → Licences (TC-SET-6).
 
 ## Test tools only, never shipped
-JUnit 4 (EPL-1.0), Robolectric (MIT), Roborazzi, Turbine, Truth (Apache-2.0). EPL-1.0 and GPL don't mix in one program, so JUnit must stay a test dependency.
+JUnit 4 (EPL-1.0), Robolectric (MIT), Roborazzi, Turbine, Truth, Kover, AndroidX Test, MockWebServer and okhttp-tls (Apache-2.0). EPL-1.0 and GPL don't mix in one program, so JUnit must stay a test dependency.
 
 ## Online services
 | Service | Cost | Notes |

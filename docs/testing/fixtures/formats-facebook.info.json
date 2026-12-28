@@ -1,0 +1,24 @@
+{
+ "id": "100000000000001",
+ "title": "formats-facebook",
+ "extractor": "facebook",
+ "extractor_key": "Facebook",
+ "webpage_url": "https://www.facebook.com/reel/100000000000001",
+ "duration": 60,
+ "formats": [
+  {
+   "format_id": "sd",
+   "url": "https://example.invalid/sd",
+   "ext": "mp4",
+   "quality": -3,
+   "protocol": "https"
+  },
+  {
+   "format_id": "hd",
+   "url": "https://example.invalid/hd",
+   "ext": "mp4",
+   "quality": -2,
+   "protocol": "https"
+  }
+ ]
+}

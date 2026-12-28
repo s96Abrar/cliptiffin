@@ -1,0 +1,22 @@
+[
+ {
+  "startMs": 0,
+  "endMs": 2000,
+  "text": "Stir well"
+ },
+ {
+  "startMs": 2000,
+  "endMs": 4000,
+  "text": "Stir well"
+ },
+ {
+  "startMs": 4000,
+  "endMs": 6000,
+  "text": "Stir well and add salt"
+ },
+ {
+  "startMs": 6000,
+  "endMs": 8000,
+  "text": "Stir well"
+ }
+]

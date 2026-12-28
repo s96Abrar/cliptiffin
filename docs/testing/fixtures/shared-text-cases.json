@@ -1,0 +1,12 @@
+[
+{"name": "link only", "subject": null, "text": "https://youtu.be/dQw4w9WgXcQ", "expected": null},
+{"name": "title then link", "subject": null, "text": "Best biryani recipe https://youtu.be/dQw4w9WgXcQ?si=q", "expected": "Best biryani recipe"},
+{"name": "subject wins over text", "subject": "Best biryani recipe", "text": "Watch this https://youtu.be/dQw4w9WgXcQ", "expected": "Best biryani recipe"},
+{"name": "subject that is only a link is ignored", "subject": "https://youtu.be/dQw4w9WgXcQ", "text": "Lunch idea\nhttps://youtu.be/dQw4w9WgXcQ", "expected": "Lunch idea"},
+{"name": "first line with words is used", "subject": null, "text": "\n  \nপ্রথমে চাল ধুয়ে নিন\nsecond line\nhttps://www.facebook.com/reel/1195289147628387", "expected": "প্রথমে চাল ধুয়ে নিন"},
+{"name": "brackets and dots left by the link are dropped", "subject": null, "text": "Look (https://youtu.be/dQw4w9WgXcQ).", "expected": "Look"},
+{"name": "only punctuation is left", "subject": null, "text": "(https://youtu.be/dQw4w9WgXcQ).", "expected": null},
+{"name": "spaces are collapsed", "subject": null, "text": "Dal   for \t two https://youtu.be/dQw4w9WgXcQ", "expected": "Dal for two"},
+{"name": "cut to 80 code points", "subject": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀", "text": "https://youtu.be/dQw4w9WgXcQ", "expected": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"},
+{"name": "blank subject", "subject": "   ", "text": "https://youtu.be/dQw4w9WgXcQ", "expected": null}
+]

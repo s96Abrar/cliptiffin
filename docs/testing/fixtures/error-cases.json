@@ -25,5 +25,11 @@
 {"stderr": "CANNOT LINK EXECUTABLE \"libffmpeg.so\": program alignment (4096) cannot be smaller than system page size (16384)", "code": "MERGE_FAILED", "retry": "MANUAL"},
 {"stderr": "something nobody has seen before", "code": "UNKNOWN", "retry": "MANUAL"},
 {"stderr": "", "code": "UNKNOWN", "retry": "MANUAL"},
-{"stderr": "WARNING: [youtube] abc: This video is age-restricted; some (or all) formats may be missing\nERROR: unable to write data: [Errno 28] No space left on device", "code": "STORAGE_FULL", "retry": "AFTER_FIX"}
+{"stderr": "WARNING: [youtube] abc: This video is age-restricted; some (or all) formats may be missing\nERROR: unable to write data: [Errno 28] No space left on device", "code": "STORAGE_FULL", "retry": "AFTER_FIX"},
+{"stderr": "Traceback (most recent call last):\nzipimport.ZipImportError: can't decompress data; zlib not available", "code": "EXTRACTOR_OUTDATED", "retry": "UPDATE_ENGINE"},
+{"stderr": "/data/user/0/x/yt-dlp: can't find '__main__' module in '/data/user/0/x/yt-dlp'", "code": "EXTRACTOR_OUTDATED", "retry": "UPDATE_ENGINE"},
+{"stderr": "ImportError: bad magic number in 'yt_dlp': b'\\x00\\x00\\x00\\x00'", "code": "EXTRACTOR_OUTDATED", "retry": "UPDATE_ENGINE"},
+{"stderr": "ERROR: [facebook] 1: Unable to download webpage: HTTP Error 429: Too Many Requests (caused by <HTTPError 429: Too Many Requests>)", "code": "RATE_LIMITED", "retry": "LATER"},
+{"stderr": "ERROR: [youtube] abc: This video is not available in your country", "code": "GEO_BLOCKED", "retry": "NEVER"},
+{"stderr": "ERROR: No suitable extractor found for URL https://example.invalid/", "code": "UNKNOWN", "retry": "MANUAL"}
 ]
