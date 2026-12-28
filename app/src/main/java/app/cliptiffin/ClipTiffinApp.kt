@@ -6,8 +6,12 @@ import android.os.StrictMode
 
 class ClipTiffinApp : Application() {
 
+    lateinit var container: AppContainer
+        private set
+
     override fun onCreate() {
         super.onCreate()
+        container = AppContainer(this)
         if (BuildConfig.DEBUG) watchForMistakes()
     }
 

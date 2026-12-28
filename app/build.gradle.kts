@@ -182,3 +182,37 @@ dependencies {
     androidTestImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(libs.okhttp.tls)
 }
+
+// --- Tests on the computer (P1.2) ---
+
+android {
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+}
+
+// By itself, Robolectric downloads its Android runtime during the tests, and nobody checks it.
+// Gradle fetches it instead, so it is verified and cached like every other dependency.
+val robolectricRuntime = configurations.create("robolectricRuntime") {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+dependencies {
+    robolectricRuntime(libs.robolectric.android36)
+}
+val robolectricJars = tasks.register<Sync>("robolectricJars") {
+    from(robolectricRuntime)
+    into(layout.buildDirectory.dir("robolectric"))
+}
+
+tasks.withType<Test>().configureEach {
+    inputs.files(robolectricJars).withPropertyName("robolectricJars").withPathSensitivity(PathSensitivity.NAME_ONLY)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric").get().asFile.path)
+    systemProperty("user.language", "en")
+    systemProperty("user.country", "US")
+    systemProperty("user.timezone", "UTC")
+    maxHeapSize = "2g"
+}
