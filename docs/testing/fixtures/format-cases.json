@@ -1,0 +1,18 @@
+[
+{"file": "formats-landscape.info.json", "platform": "YOUTUBE", "quality": "BEST", "formats": ["137", "140"], "shortSide": 1080, "bytes": 25000000},
+{"file": "formats-landscape.info.json", "platform": "YOUTUBE", "quality": "P720", "formats": ["136", "140"], "shortSide": 720, "bytes": 13500000},
+{"file": "formats-landscape.info.json", "platform": "YOUTUBE", "quality": "P480", "formats": ["135", "140"], "shortSide": 480, "bytes": 8000000},
+{"file": "formats-landscape.info.json", "platform": "YOUTUBE", "quality": "DATA_SAVER", "formats": ["134", "140"], "shortSide": 360, "bytes": 5200000},
+{"file": "formats-portrait.info.json", "platform": "YOUTUBE", "quality": "BEST", "formats": ["137", "140"], "shortSide": 1080, "bytes": 25000000},
+{"file": "formats-portrait.info.json", "platform": "YOUTUBE", "quality": "P720", "formats": ["136", "140"], "shortSide": 720, "bytes": 13500000},
+{"file": "formats-portrait.info.json", "platform": "YOUTUBE", "quality": "P480", "formats": ["135", "140"], "shortSide": 480, "bytes": 8000000},
+{"file": "formats-portrait.info.json", "platform": "YOUTUBE", "quality": "DATA_SAVER", "formats": ["134", "140"], "shortSide": 360, "bytes": 5200000},
+{"file": "formats-1080-only.info.json", "platform": "YOUTUBE", "quality": "BEST", "formats": ["137", "140"], "shortSide": 1080, "bytes": 25000000},
+{"file": "formats-1080-only.info.json", "platform": "YOUTUBE", "quality": "P720", "formats": ["137", "140"], "shortSide": 1080, "bytes": 25000000},
+{"file": "formats-1080-only.info.json", "platform": "YOUTUBE", "quality": "P480", "formats": ["137", "140"], "shortSide": 1080, "bytes": 25000000},
+{"file": "formats-1080-only.info.json", "platform": "YOUTUBE", "quality": "DATA_SAVER", "formats": ["137", "140"], "shortSide": 1080, "bytes": 25000000},
+{"file": "formats-facebook.info.json", "platform": "FACEBOOK", "quality": "BEST", "formats": ["hd"], "shortSide": null, "bytes": null},
+{"file": "formats-facebook.info.json", "platform": "FACEBOOK", "quality": "P720", "formats": ["hd"], "shortSide": null, "bytes": null},
+{"file": "formats-facebook.info.json", "platform": "FACEBOOK", "quality": "P480", "formats": ["sd"], "shortSide": null, "bytes": null},
+{"file": "formats-facebook.info.json", "platform": "FACEBOOK", "quality": "DATA_SAVER", "formats": ["sd"], "shortSide": null, "bytes": null}
+]

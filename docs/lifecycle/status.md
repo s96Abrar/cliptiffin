@@ -1,15 +1,33 @@
 # Lifecycle status: ClipTiffin 1.0 (native Android, no backend)
 
-Updated: 2026-12-28   Phase: 2 finished, version 0.2 waiting for approval   Next step: IP-01
+Updated: 2026-12-28   Phase: planning finished, version 0.3 waiting for approval   Next step: prepare phase 1
+
+**Nothing is built and nothing is released.** There is no tag, no release key and no app to download yet.
 
 | Area | State | File |
 |---|---|---|
 | Market scan | 0.2; store listings read through search summaries only | `docs/product/market-analysis.md` |
 | Customer research | **Skipped**: personal project. Positioning is a marked draft | `docs/product/positioning.md` |
-| PRD, TRD, App flow, Design brief, Plan | 0.2, in review | `docs/sdlc/` |
-| Licences | 0.2 | `docs/legal/licences.md` |
-| Test plan and fixtures | 0.2, in review; fixtures checked | `docs/testing/` |
+| Critique of plan 0.2 | Done: 66 findings, all ruled on | `docs/lifecycle/critique-review.md` |
+| PRD, TRD, App flow, Design brief, Plan | 0.3, in review | `docs/sdlc/` |
+| Licences | 0.3 | `docs/legal/licences.md` |
+| Test plan and fixtures | 0.3, in review; fixtures checked by script | `docs/testing/` |
+| Release plan | 0.3, in review | `docs/release/release-plan.md` |
 | Code | Not started | – |
+
+## Phases
+| Phase | Prepared | Built | Tested | Merged |
+|---|---|---|---|---|
+| 1 Foundation | – | – | – | – |
+| 2 Design system | – | – | – | – |
+| 3 Data core | – | – | – | – |
+| 4 Save and library | – | – | – | – |
+| 5 Engine | – | – | – | – |
+| 6 Downloads | – | – | – | – |
+| 7 Watch and share | – | – | – | – |
+| 8 Transcripts | – | – | – | – |
+| 9 Storage and settings | – | – | – | – |
+| 10 Hardening | – | – | – | – |
 
 ## Decided on 2026-12-28
 | # | Decision |
@@ -22,12 +40,31 @@ Updated: 2026-12-28   Phase: 2 finished, version 0.2 waiting for approval   Next
 | D-7 | Status: Not watched, Watching, Watched |
 | D-8 | Storage cleanup is in v1 |
 
+The rulings on the critique, and their reasons, are in `critique-review.md`. Technical decisions are in TRD §14.
+
+## Decided when the owner created the repository
+| # | Decision |
+|---|---|
+| D-1 | Name ClipTiffin, app id `app.cliptiffin` |
+| D-9 | Public repository |
+
 ## Still open
-| # | Question | Recommended |
-|---|---|---|
-| D-1 | New name | ClipTiffin, `app.cliptiffin` |
-| D-9 | Public or private repository | Public: free emulator runs |
-| D-10 | Which phone will you use it on? | 64-bit with Android 10 or later is required |
+| # | Question | Recommended | Needed before |
+|---|---|---|---|
+| D-10 | Which phone will you use it on? | 64-bit with Android 10 or later is required | Phase 1 owner check |
+| D-11 | Which languages do your clips have? | – | SP-3 in phase 8 |
+
+## Owner checks
+Only the owner ticks these. Details: the end of each phase in the plan.
+- [ ] Phase 1: branch protection, Dependabot and secret scanning switched on; first preview app installed
+- [ ] Phase 2: screenshots looked at
+- [ ] Phase 4: used with real links; TC-LIVE-4 and SP-2 (Facebook share links)
+- [ ] Phase 5: titles, pictures and lengths appear from home
+- [ ] Phase 6: real downloads, screen off, Wi-Fi lost
+- [ ] Phase 7: TC-LIVE-3, which also settles the WhatsApp size limit (100 MB is a placeholder)
+- [ ] Phase 8: SP-3 and TC-LIVE-2
+- [ ] Phase 9: protect one clip, clean-up after 7 days
+- [ ] Phase 10: TC-A11Y-4, TC-PERF-1, TC-PERF-2, TC-PERF-3, TC-LIVE-1; decide on a release, then TC-REL-4
 
 ## Skill phases that don't apply
 | Phase | Why |
@@ -39,14 +76,15 @@ Updated: 2026-12-28   Phase: 2 finished, version 0.2 waiting for approval   Next
 | Data protection | Applies in part: inventory, deletion, and Groq as a vendor |
 
 ## Open risks
-R-1 to R-6 in the PRD. Settle first: spikes SP-1, SP-2 and SP-3 in step IP-03.
+R-1 to R-8 in the PRD. Settled by spikes: SP-1 in P5.8 and P6.1, SP-2 in phase 4, SP-3 in phase 8. Facebook may refuse GitHub's addresses, so its live checks may only work from home.
 
 ## When to recheck
 | Event | Do |
 |---|---|
 | A site stops working | Settings → Download engine → Check now; then the live checks |
 | Groq changes its free allowance | ADR-9; FR-36 |
-| New dependency or host | TRD §2.1 and §4, `licences.md`, TC-SEC-5 |
-| New screen | App flow, Design brief, `ui-states-audit` |
-| Database change | Migration and TC-MIG-1 |
+| New dependency or host | TRD §2.1 and §4, `config/allowed-hosts.txt`, `licences.md`, TC-SEC-5 |
+| New screen | App flow, Design brief, screenshots, `ui-states-audit` |
+| Database change | Owner's agreement, migration and TC-MIG-1 |
+| Certificate list over 90 days old at a release | New `cacert.pem`, `scripts/check_cacert.py` |
 | Google announces sideloading rules for your country | Market analysis §5 |

@@ -1,0 +1,34 @@
+[
+ {
+  "name": "normal answer",
+  "status": 200,
+  "body": "{\"title\":\"  How to soak rice  \",\"author_name\":\"Dev Notes\",\"type\":\"video\",\"height\":113,\"width\":200,\"thumbnail_url\":\"https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg\",\"html\":\"<iframe></iframe>\"}",
+  "title": "How to soak rice",
+  "author": "Dev Notes"
+ },
+ {
+  "name": "title missing",
+  "status": 200,
+  "body": "{\"author_name\":\"Dev Notes\"}",
+  "title": null,
+  "author": "Dev Notes"
+ },
+ {
+  "name": "video not found",
+  "status": 404,
+  "body": "Not Found",
+  "ignored": true
+ },
+ {
+  "name": "embedding switched off",
+  "status": 401,
+  "body": "Unauthorized",
+  "ignored": true
+ },
+ {
+  "name": "web page instead of JSON",
+  "status": 200,
+  "body": "<!doctype html><title>Sign in</title>",
+  "ignored": true
+ }
+]

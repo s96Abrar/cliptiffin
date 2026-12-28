@@ -1,0 +1,111 @@
+{
+ "id": "AAAAAAAAAAA",
+ "title": "formats-landscape",
+ "extractor": "youtube",
+ "extractor_key": "Youtube",
+ "webpage_url": "https://www.youtube.com/watch?v=AAAAAAAAAAA",
+ "duration": 60,
+ "formats": [
+  {
+   "format_id": "160",
+   "url": "https://example.invalid/160",
+   "ext": "mp4",
+   "vcodec": "avc1.64001f",
+   "acodec": "none",
+   "width": 256,
+   "height": 144,
+   "fps": 30,
+   "tbr": 144,
+   "filesize": 1100000,
+   "protocol": "https"
+  },
+  {
+   "format_id": "133",
+   "url": "https://example.invalid/133",
+   "ext": "mp4",
+   "vcodec": "avc1.64001f",
+   "acodec": "none",
+   "width": 426,
+   "height": 240,
+   "fps": 30,
+   "tbr": 240,
+   "filesize": 2400000,
+   "protocol": "https"
+  },
+  {
+   "format_id": "134",
+   "url": "https://example.invalid/134",
+   "ext": "mp4",
+   "vcodec": "avc1.64001f",
+   "acodec": "none",
+   "width": 640,
+   "height": 360,
+   "fps": 30,
+   "tbr": 360,
+   "filesize": 4200000,
+   "protocol": "https"
+  },
+  {
+   "format_id": "135",
+   "url": "https://example.invalid/135",
+   "ext": "mp4",
+   "vcodec": "avc1.64001f",
+   "acodec": "none",
+   "width": 854,
+   "height": 480,
+   "fps": 30,
+   "tbr": 480,
+   "filesize": 7000000,
+   "protocol": "https"
+  },
+  {
+   "format_id": "136",
+   "url": "https://example.invalid/136",
+   "ext": "mp4",
+   "vcodec": "avc1.64001f",
+   "acodec": "none",
+   "width": 1280,
+   "height": 720,
+   "fps": 30,
+   "tbr": 720,
+   "filesize": 12500000,
+   "protocol": "https"
+  },
+  {
+   "format_id": "137",
+   "url": "https://example.invalid/137",
+   "ext": "mp4",
+   "vcodec": "avc1.64001f",
+   "acodec": "none",
+   "width": 1920,
+   "height": 1080,
+   "fps": 30,
+   "tbr": 1080,
+   "filesize": 24000000,
+   "protocol": "https"
+  },
+  {
+   "format_id": "248",
+   "url": "https://example.invalid/248",
+   "ext": "webm",
+   "vcodec": "vp9",
+   "acodec": "none",
+   "width": 1920,
+   "height": 1080,
+   "fps": 30,
+   "tbr": 900,
+   "filesize": 18000000,
+   "protocol": "https"
+  },
+  {
+   "format_id": "140",
+   "url": "https://example.invalid/140",
+   "ext": "m4a",
+   "vcodec": "none",
+   "acodec": "mp4a.40.2",
+   "tbr": 128,
+   "filesize": 1000000,
+   "protocol": "https"
+  }
+ ]
+}

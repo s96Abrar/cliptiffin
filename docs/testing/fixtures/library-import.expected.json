@@ -1,0 +1,72 @@
+{
+ "intoEmptyLibrary": {
+  "added": 4,
+  "updated": 0,
+  "skipped": 2
+ },
+ "secondTime": {
+  "added": 0,
+  "updated": 0,
+  "skipped": 2
+ },
+ "clips": [
+  {
+   "mediaKey": "yt:dQw4w9WgXcQ",
+   "canonicalUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+   "title": "Video one",
+   "titleEdited": false,
+   "watchState": "WATCHED",
+   "watchedAt": 1766850000000,
+   "segments": 2,
+   "needsResolve": false
+  },
+  {
+   "mediaKey": "fb:1195289147628387",
+   "canonicalUrl": "https://www.facebook.com/reel/1195289147628387",
+   "title": "সহজ বিরিয়ানি রেসিপি",
+   "titleEdited": true,
+   "watchState": "NOT_WATCHED",
+   "watchedAt": null,
+   "segments": 0,
+   "needsResolve": false
+  },
+  {
+   "mediaKey": "fbshare:2AbCdEfGhI",
+   "canonicalUrl": "https://www.facebook.com/share/r/2AbCdEfGhI/",
+   "title": null,
+   "titleEdited": false,
+   "watchState": "NOT_WATCHED",
+   "watchedAt": null,
+   "segments": 0,
+   "needsResolve": true
+  },
+  {
+   "mediaKey": "yt:AAAAAAAAAAA",
+   "canonicalUrl": "https://www.youtube.com/watch?v=AAAAAAAAAAA",
+   "title": null,
+   "titleEdited": false,
+   "watchState": "NOT_WATCHED",
+   "watchedAt": null,
+   "segments": 0,
+   "needsResolve": false
+  }
+ ],
+ "badFiles": [
+  {
+   "content": "not json",
+   "error": "BAD_LIBRARY_FILE"
+  },
+  {
+   "content": "{\"format\":\"something-else\",\"version\":1,\"clips\":[]}",
+   "error": "BAD_LIBRARY_FILE"
+  },
+  {
+   "content": "[]",
+   "error": "BAD_LIBRARY_FILE"
+  },
+  {
+   "content": "{\"format\":\"cliptiffin-library\",\"version\":2,\"clips\":[]}",
+   "error": "BAD_LIBRARY_FILE"
+  }
+ ]
+}

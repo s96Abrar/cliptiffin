@@ -6,29 +6,39 @@ Android app: share a Facebook or YouTube link in, watch it later, track what is 
 | Need | File |
 |---|---|
 | What to do next | `docs/lifecycle/status.md`, then `docs/sdlc/implementation-plan.md` |
+| Exact work for the current phase | `docs/phases/phase-N.md` |
 | Signatures, data, commands, error rules | `docs/sdlc/TRD.md` |
 | Look, words, states | `docs/sdlc/design-brief.md`, `docs/design/mockups.png` |
-| Tests | `docs/testing/test-plan.md`, `docs/testing/fixtures/` |
+| Tests | `docs/testing/test-plan.md`, `docs/testing/fixtures/`, `docs/testing/reports/` |
+| Preview app, versions, releasing | `docs/release/release-plan.md` |
+
+## Roles
+You are one of three: **preparer** (writes `docs/phases/phase-N.md`), **implementer** (does the steps), **tester** (runs and reviews everything, writes `docs/testing/reports/phase-N.md`). Plan §2 says what each hands over. If nobody told you which, ask.
 
 ## Rules
-1. One plan step per branch and pull request. Do nothing outside the step.
+1. One branch and one pull request per phase, one commit per step (`P3.4: …`). Do nothing outside the step.
 2. Tests first. Never change a fixture, delete a test or loosen an assertion to get green.
-3. Use TRD §5 signatures exactly. If one must change, stop and ask.
+3. Use TRD §5 signatures and the TRD §3 schema exactly. If one must change, stop and ask.
 4. No new dependency or version change that isn't in TRD §2.1. Ask.
-5. AGP 9 compiles Kotlin itself: don't apply `org.jetbrains.kotlin.android`.
-6. The engine only ever receives `clip.canonical_url`. Titles and shared text never go on a command line.
+5. AGP 9 compiles Kotlin itself: don't apply `org.jetbrains.kotlin.android`. Gradle and tests run on JDK 21.
+6. The engine only ever receives `clip.canonical_url` of a resolved clip. Titles and shared text never go on a command line.
 7. Compare parsed hosts, never `contains("youtube.com")`.
-8. UI never touches DAOs, files or the engine. Each screen has one `UiState` sealed type.
+8. UI never touches DAOs, files or the engine. Each screen has one `UiState` type.
 9. Blocking work runs on the injected IO dispatcher. Rethrow `CancellationException`.
-10. No literal colours, sizes or text in UI code: theme and `strings.xml` only.
-11. Never log links, titles, transcript text or the transcript key. The key is never in code, tests or CI.
-12. Saving a link never starts a download. Only `CleanupPolicy` chooses files to remove, and never for a clip that isn't Watched, unless the user removes it by hand.
-13. Never run tests against the live sites from CI. The only exception is the manual, throwaway spike run in IP-03.
+10. No literal colours, sizes or text in UI code: theme and `strings.xml` only. Yellow means "stored on this phone", nothing else.
+11. Never log links, titles, transcript text, raw engine output or the transcript key. The key is never in code, tests or CI.
+12. Saving a link never starts a download. Only `CleanupPolicy` chooses files to remove: never a **Protected** one, never one of a clip that isn't Watched. The owner can remove any file by hand.
+13. Deleting a clip deletes its files, also from the gallery. The app says so first, and offers Undo.
+14. `EXTRACTOR_OUTDATED` jobs stay `FAILED`, are shown under Next with "Check now", and are queued again after an engine update (TRD §7.4, §7.9).
+15. Pull requests never contact the live sites. Only the workflows started by hand do, with public test links and no keys.
+16. Never create a tag, a release or a release key. Only the owner does. `config/preview.p12` is public on purpose.
+17. An **owner check** is never ticked by an agent.
 
 ## Commands
-- `./gradlew check` runs everything a pull request needs
-- `./gradlew :app:testDebugUnitTest --tests '*LinkParser*'` runs one test class
-- `./gradlew recordRoborazziDebug` updates screenshots; look at each changed image before committing
+- `./gradlew check` runs everything the `check` job needs, screenshots and Python checks included
+- `./gradlew :app:testDebugUnitTest --tests '*LinkParser*'` runs one test class. It does **not** compare screenshots
+- `./gradlew verifyRoborazziDebug` compares screenshots; `recordRoborazziDebug` updates them. Look at each changed image before committing
+- `./gradlew connectedDebugAndroidTest` needs an emulator; without one, use the `device` job
 
 ## Stop and ask when
 A test has failed three times, a fixture looks wrong, or the documents disagree. Say what you tried.

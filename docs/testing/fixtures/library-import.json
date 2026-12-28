@@ -1,0 +1,116 @@
+{
+ "format": "cliptiffin-library",
+ "version": 1,
+ "exportedAt": 1766900000000,
+ "clips": [
+  {
+   "link": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+   "sharedLink": "https://youtu.be/dQw4w9WgXcQ?si=abc",
+   "title": "Video one",
+   "titleEdited": false,
+   "sharedTitle": null,
+   "author": "Dev Notes",
+   "durationMs": 213000,
+   "savedAt": 1766800000000,
+   "watchState": "WATCHED",
+   "watchedAt": 1766850000000,
+   "positionMs": 0,
+   "transcript": {
+    "language": "en",
+    "source": "CAPTIONS",
+    "segments": [
+     [
+      0,
+      1500,
+      "Wash the rice"
+     ],
+     [
+      1500,
+      4000,
+      "Then soak it"
+     ]
+    ]
+   }
+  },
+  {
+   "link": "https://www.facebook.com/reel/1195289147628387",
+   "sharedLink": "https://www.facebook.com/share/r/1AbCdEfGhI/",
+   "title": "সহজ বিরিয়ানি রেসিপি",
+   "titleEdited": true,
+   "sharedTitle": null,
+   "author": null,
+   "durationMs": null,
+   "savedAt": 1766800000000,
+   "watchState": "NOT_WATCHED",
+   "watchedAt": null,
+   "positionMs": 0,
+   "transcript": null
+  },
+  {
+   "link": "https://www.facebook.com/share/r/2AbCdEfGhI/",
+   "sharedLink": "https://www.facebook.com/share/r/2AbCdEfGhI/",
+   "title": null,
+   "titleEdited": false,
+   "sharedTitle": "Lunch idea",
+   "author": null,
+   "durationMs": null,
+   "savedAt": 1766800000000,
+   "watchState": "NOT_WATCHED",
+   "watchedAt": null,
+   "positionMs": 0,
+   "transcript": null
+  },
+  {
+   "link": "https://m.youtube.com/watch?v=dQw4w9WgXcQ&t=5",
+   "sharedLink": "https://youtu.be/dQw4w9WgXcQ",
+   "title": "The same video again",
+   "titleEdited": false,
+   "sharedTitle": null,
+   "author": null,
+   "durationMs": null,
+   "savedAt": 1766800000000,
+   "watchState": "NOT_WATCHED",
+   "watchedAt": null,
+   "positionMs": 0,
+   "transcript": null
+  },
+  {
+   "link": "https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ",
+   "sharedLink": "x",
+   "title": "Lookalike host",
+   "titleEdited": false,
+   "sharedTitle": null,
+   "author": null,
+   "durationMs": null,
+   "savedAt": 1766800000000,
+   "watchState": "NOT_WATCHED",
+   "watchedAt": null,
+   "positionMs": 0,
+   "transcript": null
+  },
+  {
+   "link": "file:///data/data/app.cliptiffin/databases/x",
+   "sharedLink": "x",
+   "title": "Not a web link",
+   "titleEdited": false,
+   "sharedTitle": null,
+   "author": null,
+   "durationMs": null,
+   "savedAt": 1766800000000,
+   "watchState": "NOT_WATCHED",
+   "watchedAt": null,
+   "positionMs": 0,
+   "transcript": null
+  },
+  {
+   "link": "https://youtu.be/AAAAAAAAAAA",
+   "watchState": "SOMETHING_NEW",
+   "savedAt": "soon",
+   "positionMs": -5,
+   "futureField": [
+    1,
+    2
+   ]
+  }
+ ]
+}
