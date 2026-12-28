@@ -1,0 +1,11 @@
+[
+  {"files": {"a.json": "[1]"}, "expected": {"a.json": 1}, "expect": null},
+  {"files": {}, "expected": {"a.json": 1}, "expect": "a.json: is missing"},
+  {"files": {"a.json": "[1]", "b.txt": "x"}, "expected": {"a.json": 1}, "expect": "b.txt: is not in the list"},
+  {"files": {"a.json": "[1"}, "expected": {"a.json": 1}, "expect": "a.json: is not valid JSON"},
+  {"files": {"a.json": "[1, 2]"}, "expected": {"a.json": 1}, "expect": "has 2 entries, expected 1"},
+  {"files": {"a.txt": " \n"}, "expected": {"a.txt": null}, "expect": "a.txt: is empty"},
+  {"files": {"a.txt": "\u00ff"}, "expected": {"a.txt": null}, "expect": "a.txt: is not UTF-8"},
+  {"files": {"a.txt": "https://r1.googlevideo.com/x"}, "expected": {"a.txt": null}, "expect": "a.txt: holds a real media address"},
+  {"files": {"a.txt": "https://example.invalid/v?ip=192.0.2.1"}, "expected": {"a.txt": null}, "expect": "a.txt: holds a real media address"}
+]

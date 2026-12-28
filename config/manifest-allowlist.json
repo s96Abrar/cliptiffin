@@ -1,0 +1,31 @@
+{
+  "about": "Everything the merged release manifest may ask for or expose. scripts/check_manifest.py compares it exactly: one entry more or less fails. Change it only when a step asks for exactly that change (TRD section 11.1).",
+  "application": {
+    "allowBackup": "false",
+    "dataExtractionRules": "@xml/data_extraction_rules",
+    "fullBackupContent": "@xml/full_backup_content",
+    "networkSecurityConfig": "@xml/network_security_config",
+    "usesCleartextTraffic": "false"
+  },
+  "exported": {
+    "activity app.cliptiffin.MainActivity": null,
+    "receiver androidx.profileinstaller.ProfileInstallReceiver": "android.permission.DUMP",
+    "receiver androidx.work.impl.diagnostics.DiagnosticsReceiver": "android.permission.DUMP",
+    "service androidx.work.impl.background.systemjob.SystemJobService": "android.permission.BIND_JOB_SERVICE"
+  },
+  "foregroundServices": {
+    "androidx.work.impl.foreground.SystemForegroundService": "dataSync"
+  },
+  "permissions": [
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+    "android.permission.INTERNET",
+    "android.permission.RECEIVE_BOOT_COMPLETED",
+    "android.permission.WAKE_LOCK",
+    "app.cliptiffin.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+  ],
+  "declaredPermissions": {
+    "app.cliptiffin.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION": "signature"
+  }
+}

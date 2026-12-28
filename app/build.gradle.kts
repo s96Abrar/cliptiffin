@@ -216,3 +216,38 @@ tasks.withType<Test>().configureEach {
     systemProperty("user.timezone", "UTC")
     maxHeapSize = "2g"
 }
+
+// --- Checks of the repository (P1.4) ---
+
+// Windows installs Python as "python". -Ppython=<path> chooses another one.
+val python = providers.gradleProperty("python")
+    .getOrElse(if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3")
+
+fun repoCheck(name: String, script: String, what: String) = tasks.register<Exec>(name) {
+    group = "verification"
+    description = what
+    workingDir = rootDir
+    commandLine(python, "-B", "scripts/$script")
+}
+
+val checkForbidden = repoCheck("checkForbidden", "check_forbidden.py", "Fails on code the rules forbid.")
+val checkFixtures = repoCheck("checkFixtures", "check_fixtures.py", "Checks the test fixtures.")
+val checkWorkflows = repoCheck("checkWorkflows", "check_workflows.py", "Checks the GitHub workflows.")
+val checkManifest = repoCheck("checkManifest", "check_manifest.py", "Checks the merged release manifest.")
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
+        checkManifest.configure {
+            inputs.file(manifest)
+            argumentProviders.add { listOf(manifest.get().asFile.path) }
+        }
+    }
+}
+
+val repoChecks = tasks.register("repoChecks") {
+    group = "verification"
+    description = "Runs every check in scripts/. Each one tests itself on its bad examples first."
+    dependsOn(checkForbidden, checkFixtures, checkWorkflows, checkManifest)
+}
+tasks.named("check") { dependsOn(repoChecks) }
