@@ -12,7 +12,7 @@ Date: 2026-12-29. Branch `phase-2-design-system`, commit `f258639` plus the fixe
 | Compose compiler report, release | No unstable parameter in a UI component; the unstable ones are activity, navigation and dispatcher classes, and one `File` |
 | Colours in the pictures (notice body, compartment support, working support, row details, failed reason, support on yellow) | The brief's foreground colours are in the pixels; the pairs give 5.8 to 10 : 1 |
 | Preview APK contents | `assets/licences/ofl.txt` is in it; its copyright line matches the font's own name table |
-| Emulator (`device` job) | To be filled in by the orchestrator |
+| GitHub jobs | On `f258639`, before the fixes: `check`, `release-build` and `device` (Android 16 emulator) succeeded; the start screens of the debug and the minified build were looked at. The merge needs all three green again on the last commit |
 
 ## Cases
 | Case | Result |

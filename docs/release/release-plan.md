@@ -58,7 +58,7 @@ Zips are kept for 30 days. After that, run the workflow again.
 
 ## 5. Install it on the phone
 The phone must be 64-bit with Android 10 or later.
-1. In the **Files** app open **Downloads** and tap the zip. Tap **Extract**. It holds the APK, `SHA256SUMS.txt` and `INSTALL.txt`, a short form of this section.
+1. In the **Files** app open **Downloads** and tap the zip. Tap **Extract**. It holds the APK, `SHA256SUMS.txt`, the licences and `INSTALL.txt`, a short form of this section.
 2. Tap the `.apk` file.
 3. The first time, Android asks to allow installing from this app. Tap **Settings**, switch on **Allow from this source**, go back.
 4. Tap **Install**. If Play Protect warns about an unknown developer, choose **More details**, then **Install anyway**. That warning is normal for apps from outside Play.
