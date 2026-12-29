@@ -1,9 +1,11 @@
 package app.cliptiffin.files
 
 import app.cliptiffin.core.CleanupRule
+import app.cliptiffin.core.JobType
 import app.cliptiffin.core.WatchState
 import app.cliptiffin.testing.Rig
 import app.cliptiffin.testing.rigTest
+import app.cliptiffin.watch.WatchEvent
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
 import org.junit.Test
@@ -101,5 +103,23 @@ class CleanupTest {
         rig.settingsFull = true
         rig.cleanup.run()
         assertThat(rig.left()).isEqualTo(0)
+    }
+
+    @Test
+    fun `what the owner does while a run deletes counts for the files that are still there`() = rigTest { rig ->
+        val ids = (1..3).map { rig.clip(it, state = WatchState.WATCHED) }
+        ids.forEachIndexed { index, id -> rig.file(id, bytes = 5_000L - index) }          // largest first: the run's order
+        rig.clock.advanceBy(8 * day)
+        rig.cleanup.switchOn(alsoOlder = true)
+        rig.clock.advanceBy(day)
+        // While the first file is being deleted.
+        rig.gallery.beforeDelete = {
+            rig.gallery.beforeDelete = {}
+            rig.clips.watch(listOf(ids[1]), WatchEvent.SET_NOT_WATCHED)
+            rig.jobs.enqueue(ids[2], JobType.TRANSCRIPT)
+        }
+        rig.cleanup.run()
+        assertThat(rig.media.files().first().map { it.clipId }).containsExactly(ids[1], ids[2]).inOrder()
+        assertThat(rig.gallery.files).hasSize(2)
     }
 }

@@ -9,6 +9,7 @@ import app.cliptiffin.core.WatchState
 import app.cliptiffin.core.isNotStored
 import app.cliptiffin.data.db.ClipTiffinDatabase
 import app.cliptiffin.data.db.MediaFileEntity
+import app.cliptiffin.data.db.StoredFileItem
 import app.cliptiffin.data.db.MAX_IDS
 import app.cliptiffin.data.db.UNDO_MS
 import app.cliptiffin.files.FreeSpace
@@ -60,9 +61,9 @@ class MediaRepository(
         }
     }.flowOn(background)
 
-    suspend fun cleanupCandidates(): List<StoredFile> = db.media().storedFilesNow().map {
-        StoredFile(it.mediaId, it.clipId, it.sizeBytes, it.isProtected, it.lastUsedAt, it.watchState, it.watchedAt, it.hasActiveJob)
-    }
+    suspend fun cleanupCandidates(): List<StoredFile> = db.media().storedFilesNow().map { it.candidate() }
+
+    private fun StoredFileItem.candidate() = StoredFile(mediaId, clipId, sizeBytes, isProtected, lastUsedAt, watchState, watchedAt, hasActiveJob)
 
     /** Counts as using the file: without the mark, the seven days of the clean-up start again. */
     suspend fun setProtected(mediaId: Long, value: Boolean) {
@@ -90,23 +91,27 @@ class MediaRepository(
      */
     suspend fun purgeRemoved(now: Long): List<Long> = deleteHidden(db.media().hiddenBefore(now - UNDO_MS, now))
 
-    /** For the daily clean-up: without Undo, and only the files [choose] takes. Returns those that couldn't be deleted. */
+    /**
+     * For the daily clean-up: without Undo, and only the files [choose] takes. Returns those that couldn't be deleted.
+     * Each file is asked about again when its turn comes: what was marked "Not watched", played or queued while the files
+     * before it were deleted comes back.
+     */
     suspend fun removeForGood(choose: (List<StoredFile>) -> List<StoredFile>): List<Long> {
         val hidden = try {
             db.withTransaction { hideChosen(choose, AT_ONCE) }
         } catch (e: SQLiteException) {
             if (!e.isNotStored) throw e
-            return removeAtOnce(choose(cleanupCandidates()).map { it.mediaId })
+            return removeAtOnce(choose(cleanupCandidates()).map { it.mediaId }) { id -> choose(cleanupCandidates().filter { it.mediaId == id }).isNotEmpty() }
         }
-        return deleteHidden(hidden.mediaIds)
+        return deleteHidden(hidden.mediaIds) { id -> choose(db.media().fileNow(id).map { it.candidate() }).isNotEmpty() }
     }
 
     /**
      * For a phone so full that not even [remove] can be stored: the file goes first, which makes the room to forget its row.
-     * There is no Undo. Returns those that couldn't be deleted.
+     * There is no Undo. Returns those that couldn't be deleted. [stillWanted] is asked before each file.
      */
-    suspend fun removeAtOnce(mediaIds: List<Long>): List<Long> = mediaIds.distinct().filterNot { id ->
-        val uri = db.media().uriOf(id) ?: return@filterNot true
+    suspend fun removeAtOnce(mediaIds: List<Long>, stillWanted: suspend (Long) -> Boolean = { true }): List<Long> = mediaIds.distinct().filterNot { id ->
+        val uri = db.media().uriOf(id)?.takeIf { stillWanted(id) } ?: return@filterNot true
         deleteFile(uri).also { if (it) db.media().deleteNow(id) }
     }
 
@@ -150,8 +155,12 @@ class MediaRepository(
     }
 
     /** The file goes first and then its row, so the row can come back when the file stays. */
-    private suspend fun deleteHidden(mediaIds: List<Long>): List<Long> = mediaIds.filter { id ->
+    private suspend fun deleteHidden(mediaIds: List<Long>, stillWanted: suspend (Long) -> Boolean = { true }): List<Long> = mediaIds.filter { id ->
         val uri = db.media().uriOfHidden(id) ?: return@filter false     // brought back or replaced since
+        if (!stillWanted(id)) {
+            db.media().giveBack(id)
+            return@filter false
+        }
         val gone = deleteFile(uri)
         if (gone) db.media().deleteNow(id) else db.media().giveBack(id)
         !gone

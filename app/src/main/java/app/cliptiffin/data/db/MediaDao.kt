@@ -27,14 +27,14 @@ data class StoredFileItem(
     @ColumnInfo(name = "has_active_job") val hasActiveJob: Boolean,
 )
 
-private const val STORED_FILES = """
+private const val COLUMNS = """
 SELECT m.id AS media_id, m.clip_id, COALESCE(c.title, c.shared_title) AS clip_title, c.platform, c.saved_at, c.thumb_path,
   m.kind, m.size_bytes, m.is_protected, m.last_used_at, c.watch_state, c.watched_at,
   EXISTS (SELECT 1 FROM job j WHERE j.clip_id = m.clip_id AND j.state IN ('QUEUED', 'RUNNING')) AS has_active_job
 FROM media_file m JOIN clip c ON c.id = m.clip_id
-WHERE m.deleted_at IS NULL AND c.deleted_at IS NULL
-ORDER BY m.size_bytes DESC, m.id
 """
+
+private const val STORED_FILES = COLUMNS + " WHERE m.deleted_at IS NULL AND c.deleted_at IS NULL ORDER BY m.size_bytes DESC, m.id"
 
 @Dao
 interface MediaDao {
@@ -59,6 +59,10 @@ interface MediaDao {
 
     @Query(STORED_FILES) fun storedFiles(): Flow<List<StoredFileItem>>
     @Query(STORED_FILES) suspend fun storedFilesNow(): List<StoredFileItem>
+
+    /** One of them as it is now, also while it is hidden. */
+    @Query(COLUMNS + " WHERE m.id = :mediaId")
+    suspend fun fileNow(mediaId: Long): List<StoredFileItem>
 
     @Query("UPDATE media_file SET is_protected = :value, last_used_at = MAX(last_used_at, :now) WHERE id = :id")
     suspend fun setProtected(id: Long, value: Boolean, now: Long)
