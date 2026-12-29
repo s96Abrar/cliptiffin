@@ -237,7 +237,7 @@ Traces: FR-20
 
 ### P4.1 Share receiver and save sheet
 Traces: FR-01, FR-02, FR-03, FR-24, FR-25, NFR-SEC-1
-- **Files:** `share/ShareReceiverActivity.kt`, `share/SaveCopiedActivity.kt`, `ui/save/SaveSheet.kt`, `ui/save/SaveViewModel.kt`, `app/src/main/res/xml/shortcuts.xml`, manifest.
+- **Files:** `share/SaveActivity.kt` (both activities), `ui/save/SaveSheet.kt`, `ui/save/SaveViewModel.kt`, `res/xml/shortcuts.xml` once per build type, manifest.
 - **Tasks:** Brief S-02, every row of its table, name editing included. A see-through activity in its own task that returns to the other app. Add it to `config/manifest-allowlist.json`. Launcher shortcut "Save copied link"; its activity is not exported.
 - **Tests:** TC-SAVE-1, TC-SAVE-4, TC-SAVE-5, TC-SAVE-8, TC-SAVE-11, TC-REN-1, TC-WCH-4, TC-SEC-3, TC-UI-1.
 - **Done when:** all pass and S-02 has a picture for each state.
@@ -310,7 +310,7 @@ Traces: NFR-UX-1, NFR-SIZE-1
 - **Files:** `app/src/androidTest/.../UiWalkTest.kt`, `scripts/smoke.py`, `.github/workflows/ci.yml`.
 - **Tasks:** The walk opens every screen with sample data and saves pictures as `ui-screens`. `smoke.py` installs the minified x86_64 preview build, shares a link in flight mode and looks for "Saved". Later phases extend the walk.
 - **Tests:** TC-UI-2, TC-REL-1, TC-PERF-1.
-- **Done when:** `device` and `release-build` are green, and `ui-screens` has a picture of each screen built so far.
+- **Done when:** `device` (which runs the smoke test) and `release-build` are green, and `ui-screens` has a picture of each screen built so far.
 
 **Owner checks, phase 4**
 - [ ] Install the preview app. Use it for real links for a few days.

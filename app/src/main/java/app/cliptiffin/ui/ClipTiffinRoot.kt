@@ -1,0 +1,324 @@
+package app.cliptiffin.ui
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+import android.text.format.Formatter
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.toRoute
+import app.cliptiffin.AppContainer
+import app.cliptiffin.BuildConfig
+import app.cliptiffin.R
+import app.cliptiffin.core.NetworkState
+import app.cliptiffin.core.Platform
+import app.cliptiffin.data.ClipRow
+import app.cliptiffin.data.ClipView
+import app.cliptiffin.share.startSafely
+import app.cliptiffin.ui.clip.ClipActions
+import app.cliptiffin.ui.clip.ClipScreen
+import app.cliptiffin.ui.clip.ClipUiState
+import app.cliptiffin.ui.clip.ClipViewModel
+import app.cliptiffin.ui.clip.DeleteDialog
+import app.cliptiffin.ui.clip.RenameSheet
+import app.cliptiffin.ui.components.Messages
+import app.cliptiffin.ui.components.UndoHost
+import app.cliptiffin.ui.components.Words
+import app.cliptiffin.ui.components.clipTitle
+import app.cliptiffin.ui.downloads.DownloadsScreen
+import app.cliptiffin.ui.firstrun.FirstRunScreen
+import app.cliptiffin.ui.library.LibraryActions
+import app.cliptiffin.ui.library.LibraryScreen
+import app.cliptiffin.ui.library.LibraryUiState
+import app.cliptiffin.ui.library.LibraryViewModel
+import app.cliptiffin.ui.library.SelectionActions
+import app.cliptiffin.ui.library.SelectionBar
+import app.cliptiffin.ui.library.ShowAndSortSheet
+import app.cliptiffin.ui.library.rememberNow
+import app.cliptiffin.ui.nav.AppNav
+import app.cliptiffin.ui.nav.AppNavState
+import app.cliptiffin.ui.nav.Route
+import app.cliptiffin.ui.nav.Sheet
+import app.cliptiffin.ui.nav.Tab
+import app.cliptiffin.ui.nav.rememberAppNavState
+import app.cliptiffin.ui.save.AddLinkSheet
+import app.cliptiffin.ui.save.SaveActions
+import app.cliptiffin.ui.save.SaveViewModel
+import app.cliptiffin.ui.settings.SettingsScreen
+import app.cliptiffin.ui.settings.SettingsViewModel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+/**
+ * Puts the screens together: gives each its ViewModel, and does what needs an Activity (starting other apps, the
+ * clipboard, the file picker). [clipToOpen] is a clip the save sheet asked for; [onOpened] forgets it.
+ */
+@Composable
+fun ClipTiffinRoot(container: AppContainer, clipToOpen: Long?, onOpened: () -> Unit) {
+    val nav = rememberAppNavState()
+    // Null until the settings are read: a few hundredths of a second with nothing but the background.
+    val firstRunDone by remember { container.settingsRepository.settings.map { it.firstRunDone } }.collectAsStateWithLifecycle(null)
+    // "Open" in the save sheet wants the clip now. The three steps can wait for the next start.
+    var firstRunLater by rememberSaveable { mutableStateOf(false) }
+    if (clipToOpen != null) firstRunLater = true
+    val outside = rememberOutside(container)
+    AppInFront(container)
+    UndoHost(container.messages, nav.snackbars)
+
+    LaunchedEffect(clipToOpen, firstRunDone) {
+        if (clipToOpen == null || firstRunDone == null) return@LaunchedEffect
+        // The start screen has to exist before anything can be pushed on it.
+        nav.controller.currentBackStackEntryFlow.first()
+        nav.openTab(Tab.LIBRARY)
+        nav.closeSheet()
+        nav.open(Route.Clip(clipToOpen))
+        onOpened()
+    }
+
+    when {
+        firstRunDone == null -> Unit
+        firstRunDone == false && !firstRunLater -> FirstRun(outside) { pasting ->
+            container.appScope.launch { container.settingsRepository.update { it.copy(firstRunDone = true) } }
+            if (pasting) nav.open(Sheet.AddLink)
+        }
+        else -> Screens(container, nav, outside)
+    }
+}
+
+@Composable
+private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside) {
+    // Kept by the Activity, so the tab, the bar under it and the filter sheet share one.
+    val library = viewModel<LibraryViewModel>(factory = viewModelFactory { app, saved -> app.libraryViewModel(saved) })
+    val state by library.state.collectAsStateWithLifecycle()
+    val selected = (state as? LibraryUiState.Ready)?.selected.orEmpty()
+    // What the list showed when a clip was tapped, for the first frame of its page.
+    val tapped = remember { mutableMapOf<Long, ClipRow>() }
+    val scope = rememberCoroutineScope()
+
+    AppNav(
+        state = nav,
+        tabContent = { tab, padding ->
+            when (tab) {
+                Tab.LIBRARY -> Library(container, library, state, nav, outside, padding) { tapped.clear(); tapped[it.id] = it; nav.open(Route.Clip(it.id)) }
+                Tab.DOWNLOADS -> DownloadsScreen(padding)
+                Tab.SETTINGS -> Settings(nav, padding)
+            }
+        },
+        sheetContent = { sheet -> Sheets(container, nav, library, state, outside, sheet) },
+        barInstead = if (selected.isEmpty() || nav.tab != Tab.LIBRARY) null else { {
+            SelectionBar(
+                one = selected.size == 1,
+                actions = SelectionActions(
+                    onGet = { type -> library.get(type, selected) { nav.openTab(Tab.DOWNLOADS) } },
+                    onWatched = { library.setWatched(selected) },
+                    onDelete = { library.delete(selected) },
+                    onCopyLink = { scope.launch { library.clip(selected.first())?.let(outside::copyLink); library.stopSelecting() } },
+                    onRename = { nav.open(Sheet.Rename(selected.first())); library.stopSelecting() },
+                ),
+            )
+        } },
+    ) {
+        screen<Route.Clip> { entry ->
+            val id = entry.toRoute<Route.Clip>().clipId
+            Clip(container, id, tapped[id], nav, outside)
+        }
+        screen<Route.FirstRun> { FirstRun(outside) { pasting -> nav.back(); if (pasting) nav.open(Sheet.AddLink) } }
+    }
+}
+
+@Composable
+private fun Library(
+    container: AppContainer, model: LibraryViewModel, state: LibraryUiState, nav: AppNavState, outside: Outside, padding: PaddingValues, onOpen: (ClipRow) -> Unit,
+) {
+    val offline by model.offline.collectAsStateWithLifecycle()
+    val question by model.question.collectAsStateWithLifecycle()
+    val now = rememberNow(container.clock, (state as? LibraryUiState.Ready)?.rows?.firstOrNull()?.savedAt)
+    val actions = remember(model, nav, outside) {
+        LibraryActions(
+            onTab = model::show,
+            onFilter = model::show,
+            onClearFilters = model::clearFilters,
+            onFilterSheet = { nav.open(Sheet.Filter) },
+            onSearch = { nav.open(Route.Search) },
+            onAdd = { nav.open(Sheet.AddLink) },
+            onRefresh = model::refresh,
+            onWatch = { row -> outside.watch(row.id) },
+            onOpen = onOpen,
+            onSelect = model::toggle,
+            onSelectAll = model::selectAll,
+            onStopSelecting = model::stopSelecting,
+            onStatus = { id, status -> model.setWatched(listOf(id), status) },
+            onDelete = { id -> model.delete(listOf(id)) },
+            onFinished = model::answerFinished,
+            onOpenYouTube = if (outside.has(Platform.YOUTUBE)) ({ outside.openApp(Platform.YOUTUBE) }) else null,
+        )
+    }
+    LibraryScreen(state, now, offline, actions, padding)
+    question?.let { DeleteDialog(it, fileSize(it.bytes), model::answerDelete) }
+}
+
+@Composable
+private fun Clip(container: AppContainer, id: Long, known: ClipRow?, nav: AppNavState, outside: Outside) {
+    val model = viewModel<ClipViewModel>(factory = viewModelFactory { app, _ -> app.clipViewModel(id) })
+    val state by model.state.collectAsStateWithLifecycle()
+    val question by model.question.collectAsStateWithLifecycle()
+    val current by rememberUpdatedState(state)
+    // Deleted here or by the end of an import: back to the list, but only once.
+    LaunchedEffect(model) {
+        snapshotFlow { current }.first { it == ClipUiState.Gone }
+        nav.openTab(Tab.LIBRARY)
+    }
+    val actions = remember(model, nav, outside) {
+        ClipActions(
+            onBack = nav::back,
+            onWatch = { outside.watch(container.movedClips.current(id)) },
+            onStatus = model::setStatus,
+            onFinished = model::answerFinished,
+            onRename = { nav.open(Sheet.Rename(container.movedClips.current(id))) },
+            onCopyLink = { (current as? ClipUiState.Ready)?.clip?.let(outside::copyLink) },
+            onCheckAgain = model::tryDetailsAgain,
+            onDelete = { model.delete(nav::back) },
+        )
+    }
+    ClipScreen(state, known, rememberNow(container.clock), actions)
+    question?.let { asked -> DeleteDialog(asked, fileSize(asked.bytes)) { yes -> model.answerDelete(yes, nav::back) } }
+}
+
+@Composable
+private fun Settings(nav: AppNavState, padding: PaddingValues) {
+    val model = viewModel<SettingsViewModel>(factory = viewModelFactory { app, _ -> app.settingsViewModel() })
+    val libraryFile by model.libraryFile.collectAsStateWithLifecycle()
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(JSON)) { it?.let(model::export) }
+    // Some file apps don't know what a .json file is. The content is checked, not the name.
+    val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::import) }
+    SettingsScreen(
+        padding = padding,
+        version = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+        libraryFile = libraryFile,
+        onExport = { export.launch(model.suggestedName()) },
+        onImport = { import.launch(arrayOf(JSON, "text/*", "application/octet-stream")) },
+        onCloseBadFile = model::closeBadFile,
+        onHowTo = { nav.open(Route.FirstRun) },
+    )
+}
+
+@Composable
+private fun Sheets(container: AppContainer, nav: AppNavState, library: LibraryViewModel, state: LibraryUiState, outside: Outside, sheet: Sheet) {
+    when (sheet) {
+        Sheet.AddLink -> {
+            // A ViewModel per sheet: the next link starts with an empty field.
+            val owner = rememberViewModelStoreOwner()
+            val model = viewModel<SaveViewModel>(owner, factory = viewModelFactory { app, saved -> app.saveViewModel(saved) })
+            val saving by model.state.collectAsStateWithLifecycle()
+            AddLinkSheet(
+                saving,
+                onSave = { model.save(it) },
+                onEdit = model::again,
+                actions = SaveActions(
+                    onRename = model::rename,
+                    onOpen = { nav.closeSheet(); nav.open(Route.Clip(it)) },
+                    onWatchAgain = { nav.closeSheet(); outside.watch(it) },
+                    onClose = nav::closeSheet,
+                ),
+            )
+        }
+        Sheet.Filter -> if (state is LibraryUiState.Ready) {
+            ShowAndSortSheet(
+                state.filter,
+                amount = { choice -> produceState<Int?>(null, choice) { library.amount(choice).collect { value = it } }.value },
+                onShow = library::show,
+                onClose = nav::closeSheet,
+            )
+        }
+        is Sheet.Rename -> {
+            val clip by remember(sheet.clipId) { container.clipRepository.clip(sheet.clipId) }.collectAsStateWithLifecycle(null)
+            clip?.let { found ->
+                RenameSheet(found.row.title.orEmpty(), { name -> container.appScope.launch { container.clipRepository.rename(sheet.clipId, name) } }, nav::closeSheet)
+            }
+        }
+        // Their phases add them here.
+        is Sheet.Quality, is Sheet.Share, is Sheet.TextHelp, is Sheet.AddText -> Unit
+    }
+}
+
+@Composable
+private fun FirstRun(outside: Outside, onDone: (pasting: Boolean) -> Unit) {
+    val installed = remember(outside) { Platform.entries.filter(outside::has) }
+    FirstRunScreen(installed, { onDone(false); outside.openApp(it) }, { onDone(true) }, { onDone(false) })
+}
+
+/** What has to happen every time the app is looked at again. */
+@Composable
+private fun AppInFront(container: AppContainer) {
+    LifecycleStartEffect(container) {
+        container.finishedPrompt.appIsInFront()
+        container.deletedClips.atStart(container.messages.undoMs)
+        val work = container.appScope.launch {
+            if (container.network.state.value != NetworkState.OFFLINE) container.clipRepository.retryDetails()
+            // Also for clips that wait since their work was lost, for example after "Force stop".
+            container.workDetails.schedule()
+        }
+        onStopOrDispose { work.cancel() }
+    }
+}
+
+/** Everything that leaves the app. */
+private class Outside(private val context: Context, private val container: AppContainer) {
+
+    fun has(site: Platform): Boolean = container.openOutside.app(site) != null
+
+    fun openApp(site: Platform) {
+        container.openOutside.app(site)?.let(context::startSafely)
+    }
+
+    /** Opens the clip on its site. When nothing can, says so and offers the link. */
+    fun watch(clipId: Long) {
+        // The app's scope: the marks for "Finished watching?" are written before the other app covers this one.
+        container.appScope.launch(container.dispatchers.main) {
+            val intent = container.finishedPrompt.open(clipId)
+            if (intent != null && context.startSafely(intent)) return@launch
+            val clip = container.clipRepository.clip(clipId).first() ?: return@launch
+            container.finishedPrompt.forget(listOf(clipId))
+            container.messages.show(listOf(Words.text(R.string.clip_no_app)), R.string.action_copy_link) { copyLink(clip) }
+        }
+    }
+
+    fun copyLink(clip: ClipView) {
+        // The tidied address: without the marks the site's app adds to follow who shared it.
+        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, clip.canonicalUrl))
+        // From Android 13 the phone says it itself.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) container.messages.show(Words.text(R.string.snack_link_copied))
+    }
+}
+
+@Composable
+private fun rememberOutside(container: AppContainer): Outside {
+    val context = LocalContext.current
+    return remember(context, container) { Outside(context, container) }
+}
+
+@Composable
+private fun fileSize(bytes: Long): String = Formatter.formatShortFileSize(LocalContext.current, bytes)
+
+private const val JSON = "application/json"

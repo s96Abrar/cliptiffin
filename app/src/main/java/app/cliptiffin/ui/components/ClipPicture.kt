@@ -1,6 +1,9 @@
 package app.cliptiffin.ui.components
 
+import android.content.Context
 import android.os.Build
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -46,11 +50,16 @@ import app.cliptiffin.core.Platform
 import app.cliptiffin.data.ClipRow
 import app.cliptiffin.data.SlotStatus
 import app.cliptiffin.ui.theme.Corners
+import app.cliptiffin.ui.theme.Durations
+import app.cliptiffin.ui.theme.LocalReducedMotion
 import app.cliptiffin.ui.theme.Sizes
 import app.cliptiffin.ui.theme.clipColors
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import java.io.File
+
+/** The database keeps `thumbs/12-….jpg`, from the app's own folder. Tests give whole paths. */
+internal fun pictureFile(context: Context, path: String): File = File(path).let { if (it.isAbsolute) it else File(context.filesDir, path) }
 
 /** What a picture needs from a clip, and nothing that changes while it downloads. */
 @Immutable
@@ -103,14 +112,18 @@ fun ClipPicture(
     ) {
         // Stays under the picture until that is drawn, and for good when the file is missing.
         var loaded by remember(picture.path) { mutableStateOf(false) }
+        val arrives = remember { picture.path == null }
         if (!loaded) SiteTile(picture.platform)
         if (picture.path != null) {
-            val file = remember(picture.path) { File(picture.path) }
+            val context = LocalContext.current
+            val file = remember(picture.path) { pictureFile(context, picture.path) }
+            // Fades in only when it arrives while the tile is looked at, not on every scroll.
+            val shown by animateFloatAsState(if (loaded || !arrives) 1f else 0f, tween(if (LocalReducedMotion.current) 0 else Durations.DETAILS_ARRIVE), label = "picture")
             if (landscapeFrame && picture.portrait && loaded) Backdrop(file, picture.averageColor)
             AsyncImage(
                 model = file,
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = shown },
                 contentScale = if (landscapeFrame && picture.portrait) ContentScale.Fit else ContentScale.Crop,
                 onSuccess = { loaded = true },
                 onError = { loaded = false },

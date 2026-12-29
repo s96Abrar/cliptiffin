@@ -1,0 +1,135 @@
+package app.cliptiffin.ui.clip
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
+import app.cliptiffin.core.ErrorCode
+import app.cliptiffin.core.MetaState
+import app.cliptiffin.data.ClipRow
+import app.cliptiffin.data.ClipView
+import app.cliptiffin.ui.Samples
+import app.cliptiffin.ui.library.DeleteQuestion
+import app.cliptiffin.ui.theme.ClipTiffinTheme
+import com.google.common.truth.Truth.assertThat
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class ClipScreenTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Before
+    fun pictures() = Samples.loadPicturesAtOnce()
+
+    private val asked = mutableListOf<String>()
+    private val actions = ClipActions(
+        { asked += "back" }, { asked += "watch" }, { asked += "$it" }, { asked += "finished $it" }, { asked += "rename" }, { asked += "copy" }, { asked += "check" }, { asked += "delete" },
+    )
+    private var state by mutableStateOf<ClipUiState>(ClipUiState.Loading)
+
+    private fun ready(row: ClipRow, error: ErrorCode? = null, ask: Boolean = false) =
+        ClipUiState.Ready(ClipView(row, "https://example.com/", "https://example.com/", error, emptyMap(), null, null, false), ask, false, false, false, false)
+
+    private fun show(known: ClipRow? = null) = compose.setContent {
+        ClipTiffinTheme(darkTheme = false, reducedMotion = true) { ClipScreen(state, known, 0, actions) }
+    }
+
+    private fun button(text: String) = compose.onNode(hasText(text) and hasClickAction())
+
+    @Test
+    fun `picture and title are there before the clip is read`() {
+        show(Samples.ridge)
+        compose.onNodeWithText("Three days walking the ridge trail").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Watch in YouTube").assertIsDisplayed()
+        compose.onAllNodesWithText("Watching").assertCountEquals(0)
+    }
+
+    @Test
+    fun `everything on the page does its work`() {
+        state = ready(Samples.ridge)
+        show()
+        compose.onNodeWithContentDescription("Watch in YouTube").performClick()
+        button("Watch in YouTube").performClick()
+        button("Watched").performClick()
+        listOf("Rename", "Copy link", "Delete clip").forEach {
+            compose.onNodeWithContentDescription("More options").performClick()
+            compose.onAllNodesWithText("Try details again").assertCountEquals(0)
+            button(it).performClick()
+        }
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.runOnIdle { assertThat(asked).containsExactly("watch", "watch", "WATCHED", "rename", "copy", "delete", "back").inOrder() }
+    }
+
+    @Test
+    fun `a problem the owner can do something about`() {
+        state = ready(Samples.khichuri.copy(metaState = MetaState.FAILED), ErrorCode.LOGIN_REQUIRED)
+        show()
+        button("Check again").performClick()
+        compose.onNodeWithContentDescription("More options").performClick()
+        button("Try details again").performClick()
+        compose.runOnIdle { assertThat(asked).containsExactly("check", "check").inOrder() }
+        compose.runOnIdle { state = ready(Samples.khichuri.copy(metaState = MetaState.FAILED), ErrorCode.UNKNOWN) }
+        compose.onAllNodesWithText("Check again").assertCountEquals(0)
+    }
+
+    @Test
+    fun `the finished card stands where the status was`() {
+        state = ready(Samples.train, ask = true)
+        show()
+        compose.onAllNodesWithText("Not watched").assertCountEquals(0)
+        button("Not yet").performClick()
+        compose.runOnIdle { assertThat(asked).containsExactly("finished false") }
+    }
+
+    @Test
+    fun `TC-A11Y-2 everything is large enough to touch`() {
+        state = ready(Samples.khichuri.copy(metaState = MetaState.FAILED), ErrorCode.PRIVATE_OR_REMOVED)
+        show()
+        val clickable = compose.onAllNodes(hasClickAction())
+        repeat(clickable.fetchSemanticsNodes().size) { clickable[it].assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp) }
+        compose.onAllNodesWithContentDescription("Back").assertCountEquals(1)
+    }
+
+    @Test
+    fun `TC-REN-2 rename and the original name`() {
+        val names = mutableListOf<String?>()
+        compose.setContent { ClipTiffinTheme(darkTheme = false, reducedMotion = true) { RenameBody("Rice") { names += it } } }
+        compose.onNodeWithText("Rice").performTextReplacement(" ")
+        compose.onNodeWithText("Save name").performClick()
+        compose.onNodeWithText(" ").performTextReplacement("Lunch\nidea")
+        compose.onNodeWithText("Save name").performClick()
+        compose.onNodeWithText("Use the original name").performClick()
+        compose.runOnIdle { assertThat(names).containsExactly("Lunch idea", null).inOrder() }
+    }
+
+    @Test
+    fun `TC-DEL-5 the question says the size, the gallery and what is protected`() {
+        val answers = mutableListOf<Boolean>()
+        compose.setContent { ClipTiffinTheme(darkTheme = false, reducedMotion = true) { DeleteDialog(DeleteQuestion(listOf(1), 212_000_000, true), "212 MB") { answers += it } } }
+        compose.onNodeWithText("Delete this clip?").assertIsDisplayed()
+        compose.onNodeWithText("also from your gallery. That frees 212 MB.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("protected", substring = true).assertIsDisplayed()
+        compose.onAllNodes(hasClickAction()).assertCountEquals(2)
+        compose.onNodeWithText("Delete clip").performClick()
+        compose.runOnIdle { assertThat(answers).containsExactly(true) }
+    }
+}

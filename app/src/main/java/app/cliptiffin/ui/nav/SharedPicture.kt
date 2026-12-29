@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Shape
 import app.cliptiffin.ui.theme.LocalReducedMotion
 
 /** Set by AppNav for every screen. Null in previews and component tests, where nothing is shared. */
@@ -17,11 +16,12 @@ internal val LocalSharedScreens = staticCompositionLocalOf<Pair<SharedTransition
 
 /**
  * The clip's picture grows from its row into the clip screen and back, also while the owner drags the back
- * gesture. Put it on both pictures. [shape] is the corner shape at this end.
+ * gesture. Put it on both pictures, before the modifier that rounds the corners: a clip given to the transition
+ * itself runs one frame late and cuts off an edge while the picture moves.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun Modifier.sharedPicture(clipId: Long, shape: Shape): Modifier {
+fun Modifier.sharedPicture(clipId: Long): Modifier {
     val scopes = LocalSharedScreens.current
     if (scopes == null || LocalReducedMotion.current) return this
     val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Rect>()
@@ -30,7 +30,6 @@ fun Modifier.sharedPicture(clipId: Long, shape: Shape): Modifier {
             sharedContentState = rememberSharedContentState("thumb-$clipId"),
             animatedVisibilityScope = scopes.second,
             boundsTransform = { _, _ -> spec },
-            clipInOverlayDuringTransition = OverlayClip(shape),
         )
     }
 }

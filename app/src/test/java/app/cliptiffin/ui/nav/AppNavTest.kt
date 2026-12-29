@@ -2,7 +2,10 @@ package app.cliptiffin.ui.nav
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -16,6 +19,10 @@ import androidx.compose.ui.unit.dp
 import androidx.activity.ComponentActivity
 import app.cliptiffin.ui.theme.ClipTiffinTheme
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -96,5 +103,29 @@ class AppNavTest {
         show()
         assertThat(tab("Settings").getUnclippedBoundsInRoot().left).isLessThan(80.dp)
         assertThat(tab("Settings").getUnclippedBoundsInRoot().top).isLessThan(300.dp)
+    }
+
+    @Test
+    fun `TC-SEL-1 another bar stands in while clips are selected`() {
+        var selecting by mutableStateOf(true)
+        compose.setContent {
+            ClipTiffinTheme(darkTheme = false, reducedMotion = true) {
+                AppNav(rememberAppNavState(), { tab, _ -> Text("tab ${tab.name}") }, {}, barInstead = if (selecting) ({ Text("bar") }) else null) {}
+            }
+        }
+        compose.onNodeWithText("bar").assertIsDisplayed()
+        tab("Downloads").assertDoesNotExist()
+        compose.runOnIdle { selecting = false }
+        tab("Downloads").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a message is also seen on a pushed screen`() {
+        show()
+        compose.runOnIdle { state.open(Route.Clip(3)) }
+        val showing = CoroutineScope(Dispatchers.Unconfined)
+        compose.runOnIdle { showing.launch { state.snackbars.showSnackbar("said") } }
+        compose.onNodeWithText("said").assertIsDisplayed()
+        showing.cancel()
     }
 }

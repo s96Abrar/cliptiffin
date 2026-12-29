@@ -2,33 +2,50 @@ package app.cliptiffin
 
 import android.content.Context
 import android.net.ConnectivityManager
+import androidx.lifecycle.SavedStateHandle
+import androidx.work.WorkManager
 import app.cliptiffin.core.AndroidNetworkMonitor
 import app.cliptiffin.core.AppDispatchers
 import app.cliptiffin.core.Clock
 import app.cliptiffin.core.NetworkMonitor
 import app.cliptiffin.core.SystemClock
 import app.cliptiffin.data.ClipRepository
-import app.cliptiffin.data.DetailsScheduler
+import app.cliptiffin.data.DeletedClips
+import app.cliptiffin.data.LibraryTransfer
 import app.cliptiffin.data.MediaRepository
+import app.cliptiffin.data.MovedClips
 import app.cliptiffin.data.SearchRepository
 import app.cliptiffin.data.SettingsRepository
 import app.cliptiffin.data.TranscriptRepository
 import app.cliptiffin.data.db.ClipTiffinDatabase
 import app.cliptiffin.data.settingsStore
+import app.cliptiffin.engine.VideoEngine
 import app.cliptiffin.files.GalleryTarget
 import app.cliptiffin.files.PhoneFreeSpace
 import app.cliptiffin.files.PrivateTarget
+import app.cliptiffin.files.Thumbnails
+import app.cliptiffin.jobs.DetailsRunner
 import app.cliptiffin.jobs.JobCanceller
 import app.cliptiffin.jobs.JobRepository
 import app.cliptiffin.jobs.QueueScheduler
+import app.cliptiffin.jobs.WorkDetailsScheduler
 import app.cliptiffin.link.LinkResolver
+import app.cliptiffin.link.OEmbedClient
+import app.cliptiffin.share.OpenOutside
+import app.cliptiffin.ui.clip.ClipViewModel
+import app.cliptiffin.ui.components.Messages
+import app.cliptiffin.ui.library.LibraryViewModel
+import app.cliptiffin.ui.save.SaveViewModel
+import app.cliptiffin.ui.settings.SettingsViewModel
+import app.cliptiffin.watch.FinishedPrompt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.plus
 import okhttp3.OkHttpClient
 
 /** Builds the objects the app shares. Workers and screens get them from ClipTiffinApp.container. */
-class AppContainer(context: Context) {
+class AppContainer(private val context: Context) {
 
     val dispatchers = AppDispatchers(main = Dispatchers.Main, io = Dispatchers.IO, default = Dispatchers.Default)
 
@@ -56,16 +73,13 @@ class AppContainer(context: Context) {
         SettingsRepository(settingsStore(context, settingsScope))
     }
 
-    // Phase 4 (details) and phase 6 (downloads) replace these three. Until then they do nothing.
-    private val detailsScheduler = object : DetailsScheduler {
-        override fun schedule() = Unit
-    }
+    // Phase 6 (downloads) replaces these two. Until then they do nothing.
     private val queueScheduler = object : QueueScheduler {
         override suspend fun schedule() = Unit
     }
     private val jobCanceller = JobCanceller { }
 
-    val clipRepository: ClipRepository by lazy { ClipRepository(database, detailsScheduler, clock) }
+    val clipRepository: ClipRepository by lazy { ClipRepository(database, workDetails, clock) }
 
     val mediaRepository: MediaRepository by lazy {
         MediaRepository(database, gallery, privateFiles, freeSpace, clock)
@@ -76,4 +90,29 @@ class AppContainer(context: Context) {
     val transcriptRepository: TranscriptRepository by lazy { TranscriptRepository(database, clock) }
 
     val searchRepository: SearchRepository by lazy { SearchRepository(database) }
+
+    // --- Phase 4 ---
+
+    /** For work that has to be finished although its screen is gone, such as saving a link. */
+    val appScope = CoroutineScope(SupervisorJob() + dispatchers.default)
+
+    val workDetails: WorkDetailsScheduler by lazy { WorkDetailsScheduler({ WorkManager.getInstance(context) }, appScope) }
+    val movedClips = MovedClips()
+
+    /** Phase 5 puts the engine here. */
+    private val engine: VideoEngine? = null
+    val detailsRunner: DetailsRunner by lazy {
+        DetailsRunner(clipRepository, database.clips(), resolver, OEmbedClient(http, dispatchers), Thumbnails(context, http, dispatchers), movedClips, engine)
+    }
+
+    val openOutside: OpenOutside by lazy { OpenOutside(context) }
+    val finishedPrompt: FinishedPrompt by lazy { FinishedPrompt(clipRepository, settingsRepository, openOutside, clock) }
+    val messages: Messages by lazy { Messages(clock, appScope + dispatchers.main, Messages.recommendedBy(context)) }
+    val deletedClips: DeletedClips by lazy { DeletedClips(clipRepository, mediaRepository, clock, appScope) }
+    val transfer: LibraryTransfer by lazy { LibraryTransfer(database, workDetails, clock, dispatchers) }
+
+    fun saveViewModel(saved: SavedStateHandle) = SaveViewModel(clipRepository, settingsRepository, network, finishedPrompt, movedClips, appScope, saved)
+    fun libraryViewModel(saved: SavedStateHandle) = LibraryViewModel(clipRepository, jobRepository, finishedPrompt, deletedClips, messages, network, workDetails, appScope, saved)
+    fun clipViewModel(clipId: Long) = ClipViewModel(clipId, clipRepository, finishedPrompt, deletedClips, messages, movedClips, network, appScope)
+    fun settingsViewModel() = SettingsViewModel(transfer, context.contentResolver, messages, clock, dispatchers, appScope)
 }

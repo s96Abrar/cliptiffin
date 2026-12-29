@@ -1,12 +1,13 @@
 package app.cliptiffin
 
 import android.animation.ValueAnimator
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import app.cliptiffin.testing.NoRealWork
 import app.cliptiffin.ui.theme.phoneWantsReducedMotion
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
@@ -18,14 +19,22 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class MainActivityTest {
 
-    @get:Rule
+    @get:Rule(order = 0)
+    val work = NoRealWork()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
+
+    private fun wait(what: SemanticsMatcher) = compose.waitUntil(10_000) { compose.onAllNodes(what).fetchSemanticsNodes().isNotEmpty() }
 
     @Test
     fun `TC-LIB-4 the chosen tab survives when Android makes the activity again`() {
+        wait(hasText("Start"))
+        compose.onNode(hasText("Start")).performClick()
+        wait(hasText("Downloads"))
         compose.onNode(hasText("Downloads") and hasClickAction()).performClick()
         compose.activityRule.scenario.recreate()
-        compose.onNode(hasText("Downloads") and isHeading()).assertIsDisplayed()
+        wait(hasText("Downloads") and isHeading())
     }
 
     @Test

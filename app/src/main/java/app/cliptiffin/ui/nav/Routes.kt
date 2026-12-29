@@ -30,6 +30,7 @@ sealed interface Route {
 sealed interface Sheet {
     @Serializable data object AddLink : Sheet
     @Serializable data object Filter : Sheet
+    @Serializable data class Rename(val clipId: Long) : Sheet
     @Serializable data class Quality(val clipId: Long) : Sheet
     @Serializable data class Share(val clipId: Long) : Sheet
     /** Without a clip it was opened from Settings. */

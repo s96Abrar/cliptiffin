@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import app.cliptiffin.core.ErrorCode
 import app.cliptiffin.core.JobType
+import app.cliptiffin.core.Platform
 import app.cliptiffin.data.ClipRow
 import app.cliptiffin.data.Slot
 import app.cliptiffin.data.SlotStatus
@@ -72,8 +73,8 @@ class ClipRowItemTest {
 
     @Test
     fun `TC-A11Y-6 a row without details says so, with its actions`() {
-        show(Samples.pending, "Getting the title…", selected = true, actions = listOf(CustomAccessibilityAction("Mark as watched") { true }))
-        val row = compose.onNodeWithContentDescription("Facebook reel. Getting the title").assertIsSelected().fetchSemanticsNode()
+        show(Samples.pending.copy(platform = Platform.YOUTUBE), "Getting the title…", selected = true, actions = listOf(CustomAccessibilityAction("Mark as watched") { true }))
+        val row = compose.onNodeWithContentDescription("YouTube video. Getting the title").assertIsSelected().fetchSemanticsNode()
         assertThat(row.config[SemanticsActions.CustomActions].map { it.label }).containsExactly("Mark as watched")
         assertThat(row.config[SemanticsActions.OnLongClick].label).isEqualTo("Select")
         assertThat(row.config[SemanticsProperties.ContentDescription]).hasSize(1)
