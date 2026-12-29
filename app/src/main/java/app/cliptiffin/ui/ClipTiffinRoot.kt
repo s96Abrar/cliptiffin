@@ -55,6 +55,9 @@ import app.cliptiffin.ui.clip.ClipActions
 import app.cliptiffin.ui.clip.ClipScreen
 import app.cliptiffin.ui.clip.fileSize
 import app.cliptiffin.ui.settings.DeleteEverythingDialog
+import app.cliptiffin.ui.settings.LicenceScreen
+import app.cliptiffin.ui.settings.LicencesScreen
+import app.cliptiffin.ui.settings.LicencesViewModel
 import app.cliptiffin.ui.settings.SettingsActions
 import app.cliptiffin.ui.settings.WipeUiState
 import app.cliptiffin.ui.storage.CleanupQuestionDialog
@@ -227,6 +230,8 @@ private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside)
         screen<Route.FirstRun> { FirstRun(outside) { pasting -> nav.back(); if (pasting) nav.open(Sheet.AddLink) } }
         screen<Route.Transcript> { entry -> Transcript(container, entry.toRoute<Route.Transcript>(), nav, outside) }
         screen<Route.Storage> { Storage(container, nav) }
+        screen<Route.Licences> { Licences(container, nav) }
+        screen<Route.Licence> { entry -> Licence(container, entry.toRoute<Route.Licence>(), nav) }
         screen<Route.Search> {
             val model = viewModel<SearchViewModel>(factory = viewModelFactory { app, saved -> app.searchViewModel(saved) })
             val found by model.state.collectAsStateWithLifecycle()
@@ -244,6 +249,32 @@ private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside)
             )
         }
     }
+}
+
+/** S-10a: the licences of everything in the app. */
+@Composable
+private fun Licences(container: AppContainer, nav: AppNavState) {
+    val model = viewModel<LicencesViewModel>(factory = viewModelFactory { app, _ -> app.licencesViewModel() })
+    val parts by model.parts.collectAsStateWithLifecycle()
+    LicencesScreen(parts, onOpen = { name -> nav.open(Route.Licence(name)) }, onBack = nav::back, modifier = Modifier.fillMaxSize())
+}
+
+/** S-10b: the licence of one part. Its text is read when the page opens, and shown once it is the one asked for. */
+@Composable
+private fun Licence(container: AppContainer, route: Route.Licence, nav: AppNavState) {
+    val model = viewModel<LicencesViewModel>(factory = viewModelFactory { app, _ -> app.licencesViewModel() })
+    LaunchedEffect(route.name) { model.open(route.name) }
+    val parts by model.parts.collectAsStateWithLifecycle()
+    val text by model.text.collectAsStateWithLifecycle()
+    val part = parts?.firstOrNull { it.name == route.name }
+    val context = LocalContext.current
+    LicenceScreen(
+        part = part,
+        lines = text?.takeIf { it.first == route.name }?.second,
+        onProject = { part?.let { context.startSafely(Intent(Intent.ACTION_VIEW, it.url.toUri())) } },
+        onBack = nav::back,
+        modifier = Modifier.fillMaxSize(),
+    )
 }
 
 /** S-14: what the phone keeps, and how it is cleaned up. */
@@ -509,6 +540,7 @@ private fun Settings(container: AppContainer, nav: AppNavState, padding: Padding
             onCheckNow = model::checkNow,
             onAutoUpdate = model::setEngineAutoUpdate,
             onHowTo = { nav.open(Route.FirstRun) },
+            onLicences = { nav.open(Route.Licences) },
             // The commit this build was made from, when there is one.
             onSource = {
                 val address = if (BuildConfig.COMMIT.isEmpty()) SOURCE else "$SOURCE/tree/${BuildConfig.COMMIT}"

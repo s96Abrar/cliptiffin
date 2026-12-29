@@ -52,6 +52,7 @@ import app.cliptiffin.core.MediaKind
 import app.cliptiffin.data.StoredFileRow
 import app.cliptiffin.files.StorageUsage
 import app.cliptiffin.ui.clip.fileSize
+import app.cliptiffin.ui.components.BackBar
 import app.cliptiffin.ui.components.ClipIconButton
 import app.cliptiffin.ui.components.ClipPicture
 import app.cliptiffin.ui.components.ConfirmDialog
@@ -292,12 +293,6 @@ private fun FileMenu(row: StoredFileRow, actions: StorageActions, onAskProtected
     }
 }
 
-@Composable
-private fun BackBar(onBack: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = Sizes.readerBar), verticalAlignment = Alignment.CenterVertically) {
-        ClipIconButton(R.drawable.ic_arrow_back, stringResource(R.string.a11y_back), onBack)
-    }
-}
 
 /** The heading and the size of the video and audio together. Empty but as tall while the size is not known. */
 @Composable
