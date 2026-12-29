@@ -1,0 +1,40 @@
+{
+  "good": [
+    "name: Good",
+    "on:",
+    "  pull_request:",
+    "permissions:",
+    "  contents: read",
+    "",
+    "jobs:",
+    "  one:",
+    "    runs-on: ubuntu-24.04",
+    "    steps:",
+    "      - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567 # v1.2.3",
+    "      - uses: ./.github/actions/own",
+    "        with:",
+    "          name: ${{ inputs.name }}",
+    "      - name: Two",
+    "        env:",
+    "          NAME: ${{ inputs.name }}",
+    "        run: |",
+    "          echo \"$NAME\"",
+    "      - run: echo done"
+  ],
+  "bad": [
+    {"replace": "@0123456789abcdef0123456789abcdef01234567 # v1.2.3", "with": "@v1", "expect": "write owner/name@"},
+    {"replace": "01234567 # v1.2.3", "with": "01234567", "expect": "write owner/name@"},
+    {"replace": "@0123456789abcdef0123456789abcdef01234567", "with": "@0123456", "expect": "write owner/name@"},
+    {"replace": "- uses: ./.github/actions/own", "with": "- {uses: other/action@v1}", "expect": "write uses: on its own line"},
+    {"replace": "  contents: read", "with": "  contents: write", "expect": "needs a top-level"},
+    {"replace": "  contents: read", "with": "  contents: read\n  packages: write", "expect": "needs a top-level"},
+    {"replace": "permissions:\n  contents: read\n", "with": "", "expect": "needs a top-level"},
+    {"replace": "  contents: read\n", "with": "  contents: read\n\n  packages: write\n", "expect": "needs a top-level"},
+    {"replace": "  contents: read\n", "with": "  contents: read\n# note\n  contents: write\n", "expect": "needs a top-level"},
+    {"replace": "  pull_request:", "with": "  pull_request_target:", "expect": "pull_request_target is never allowed"},
+    {"replace": "  one:\n", "with": "  one:\n    permissions: write-all\n", "expect": "must not ask for its own permissions"},
+    {"replace": "NAME: ${{ inputs.name }}", "with": "NAME: ${{ secrets.KEY }}", "expect": "must not use secrets"},
+    {"replace": "echo \"$NAME\"", "with": "echo \"${{ inputs.name }}\"", "expect": "pass this value through env"},
+    {"replace": "run: echo done", "with": "run: echo ${{ github.head_ref }}", "expect": "pass this value through env"}
+  ]
+}

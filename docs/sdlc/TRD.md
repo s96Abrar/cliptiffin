@@ -1135,7 +1135,9 @@ One JSON file through the system file picker. Suggested name `cliptiffin-library
 
 Permissions: `INTERNET`, `ACCESS_NETWORK_STATE`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `POST_NOTIFICATIONS`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `<applicationId>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.
 
-Also checked: `allowBackup="false"`, `dataExtractionRules` present, `usesCleartextTraffic="false"`, not debuggable, `SystemForegroundService` has type `dataSync`.
+An entry joins the file with the step that needs it: `ShareReceiverActivity` in P4.1, `POST_NOTIFICATIONS` in P6.5. All others are there from P1.4.
+
+Also checked: `allowBackup="false"`, `dataExtractionRules` present and shutting out everything, `usesCleartextTraffic="false"`, not debuggable, `SystemForegroundService` has type `dataSync`.
 
 ### 11.2 Rules
 - All `PendingIntent`s are immutable. FileProvider (`<applicationId>.files`, not exported) shows only `filesDir/media` and `cacheDir/export`.
@@ -1168,7 +1170,8 @@ Also checked: `allowBackup="false"`, `dataExtractionRules` present, `usesClearte
 
 - `gradle.properties`: `org.gradle.configuration-cache=true`, `org.gradle.caching=true`.
 - `app/src/test/resources/robolectric.properties`: `sdk=36`, `qualifiers=w412dp-h915dp-xxhdpi`. Tests set locale `en-US`, time zone `UTC`, `FakeClock`.
-- A Gradle task copies `docs/testing/fixtures` into the test resources.
+- `docs/testing` is a resource folder of the JVM tests, so a test reads a fixture as `/fixtures/<name>`. Nothing is copied.
+- Robolectric would download its Android runtime by itself, unchecked. Gradle fetches it instead (`robolectricRuntime`), so its hash is verified and the Gradle cache holds it.
 - Kover: at least 90 % of lines in `core`, `link`, `watch`, `transcript` parsers, and the pure engine and clean-up classes named in §2.3. Nothing else has a target.
 
 ### 12.2 Workflows
@@ -1185,9 +1188,9 @@ Also checked: `allowBackup="false"`, `dataExtractionRules` present, `usesClearte
 |---|---|
 | `check` | `./gradlew check` |
 | `release-build` | `assembleRelease` without any secret; APK ≤ 35 MB; manifest allow-list; minified `x86_64` preview build passes `scripts/smoke.py` on an emulator in flight mode (from phase 4) |
-| `device` | `connectedDebugAndroidTest` on API 36 `x86_64`; the number of tests run is at least the number in `config/min-device-tests.txt`; screenshots of the UI walk uploaded as `ui-screens` |
+| `device` | `connectedDebugAndroidTest` on API 36 `x86_64`; the number of tests run is at least the number in `config/min-device-tests.txt`; screenshots of the UI walk uploaded as `ui-screens`; until phase 4 also: the minified `x86_64` preview app starts and stays open |
 
-Emulator set-up: `ubuntu-latest`, KVM rule enabled, `reactivecircus/android-emulator-runner`, cached snapshot, animations off, 30-minute limit, one automatic retry for **starting the emulator** only, never for tests. Caches: Gradle, and Robolectric's Android files. A new push cancels the old run.
+Emulator set-up: `ubuntu-latest`, KVM rule enabled, `reactivecircus/android-emulator-runner`, cached snapshot, animations off, 30-minute limit, one automatic retry for **starting the emulator** only, never for tests. Cache: Gradle, which also holds Robolectric's Android files. A new push cancels the old run.
 
 ### 12.3 Pipeline rules
 - Every action is pinned to a full 40-character commit. `scripts/check_workflows.py` fails otherwise.

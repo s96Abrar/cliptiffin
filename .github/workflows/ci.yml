@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # versionCode counts the commits
+          persist-credentials: false
+
+      - uses: ./.github/actions/gradle-setup
+        with:
+          cache: write
+
+      - name: Lint, tests, screenshots, coverage and the repository checks
+        run: ./gradlew check
+
+      - name: Upload reports and screenshot differences
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: check-reports
+          path: |
+            app/build/reports
+            app/build/test-results
+            app/build/outputs/roborazzi
+          if-no-files-found: ignore
+          retention-days: 14
+
+  release-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/gradle-setup
+
+      - name: Build the release app and check its manifest
+        run: ./gradlew :app:assembleRelease :app:checkManifest
+
+      - name: At most 35 MB, arm64 only, unsigned
+        run: scripts/check_release_apk.sh app/build/outputs/apk/release/app-release-unsigned.apk 36700160
+
+  device:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/gradle-setup
+
+      - uses: ./.github/actions/device-tests
+        with:
+          api-level: 36
+          target: google_apis

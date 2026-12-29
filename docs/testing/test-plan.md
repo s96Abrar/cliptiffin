@@ -23,7 +23,7 @@ What an emulator must do, because Robolectric can't: Android Keystore, real Medi
 2. Never edit a fixture, delete a test or weaken an assertion to get green. If a fixture looks wrong, stop and report it.
 3. Use the test doubles in TRD §5. No sleeping; use virtual time and `FakeClock`.
 4. A bug fix starts with a test that reproduces it.
-5. A test method's name starts with its ID: `` `TC-JOB-9 job added while the worker ends` ``.
+5. A test method's name starts with its ID: `` `TC-JOB-9 job added while the worker ends` ``. On the emulator (`androidTest`) a name can't hold spaces, because Android 10 refuses them; write `` `TC-JOB-14_worker_goes_to_the_foreground` ``.
 6. **Screenshots** are compared by `verifyRoborazziDebug`, which `./gradlew check` runs. A missing picture is a failure. Pictures live in `app/src/test/snapshots/`. After `recordRoborazziDebug`, look at every changed picture and list it in the pull request.
 7. Performance numbers from an emulator are reported, never used to block a merge.
 8. Coverage: 90 % of lines in the pure packages named in TRD §12.1, by Kover. No target anywhere else.

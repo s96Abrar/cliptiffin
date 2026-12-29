@@ -19,7 +19,7 @@ All three can be installed side by side. Each has its own library.
 - **`versionCode`** is the number of commits: `git rev-list --count HEAD`. Merges to `main` only add commits, so it always rises there. Android refuses to install a lower number over a higher one.
 - A preview built from a branch can have a higher number than a later one from `main`. If Android then says "App not installed", export the library, remove the preview app, install the new one, and import.
 - Never rewrite the history of `main`. The number could fall.
-- CI must check out the full history (`fetch-depth: 0`), otherwise the count is 1.
+- CI must check out the full history (`fetch-depth: 0`). Without git or with a shortened history the build stops and says so.
 
 ## 3. The preview key
 `config/preview.p12` is in the repository, with its password in `app/build.gradle.kts`. That is on purpose.
@@ -46,7 +46,7 @@ You need to be signed in to GitHub with write access to the repository. The work
 **On a computer**
 1. Open the repository on github.com. Click **Actions**.
 2. On the left click **Preview APK**.
-3. Click **Run workflow**. Choose the branch: `main`, or the branch of the phase you want to try. Click the green **Run workflow**.
+3. Click **Run workflow**. Choose the branch: `main`, or the branch of the phase you want to try. You may write a note; everyone can read it. Click the green **Run workflow**.
 4. Wait until the run has a green tick, about 10 minutes. Open it.
 5. At the bottom, under **Artifacts**, click `cliptiffin-preview-…`. A zip is downloaded.
 
@@ -58,7 +58,7 @@ Zips are kept for 30 days. After that, run the workflow again.
 
 ## 5. Install it on the phone
 The phone must be 64-bit with Android 10 or later.
-1. In the **Files** app open **Downloads** and tap the zip. Tap **Extract**. It holds the APK and a text file with its SHA-256.
+1. In the **Files** app open **Downloads** and tap the zip. Tap **Extract**. It holds the APK, `SHA256SUMS.txt` and `INSTALL.txt`, a short form of this section.
 2. Tap the `.apk` file.
 3. The first time, Android asks to allow installing from this app. Tap **Settings**, switch on **Allow from this source**, go back.
 4. Tap **Install**. If Play Protect warns about an unknown developer, choose **More details**, then **Install anyway**. That warning is normal for apps from outside Play.
@@ -169,6 +169,6 @@ The app contains GPL-3.0 code. If you use it only yourself, you owe nothing. As 
 ```bash
 git archive --format=zip --prefix=cliptiffin-1.0.0/ -o cliptiffin-1.0.0-source.zip v1.0.0
 ```
-For a preview, use its commit instead of the tag. The archive must hold `LICENSE`, the build files and `gradle/verification-metadata.xml`. Don't send the release key; the licence doesn't ask for it.
+For a preview, use its commit instead of the tag. The archive must hold `LICENSE`, the build files and `gradle/verification-metadata.xml`. It has no git history, so it is built with `-PversionCode=<number of that version>`. Don't send the release key; the licence doesn't ask for it.
 
 The person who gets it may change it and pass it on under the same licence. The sources of the bundled parts are listed in `docs/legal/licences.md`.

@@ -1,0 +1,57 @@
+name: Preview APK
+
+# How to start it and install the app: docs/release/release-plan.md sections 4 and 5.
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: "What is this build for? (optional, shown publicly)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/gradle-setup
+        with:
+          cache: "off" # people install this one, so nothing comes from an earlier run
+
+      - name: Build
+        run: ./gradlew :app:assemblePreview
+
+      - name: Check and pack
+        id: pack
+        run: scripts/pack_preview.sh app/build/outputs/apk/preview/app-preview.apk build/preview
+
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: build/preview
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Explain how to install it
+        env:
+          VERSION: ${{ steps.pack.outputs.version }}
+          NAME: ${{ steps.pack.outputs.name }}
+          # Free text, so it is only ever passed as data and never written into a command.
+          NOTE: ${{ inputs.note }}
+          REF: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: scripts/preview_summary.sh build/preview >> "$GITHUB_STEP_SUMMARY"

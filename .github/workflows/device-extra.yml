@@ -1,0 +1,41 @@
+name: Device tests on other phones
+
+# Every night on main, and by hand on any branch.
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: device-extra-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  device:
+    name: device (API ${{ matrix.api-level }}, ${{ matrix.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api-level: 29 # the oldest Android we support
+            target: default
+          - api-level: 36 # 16 KB memory pages
+            target: google_apis_ps16k
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/gradle-setup
+
+      - uses: ./.github/actions/device-tests
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: ${{ matrix.target }}
+          suffix: -api${{ matrix.api-level }}-${{ matrix.target }}
