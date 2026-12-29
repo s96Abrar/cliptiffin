@@ -133,6 +133,9 @@ class ShareOutTest {
             assertThat(menu.action).isEqualTo(Intent.ACTION_CHOOSER)
             assertThat(menu.inside().stream()).isEqualTo("content://fake/$id-VIDEO".toUri())
             assertThat(menu.inside().`package`).isNull()
+            // Not to ourselves: a shared link would only be saved again.
+            assertThat(IntentCompat.getParcelableArrayExtra(menu, Intent.EXTRA_EXCLUDE_COMPONENTS, ComponentName::class.java)!!.toList())
+                .containsExactly(ComponentName(rig.context, ShareReceiverActivity::class.java))
             // Android looks at the outer one when it gives the permission to the menu.
             assertThat(menu.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION).isNotEqualTo(0)
             assertThat(menu.clipData!!.getItemAt(0).uri).isEqualTo(menu.inside().stream())
