@@ -34,7 +34,7 @@ import app.cliptiffin.ui.theme.clipColors
 
 /** The one main action of a screen. [stored] turns it yellow: only for playing the copy on this phone. */
 @Composable
-fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null, stored: Boolean = false, enabled: Boolean = true) {
+fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null, stored: Boolean = false, enabled: Boolean = true, danger: Boolean = false) {
     val clip = MaterialTheme.clipColors
     val colors = MaterialTheme.colorScheme
     ClipButton(
@@ -45,7 +45,11 @@ fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
         enabled = enabled,
         minHeight = Sizes.mainButton,
         style = MaterialTheme.typography.titleMedium,
-        colors = if (stored) buttonColors(clip.stored, clip.onStored) else buttonColors(colors.primary, colors.onPrimary),
+        colors = when {
+            danger -> buttonColors(colors.error, colors.onError)
+            stored -> buttonColors(clip.stored, clip.onStored)
+            else -> buttonColors(colors.primary, colors.onPrimary)
+        },
     )
 }
 

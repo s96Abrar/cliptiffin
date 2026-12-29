@@ -800,7 +800,7 @@ Field with back and clear; the keyboard opens at once. Results after two charact
 Groups in this order: Downloads, Text, Storage and library, Look, Download engine, About, then **Delete everything** alone in `error`. The second line of a row is its current value. Choices open a sheet of 56 dp radio rows and apply at once. Quality has a part for each site. Checking the engine shows a 20 dp `LoadingIndicator` in the row; the result replaces the second line. *Offline:* Check now shows `set_engine_failed`.
 - **Export:** `dlg_export_*` → the phone's file picker → "84 clips exported".
 - **Import:** `dlg_import_*` → file picker → `import_reading` in the row → one snackbar with the added, updated and skipped sentences that aren't zero, or `import_nothing_new`. A bad file: BAD_LIBRARY_FILE as a dialog.
-- **Delete everything:** `dlg_wipe_*` with the field; then, only if files remain, `dlg_wipe_rest_*`.
+- **Delete everything:** `dlg_wipe_*` with the field, as a sheet like everything where something is typed: button in `error`, **Cancel** under it; then, only if files remain, `dlg_wipe_rest_*`.
 
 ### S-10 First run
 Icon 52 dp, headline `displaySmall`, the three steps as a `ListGroup` with a 128 × 72 dp drawing of the real control, the tip, then **Open YouTube** (ink), **Open Facebook** (tonal), **Paste a link instead** (text), and the personal-use notice. Show only installed apps; the first one shown is ink. If neither is installed: **Start**. Any of these buttons ends the first run. The page scrolls if it doesn't fit; the buttons then scroll with it.

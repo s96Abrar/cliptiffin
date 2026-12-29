@@ -54,7 +54,9 @@ import app.cliptiffin.share.startSafely
 import app.cliptiffin.ui.clip.ClipActions
 import app.cliptiffin.ui.clip.ClipScreen
 import app.cliptiffin.ui.clip.fileSize
+import app.cliptiffin.ui.settings.DeleteEverythingDialog
 import app.cliptiffin.ui.settings.SettingsActions
+import app.cliptiffin.ui.settings.WipeUiState
 import app.cliptiffin.ui.storage.CleanupQuestionDialog
 import app.cliptiffin.ui.storage.StorageActions
 import app.cliptiffin.ui.storage.StorageScreen
@@ -486,6 +488,10 @@ private fun Settings(container: AppContainer, nav: AppNavState, padding: Padding
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(JSON)) { it?.let(model::export) }
     // Some file apps don't know what a .json file is. The content is checked, not the name.
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::import) }
+    // "Delete everything" asks for the word first; the question is over once the work has begun.
+    var askWipe by rememberSaveable { mutableStateOf(false) }
+    val wipe by model.wipe.collectAsStateWithLifecycle()
+    LaunchedEffect(wipe) { if (wipe == WipeUiState.Working) askWipe = false }
     val actions = remember(model, nav, context) {
         SettingsActions(
             onQuality = model::setQuality,
@@ -508,6 +514,7 @@ private fun Settings(container: AppContainer, nav: AppNavState, padding: Padding
                 val address = if (BuildConfig.COMMIT.isEmpty()) SOURCE else "$SOURCE/tree/${BuildConfig.COMMIT}"
                 context.startSafely(Intent(Intent.ACTION_VIEW, address.toUri()))
             },
+            onWipe = { askWipe = true },
         )
     }
     SettingsScreen(
@@ -517,6 +524,13 @@ private fun Settings(container: AppContainer, nav: AppNavState, padding: Padding
         libraryFile = libraryFile,
         languages = languages,
         actions = actions,
+    )
+    DeleteEverythingDialog(
+        asking = askWipe,
+        wipe = wipe,
+        onExport = { export.launch(model.suggestedName()) },
+        onDelete = model::deleteEverything,
+        onClose = { askWipe = false; model.closeWipe() },
     )
 }
 

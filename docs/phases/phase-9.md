@@ -175,7 +175,7 @@ New: `M/ui/settings/DeleteEverythingDialog.kt`, `T/ui/settings/DeleteEverythingD
 | `FilesRemain(count)` | `dlg_wipe_rest_title`, `dlg_wipe_rest_body`; `action_try_again` → `onDelete(false)`; `dlg_wipe_rest_go` in `error` → `onDelete(true)`; back → `onClose` |
 | `asking` | `dlg_wipe_title`; `dlg_wipe_body`, `dlg_wipe_stays`, `dlg_wipe_note`; `TonalButton(dlg_wipe_export)` → `onExport`; the field `dlg_wipe_field`; `dlg_wipe_button`, `danger = true`, on only when the field without spaces at its ends equals `dlg_wipe_word` (exactly, capitals too) → `onDelete(false)` |
 
-It fits in `ConfirmDialog` with `extra`. The dialog must scroll with an open keyboard and at 200 % text. The field: `rememberSaveable`, one line, `KeyboardCapitalization.Characters`, no autocorrect. When `wipe` becomes `Working`, set `asking = false`. `onClose` → `asking = false; model.closeWipe()`. `onExport` starts the launcher of the export and leaves the dialog open.
+**Changed while building:** the question with the field is a `ClipSheet` (`AskWordBody`), not a dialog; the other two stay dialogs. The dialog must scroll with an open keyboard and at 200 % text. The field: `rememberSaveable`, one line, `KeyboardCapitalization.Characters`, no autocorrect. When `wipe` becomes `Working`, set `asking = false`. `onClose` → `asking = false; model.closeWipe()`. `onExport` starts the launcher of the export and leaves the dialog open.
 
 | Test | Expect |
 |---|---|
