@@ -29,6 +29,12 @@ object Sizes {
     val iconSmall = 16.dp
     val iconPill = 18.dp
     val iconMedium = 20.dp
+    /** A LoadingIndicator draws its shape at 38 of 48: at this size the shape is 20 dp. */
+    val busyIndicator = 25.dp
+    /** Material's switch, so that what stands in its place lines up with it. */
+    val switchWidth = 52.dp
+    /** What a row of 64 dp has left for its content. */
+    val rowContent = 36.dp
     val icon = 24.dp
 
     val mainButton = 56.dp

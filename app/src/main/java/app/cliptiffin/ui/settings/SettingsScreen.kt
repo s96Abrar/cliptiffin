@@ -2,6 +2,7 @@ package app.cliptiffin.ui.settings
 
 import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -286,7 +288,12 @@ internal fun EngineRow(engine: EngineUiState, onCheckNow: () -> Unit, index: Int
         index = index,
         count = count,
         leading = { RowIcon(R.drawable.ic_download) },
-        endButton = if (busy) ({ LoadingIndicator(Modifier.size(Sizes.iconMedium), color = MaterialTheme.colorScheme.primary) }) else null,
+        // Stands where the switches of the rows around it stand, and level with the middle of the words.
+        trailing = if (busy) ({
+            Box(Modifier.size(Sizes.switchWidth, Sizes.rowContent), Alignment.Center) {
+                LoadingIndicator(Modifier.size(Sizes.busyIndicator), color = MaterialTheme.colorScheme.primary)
+            }
+        }) else null,
         below = {
             Text(
                 line,
@@ -300,7 +307,7 @@ internal fun EngineRow(engine: EngineUiState, onCheckNow: () -> Unit, index: Int
 }
 
 @Composable
-private fun RowIcon(@DrawableRes icon: Int, tint: Color = Color.Unspecified) =
+private fun RowIcon(@DrawableRes icon: Int, tint: Color = LocalContentColor.current) =
     Icon(painterResource(icon), null, Modifier.size(Sizes.icon), tint = tint)
 
 /** The words of a theme choice. Same order as [ThemeChoice]. */

@@ -37,9 +37,10 @@ enum class Look(val dark: Boolean = false, val fontScale: Float = 1f, val rtl: B
 /**
  * Compares [content] in every [looks] with app/src/test/snapshots/[name]-<look>.png. Nothing moves in a picture.
  * [sheet]: what goes into a ClipSheet, on that sheet's own colour, or a picture shows edges that nobody sees on a phone.
+ * [afterMs]: how long each look waits before its picture.
  * [window]: the content is a dialog or a sheet with its own window; the picture is that window alone.
  */
-fun ComposeContentTestRule.matchesLooks(name: String, looks: List<Look> = Look.everywhere, sheet: Boolean = false, window: Boolean = false, content: @Composable () -> Unit) {
+fun ComposeContentTestRule.matchesLooks(name: String, looks: List<Look> = Look.everywhere, sheet: Boolean = false, window: Boolean = false, afterMs: Long = 0, content: @Composable () -> Unit) {
     var look by mutableStateOf(looks.first())
     setContent {
         key(look) {
@@ -56,6 +57,11 @@ fun ComposeContentTestRule.matchesLooks(name: String, looks: List<Look> = Look.e
     looks.forEach {
         look = it
         waitForIdle()
+        // For what appears only after a wait, such as the grey rows of a list that is slow to come.
+        if (afterMs > 0) {
+            mainClock.advanceTimeBy(afterMs)
+            waitForIdle()
+        }
         if (window) onNode(isDialog()).matchesScreenshot("$name-${it.name.lowercase()}")
         else onNodeWithTag(TAG).matchesScreenshot("$name-${it.name.lowercase()}")
     }

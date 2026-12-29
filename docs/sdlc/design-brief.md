@@ -831,13 +831,13 @@ The consent text and the link to Groq's terms are always directly above **Agree 
 Sheet: title, field with **Paste**, **Save** (ink). Checked on Save; an error from §7 appears under the field and the text stays. After saving, the sheet shows S-02's content.
 
 ### S-14 Storage
-Back; "Storage" and the total in `displayLarge`; a 12 dp bar split into video (`stored`) and audio (`storageAudio`), 2 dp apart, smallest part at least 4 dp; the same figures as text; free space. Then the remove button, the 7-day switch, and "Largest first".
-- **Row:** picture 56 dp wide, title on one line, "188 MB, video, watched", with a filled 16 dp lock before the size when protected; menu: Protect or Stop protecting · Remove file · Open clip. Tapping the row opens S-03.
+Back; "Storage" and the total in `displayLarge`; a 12 dp bar split into video (`stored`) and audio (`storageAudio`), 2 dp apart, smallest part at least 4 dp; the same figures as text, "Video" and "Audio" each with an 8 dp dot of its colour before it (decorative); free space. Then the remove button, the 7-day switch, and "Largest first".
+- **Row:** picture 56 dp wide (above 1.3× text its placeholder shows only the icon), title on one line, "188 MB, video, watched", with a filled 16 dp lock before the size when protected; menu: Protect or Stop protecting · Remove file · Open clip. Tapping the row opens S-03.
 - **Remove file:** at once, with "Removed 188 MB. The link is still here" and Undo for 10 s. The total changes at once. Protected files ask first.
 - **Couldn’t remove:** `Notice` with DELETE_FAILED above the list; those rows come back.
 - **Remove button:** hidden when it would free nothing. Always confirms.
 - **Switch on:** if files already qualify, `dlg_auto_*` asks what to do with them.
-- *Loading:* the total as soon as it is known; rows after 300 ms as skeletons. *Empty:* `store_empty_*`, and no bar, button or switch. *A file was already gone:* its row just leaves.
+- *Loading:* the total as soon as it is known; rows after 300 ms as skeletons. *Empty:* `store_empty_*` under the title, and no total, bar, button or switch. *A file was already gone:* its row just leaves.
 
 ## 10. Size and shape of the window
 | Window | Change |

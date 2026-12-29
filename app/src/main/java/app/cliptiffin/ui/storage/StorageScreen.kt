@@ -39,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
@@ -114,12 +116,13 @@ fun StorageScreen(state: StorageUiState, actions: StorageActions, modifier: Modi
             horizontalArrangement = Arrangement.spacedBy(Sizes.choiceGap),
         ) {
             item(span = FullLine) { BackBar(actions.onBack) }
-            item(span = FullLine) { Total(usage) }
+            // Nothing stored: no figure. One that is a moment behind the list would name a size that isn't there.
+            item(span = FullLine) { Total(usage, showSize = files?.isEmpty() != true) }
             if (files == null) {
                 if (usage != null) item(span = FullLine) { Figures(usage) }
                 if (late) items(LOADING_ROWS) { LoadingRow() }
             } else if (files.isEmpty()) {
-                item(span = FullLine) { EmptyState(stringResource(R.string.store_empty_title), body = stringResource(R.string.store_empty_body)) }
+                item(span = FullLine) { EmptyState(stringResource(R.string.store_empty_title), body = stringResource(R.string.store_empty_body), edge = 0.dp) }
             } else {
                 if (usage != null) item(span = FullLine) { Figures(usage) }
                 state.failed?.let { code ->
@@ -237,6 +240,7 @@ private fun FileItem(row: StoredFileRow, index: Int, count: Int, actions: Storag
                 shape = MaterialTheme.shapes.small,
                 showLength = false,
                 showDisc = false,
+                showSite = LocalDensity.current.fontScale <= NAME_FITS,
             )
         },
         below = { FileLine(row) },
@@ -296,10 +300,10 @@ private fun FileMenu(row: StoredFileRow, actions: StorageActions, onAskProtected
 
 /** The heading and the size of the video and audio together. Empty but as tall while the size is not known. */
 @Composable
-private fun Total(usage: StorageUsage?) {
+private fun Total(usage: StorageUsage?, showSize: Boolean) {
     Column(Modifier.fillMaxWidth().padding(top = Spacing.item)) {
         ScreenTitle(stringResource(R.string.store_title))
-        Text(
+        if (showSize) Text(
             usage?.let { fileSize(it.videoBytes + it.audioBytes) } ?: " ",
             style = MaterialTheme.typography.displayLarge,
             color = MaterialTheme.colorScheme.onSurface,
@@ -325,9 +329,18 @@ private fun Figures(usage: StorageUsage) {
                 }
             }
         }
-        Text(stringResource(R.string.store_video, fileSize(video)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(stringResource(R.string.store_audio, fileSize(audio)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Figure(colors.stored, stringResource(R.string.store_video, fileSize(video)))
+        Figure(colors.storageAudio, stringResource(R.string.store_audio, fileSize(audio)))
         Text(stringResource(R.string.store_free, fileSize(usage.freeBytes)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** A figure of the bar, with a dot of its colour. The dot says nothing to TalkBack: the words say it all. */
+@Composable
+private fun Figure(color: Color, text: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(DOT).clip(Corners.full).background(color))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -344,6 +357,10 @@ private val FILE_COLUMN = 320.dp
 private val BAR_HEIGHT = 12.dp
 private val PART_GAP = 2.dp
 private val MIN_PART = 4.dp
+private val DOT = 8.dp
+
+/** Above this text size the site's name doesn't fit under its icon in a picture 56 dp wide. */
+private const val NAME_FITS = 1.3f
 private val SMALL_ICON = 16.dp
 private const val LOADING_ROWS = 6
 private const val LOADING_WAIT_MS = 300L

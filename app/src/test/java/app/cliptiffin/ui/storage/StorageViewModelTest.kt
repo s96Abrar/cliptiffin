@@ -42,6 +42,18 @@ class StorageViewModelTest {
     }
 
     @Test
+    fun `TC-SET-3 a clip deleted a moment ago takes its size out of the total too`() = rigTest { rig ->
+        val id = rig.clip(1)
+        rig.file(id, bytes = 2_000_000_000)
+        val page = rig.storagePage()
+        assertThat(page.known().usage!!.videoBytes).isEqualTo(2_000_000_000)
+        rig.clips.delete(listOf(id))
+        // Undo is still on the screen: the list is empty, and there is no size to name beside it.
+        val state = page.known { it.files!!.isEmpty() && it.usage!!.videoBytes == 0L }
+        assertThat(state.usage!!.audioBytes).isEqualTo(0)
+    }
+
+    @Test
     fun `TC-CLN-2 the button removes what is watched, and Undo brings it back`() = rigTest { rig ->
         rig.file(rig.clip(1, state = WatchState.WATCHED), bytes = 100)
         rig.file(rig.clip(2, state = WatchState.WATCHED), bytes = 200)

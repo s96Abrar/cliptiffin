@@ -50,7 +50,7 @@ fun LicencesScreen(parts: List<LicencePart>?, onOpen: (String) -> Unit, onBack: 
                         count = list.size,
                         support = part.licence,
                         onClick = { onOpen(part.name) },
-                        modifier = Modifier.padding(top = Spacing.item),
+                        modifier = Modifier.padding(top = if (index == 0) Spacing.item else Sizes.choiceGap),
                     )
                 }
             }

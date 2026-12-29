@@ -53,7 +53,8 @@ interface MediaDao {
     @Query("UPDATE media_file SET clip_id = :clipId WHERE id = :id")
     suspend fun moveTo(id: Long, clipId: Long)
 
-    @Query("SELECT kind, SUM(size_bytes) AS bytes FROM media_file WHERE deleted_at IS NULL GROUP BY kind")
+    // The same files as the list: none of a clip that was deleted a moment ago and can still be brought back.
+    @Query("SELECT m.kind, SUM(m.size_bytes) AS bytes FROM media_file m JOIN clip c ON c.id = m.clip_id WHERE m.deleted_at IS NULL AND c.deleted_at IS NULL GROUP BY m.kind")
     fun bytesByKind(): Flow<List<KindBytes>>
 
     @Query(STORED_FILES) fun storedFiles(): Flow<List<StoredFileItem>>

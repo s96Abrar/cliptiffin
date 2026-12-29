@@ -50,6 +50,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** The screens of phase 9: S-14, S-09, S-10, the delete-everything question and the library's clean-up card. */
 @RunWith(RobolectricTestRunner::class)
@@ -96,7 +97,7 @@ class Phase9PicturesTest {
     fun `TC-UI-1 storage with nothing stored`() = storage("storage-empty", StorageUiState(usage = Samples.settings.usage, files = emptyList()), lightOnly)
 
     @Test
-    fun `TC-UI-1 storage before the files are known`() = storage("storage-loading", StorageUiState(), lightOnly)
+    fun `TC-UI-1 storage before the files are known`() = compose.matchesLooks("storage-loading", lightOnly, afterMs = 500) { StorageScreen(StorageUiState(), StorageActions()) }
 
     // --- S-09 ---
 
@@ -125,6 +126,8 @@ class Phase9PicturesTest {
         GroqSheet({}, {}, {})
     }
 
+    // Taller than a phone: all eight rows have to be in the picture.
+    @Config(qualifiers = "+h1200dp")
     @Test
     fun `TC-UI-1 settings engine in all eight states`() = compose.matchesLooks("settings-engine", lightOnly) {
         val states = listOf(
