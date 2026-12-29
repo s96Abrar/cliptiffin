@@ -15,7 +15,6 @@ import app.cliptiffin.core.JobStage
 import app.cliptiffin.core.JobState
 import app.cliptiffin.core.JobType
 import app.cliptiffin.core.Platform
-import app.cliptiffin.core.Ready
 import app.cliptiffin.core.VideoQuality
 import app.cliptiffin.fakes.FakeClock
 import app.cliptiffin.ui.components.Messages
@@ -24,7 +23,6 @@ import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import org.junit.Before
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
@@ -100,7 +98,6 @@ class AndroidQueueNotifierTest {
     /** The app may be closed or its process gone: everything that is needed is in the notification. */
     @Test
     fun `TC-SHR-5 Play and Share, or Share first when that was asked for`() {
-        assumeTrue(Ready.WATCH_AND_SHARE)
         notifier.finished(3, TITLE, JobType.VIDEO, offerShare = false)
         val ready = shown().single()
         assertThat(ready.actions.map { it.title }).containsExactly("Play", "Share").inOrder()

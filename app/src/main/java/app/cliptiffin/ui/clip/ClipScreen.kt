@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -39,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,6 +77,7 @@ import app.cliptiffin.data.ClipRow
 import app.cliptiffin.data.ClipView
 import app.cliptiffin.data.SlotStatus
 import app.cliptiffin.jobs.DownloadItem
+import app.cliptiffin.share.ShareKind
 import app.cliptiffin.ui.components.ConfirmDialog
 import app.cliptiffin.ui.components.FinishedCard
 import app.cliptiffin.ui.components.GroupSwitch
@@ -84,10 +87,13 @@ import app.cliptiffin.ui.components.NoticeAction
 import app.cliptiffin.ui.components.SlotUi
 import app.cliptiffin.ui.components.StatusControl
 import app.cliptiffin.ui.components.TiffinBox
+import app.cliptiffin.ui.components.TonalButton
 import app.cliptiffin.ui.components.WaitingFor
 import app.cliptiffin.ui.components.clipTitle
+import app.cliptiffin.ui.components.clockText
 import app.cliptiffin.ui.components.detailsPending
 import app.cliptiffin.ui.components.picture
+import app.cliptiffin.ui.components.playable
 import app.cliptiffin.ui.components.portrait
 import app.cliptiffin.ui.components.siteName
 import app.cliptiffin.ui.library.DeleteQuestion
@@ -127,6 +133,10 @@ class ClipActions(
     val onCopyDetails: (Long) -> Unit = {},
     val onProtect: (Boolean) -> Unit = {},
     val onRemove: (MediaKind) -> Unit = {},
+    /** Plays the video, or only the sound. Phase 7. */
+    val onPlay: (soundOnly: Boolean) -> Unit = {},
+    /** Shares the clip; [ShareKind] null opens the sheet with the link chosen. */
+    val onShare: (ShareKind?) -> Unit = {},
 )
 
 /** What the page reads while it draws, so a running download doesn't compose the page again (TRD section 7.7). */
@@ -166,7 +176,7 @@ private fun Tall(row: ClipRow, ready: ClipUiState.Ready?, now: Long, window: DpS
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             // Above the tint, which starts behind the round corners.
-            ClipHero(row, watchText(row), actions.onWatch, Corners.heroBottom, Modifier.zIndex(1f).fillMaxWidth().height(height))
+            Hero(row, actions, Corners.heroBottom, Modifier.zIndex(1f).fillMaxWidth().height(height))
             Column(Modifier.fillMaxWidth().tint(row), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(
                     Modifier
@@ -188,7 +198,7 @@ private fun Wide(row: ClipRow, ready: ClipUiState.Ready?, now: Long, actions: Cl
     Row(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))) {
         Box(Modifier.weight(0.45f).fillMaxHeight().padding(Spacing.large)) {
             val tall = row.thumbPath != null && row.portrait
-            ClipHero(row, watchText(row), actions.onWatch, MaterialTheme.shapes.extraLarge, Modifier.fillMaxWidth().then(if (tall) Modifier.fillMaxHeight() else Modifier.aspectRatio(16f / 9f)))
+            Hero(row, actions, MaterialTheme.shapes.extraLarge, Modifier.fillMaxWidth().then(if (tall) Modifier.fillMaxHeight() else Modifier.aspectRatio(16f / 9f)))
             TopButtons(ready?.clip, actions, Modifier.padding(Spacing.inset))
         }
         Column(Modifier.weight(0.55f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(start = Spacing.small, top = Spacing.sheetEdge, end = Spacing.sheetEdge)) {
@@ -198,11 +208,22 @@ private fun Wide(row: ClipRow, ready: ClipUiState.Ready?, now: Long, actions: Cl
     }
 }
 
+/** The picture: it plays a clip whose video or audio is stored, and otherwise opens the site. */
+@Composable
+private fun Hero(row: ClipRow, actions: ClipActions, shape: Shape, modifier: Modifier) {
+    if (row.plays) ClipHero(row, playText(row), { actions.onPlay(false) }, shape, modifier)
+    else ClipHero(row, watchText(row), actions.onWatch, shape, modifier)
+}
+
 @Composable
 private fun TopButtons(clip: ClipView?, actions: ClipActions, modifier: Modifier) {
     Row(modifier.fillMaxWidth().padding(Spacing.inset), verticalAlignment = Alignment.CenterVertically) {
         PictureButton(R.drawable.ic_arrow_back, stringResource(R.string.a11y_back), actions.onBack)
         Spacer(Modifier.weight(1f))
+        if (Ready.WATCH_AND_SHARE) {
+            PictureButton(R.drawable.ic_share, stringResource(R.string.action_share), { if (clip != null) actions.onShare(null) })
+            Spacer(Modifier.width(Spacing.small))
+        }
         Box {
             var open by remember { mutableStateOf(false) }
             PictureButton(R.drawable.ic_more_vert, stringResource(R.string.a11y_menu), { open = clip != null })
@@ -237,8 +258,13 @@ private fun ColumnScope.Details(row: ClipRow, ready: ClipUiState.Ready?, now: Lo
         if (row.detailsPending) Text(stringResource(if (ready?.offline == true) R.string.lib_details_offline else R.string.save_pending), color = quiet, style = line)
     }
     Spacer(Modifier.height(Spacing.sheetEdge))
-    // Phase 7 puts Play before it, for a clip whose video or audio is stored.
-    MainButton(watchText(row), actions.onWatch, icon = R.drawable.ic_open_in_new)
+    if (row.plays) {
+        MainButton(playText(row), { actions.onPlay(false) }, icon = R.drawable.ic_play_arrow_filled, stored = true)
+        Spacer(Modifier.height(Spacing.small))
+        TonalButton(watchText(row), actions.onWatch, Modifier.fillMaxWidth(), icon = R.drawable.ic_open_in_new, large = true)
+    } else {
+        MainButton(watchText(row), actions.onWatch, icon = R.drawable.ic_open_in_new)
+    }
     if (ready == null) return
     val error = ready.clip.metaError
     // One notice at a time: the details' one comes first, and only the four codes that show.
@@ -279,6 +305,14 @@ private fun DetailsNotice(error: ErrorCode, site: String, actions: ClipActions, 
 
 @Composable
 private fun watchText(row: ClipRow) = stringResource(R.string.action_watch_in, siteName(row.platform))
+
+/** "Resume at 7:58" when the clip was stopped, else "Play". */
+@Composable
+private fun playText(row: ClipRow) =
+    if (row.positionMs > 0) stringResource(R.string.action_resume, clockText(row.positionMs)) else stringResource(R.string.action_play)
+
+/** The video or audio is stored and the player is there: the page plays it. */
+private val ClipRow.plays get() = Ready.WATCH_AND_SHARE && playable
 
 /** The picture's own colour, very light, fading into the page. */
 private fun Modifier.tint(row: ClipRow): Modifier {
@@ -354,7 +388,6 @@ private fun ColumnScope.ClipBox(row: ClipRow, ready: ClipUiState.Ready, now: Lon
             stage = job?.stage,
             retryAt = clockTime(context, job?.error?.retryAtMs),
             unavailable = blocked,
-            // Until Play is there (phase 7), a stored box never says "Play". Its tap opens the menu.
             playable = Ready.WATCH_AND_SHARE,
         )
     }
@@ -366,6 +399,7 @@ private fun ColumnScope.ClipBox(row: ClipRow, ready: ClipUiState.Ready, now: Lon
             when (statusOf(type)) {
                 SlotStatus.EMPTY -> actions.onGet(type)
                 SlotStatus.FAILED -> buttons[type]?.firstOrNull()?.takeIf { it.enabled }?.onClick?.invoke()
+                SlotStatus.STORED -> if (Ready.WATCH_AND_SHARE) actions.onPlay(type == JobType.AUDIO) else menuFor = type
                 else -> menuFor = type
             }
         },
@@ -382,6 +416,10 @@ private fun ColumnScope.ClipBox(row: ClipRow, ready: ClipUiState.Ready, now: Lon
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     if (status == SlotStatus.STORED) {
+                        if (Ready.WATCH_AND_SHARE) {
+                            MenuLine(R.string.action_play, R.drawable.ic_play_arrow_filled) { menuFor = null; actions.onPlay(type == JobType.AUDIO) }
+                            MenuLine(R.string.action_share, R.drawable.ic_share) { menuFor = null; actions.onShare(shareKindOf(type)) }
+                        }
                         MenuLine(R.string.action_remove_file, R.drawable.ic_delete, danger = true) { menuFor = null; actions.onRemove(kindOf(type)) }
                     } else if (job != null) {
                         if (status == SlotStatus.QUEUED && ready.waiting[type] == WaitingFor.WIFI) {
@@ -476,6 +514,8 @@ private fun fileSize(bytes: Long): String = Formatter.formatShortFileSize(LocalC
 internal fun clockTime(context: Context, ms: Long?): String = ms?.let { DateFormat.getTimeFormat(context).format(Date(it)) }.orEmpty()
 
 private fun kindOf(type: JobType): MediaKind = if (type == JobType.VIDEO) MediaKind.VIDEO else MediaKind.AUDIO
+
+private fun shareKindOf(type: JobType): ShareKind = if (type == JobType.VIDEO) ShareKind.VIDEO else ShareKind.AUDIO
 
 private val TILE = 232.dp
 private val TALLEST = 400.dp

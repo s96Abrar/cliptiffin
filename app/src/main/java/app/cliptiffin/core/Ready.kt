@@ -8,7 +8,7 @@ object Ready {
     /** The engine finds the title of a Facebook video. Until then a missing one is not "on its way". */
     const val ENGINE = true
     const val DOWNLOADS = true
-    const val WATCH_AND_SHARE = false
+    const val WATCH_AND_SHARE = true
     const val TEXT = false
     const val STORAGE = false
 }

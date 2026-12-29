@@ -133,6 +133,8 @@ class LibraryActions(
     val onFinished: (Long, Boolean) -> Unit = { _, _ -> },
     /** For the empty library: opens YouTube, or null when it isn't installed. */
     val onOpenYouTube: (() -> Unit)? = null,
+    /** Opens the share sheet for the clip. Phase 7. */
+    val onShare: (Long) -> Unit = {},
 )
 
 /** S-01. [padding] is the room the bars take. */
@@ -412,11 +414,13 @@ private fun rowActions(row: ClipRow, actions: LibraryActions): List<CustomAccess
     val watch = if (row.playable && Ready.WATCH_AND_SHARE) stringResource(R.string.action_play) else stringResource(R.string.action_watch_in, siteName(row.platform))
     val watched = row.watchState == WatchState.WATCHED
     val mark = stringResource(if (watched) R.string.a11y_mark_not_watched else R.string.a11y_mark_watched)
+    val share = stringResource(R.string.action_share)
     val select = stringResource(R.string.a11y_select)
     val delete = stringResource(R.string.action_delete_clip)
-    return remember(row, watch, actions) {
-        listOf(
+    return remember(row, watch, share, actions) {
+        listOfNotNull(
             CustomAccessibilityAction(watch) { actions.onWatch(row); true },
+            if (Ready.WATCH_AND_SHARE) CustomAccessibilityAction(share) { actions.onShare(row.id); true } else null,
             CustomAccessibilityAction(mark) { actions.onStatus(row.id, if (watched) WatchState.NOT_WATCHED else WatchState.WATCHED); true },
             CustomAccessibilityAction(select) { actions.onSelect(row.id); true },
             CustomAccessibilityAction(delete) { actions.onDelete(row.id); true },

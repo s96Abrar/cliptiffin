@@ -16,6 +16,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.unit.dp
 import app.cliptiffin.core.ErrorCode
 import app.cliptiffin.core.MetaState
@@ -51,6 +53,7 @@ class ClipScreenTest {
     private val asked = mutableListOf<String>()
     private val actions = ClipActions(
         { asked += "back" }, { asked += "watch" }, { asked += "$it" }, { asked += "finished $it" }, { asked += "rename" }, { asked += "copy" }, { asked += "check" }, { asked += "delete" },
+        onPlay = { asked += "play $it" }, onShare = { asked += "share $it" },
     )
     private var state by mutableStateOf<ClipUiState>(ClipUiState.Loading)
 
@@ -106,6 +109,59 @@ class ClipScreenTest {
         compose.onAllNodesWithText("Not watched").assertCountEquals(0)
         button("Not yet").performClick()
         compose.runOnIdle { assertThat(asked).containsExactly("finished false") }
+    }
+
+    @Test
+    fun `nothing stored, so Watch is the only main button`() {
+        state = ready(Samples.ridge)
+        show()
+        compose.onAllNodes(hasText("Play") and hasClickAction()).assertCountEquals(0)
+        compose.onNodeWithContentDescription("Watch in YouTube").assertIsDisplayed()
+    }
+
+    @Test
+    fun `video stored and not started, Play then Watch in YouTube`() {
+        state = ready(Samples.redis.copy(positionMs = 0))
+        show()
+        compose.onNodeWithContentDescription("Play").assertIsDisplayed()
+        // The first "Play" in the tree is the main button: the stored box below it says "Play" too.
+        compose.onAllNodes(hasText("Play") and hasClickAction())[0].performClick()
+        button("Watch in YouTube").performClick()
+        compose.runOnIdle { assertThat(asked).containsExactly("play false", "watch").inOrder() }
+    }
+
+    @Test
+    fun `video stored and stopped at 7 58, Resume, the picture and the button both play`() {
+        state = ready(Samples.redis)
+        show()
+        compose.onNodeWithContentDescription("Resume at 7:58").performClick()
+        button("Resume at 7:58").performClick()
+        compose.runOnIdle { assertThat(asked).containsExactly("play false", "play false").inOrder() }
+    }
+
+    @Test
+    fun `a tap on a stored audio box plays the sound`() {
+        state = ready(Samples.ridge.copy(slots = Samples.slots(audio = SlotStatus.STORED)))
+        show()
+        compose.onNodeWithContentDescription("Audio on this phone").performClick()
+        compose.runOnIdle { assertThat(asked).containsExactly("play true") }
+    }
+
+    @Test
+    fun `a long press on a stored video box offers Share for the video`() {
+        state = ready(Samples.redis.copy(positionMs = 0))
+        show()
+        compose.onNodeWithContentDescription("Video on this phone").performTouchInput { longClick() }
+        button("Share").performClick()
+        compose.runOnIdle { assertThat(asked).containsExactly("share VIDEO") }
+    }
+
+    @Test
+    fun `Share at the top opens the sheet with the link chosen`() {
+        state = ready(Samples.ridge)
+        show()
+        compose.onNodeWithContentDescription("Share").performClick()
+        compose.runOnIdle { assertThat(asked).containsExactly("share null") }
     }
 
     @Test

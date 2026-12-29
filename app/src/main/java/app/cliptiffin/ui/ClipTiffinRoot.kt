@@ -41,6 +41,7 @@ import app.cliptiffin.R
 import app.cliptiffin.core.JobState
 import app.cliptiffin.core.NetworkState
 import app.cliptiffin.core.Platform
+import app.cliptiffin.core.Ready
 import app.cliptiffin.data.ClipRow
 import app.cliptiffin.data.ClipView
 import app.cliptiffin.share.startSafely
@@ -52,6 +53,7 @@ import app.cliptiffin.ui.clip.DeleteDialog
 import app.cliptiffin.ui.clip.QualitySheet
 import app.cliptiffin.ui.clip.RenameSheet
 import app.cliptiffin.ui.components.Messages
+import app.cliptiffin.ui.components.playable
 import app.cliptiffin.ui.components.UndoHost
 import app.cliptiffin.ui.components.Words
 import app.cliptiffin.ui.components.clipTitle
@@ -181,6 +183,7 @@ private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside)
                     onDelete = { library.delete(selected) },
                     onCopyLink = { scope.launch { library.clip(selected.first())?.let(outside::copyLink); library.stopSelecting() } },
                     onRename = { nav.open(Sheet.Rename(selected.first())); library.stopSelecting() },
+                    onShare = { nav.open(Sheet.Share(selected.first())); library.stopSelecting() },
                 ),
             )
         } },
@@ -210,7 +213,8 @@ private fun Library(
             onSearch = { nav.open(Route.Search) },
             onAdd = { nav.open(Sheet.AddLink) },
             onRefresh = model::refresh,
-            onWatch = { row -> outside.watch(row.id) },
+            // A stored video or audio plays here; otherwise the site opens. Also the Continue card and TalkBack.
+            onWatch = { row -> if (Ready.WATCH_AND_SHARE && row.playable) nav.open(Route.Player(row.id)) else outside.watch(row.id) },
             onOpen = onOpen,
             onSelect = model::toggle,
             onSelectAll = model::selectAll,
@@ -219,6 +223,7 @@ private fun Library(
             onDelete = { id -> model.delete(listOf(id)) },
             onFinished = model::answerFinished,
             onOpenYouTube = if (outside.has(Platform.YOUTUBE)) ({ outside.openApp(Platform.YOUTUBE) }) else null,
+            onShare = { id -> nav.open(Sheet.Share(id)) },
         )
     }
     LibraryScreen(state, now, offline, actions, padding, percent = { id -> container.jobRunner.progress.value[id]?.percent })
@@ -257,6 +262,8 @@ private fun Clip(container: AppContainer, id: Long, known: ClipRow?, nav: AppNav
             onCopyDetails = { jobId -> model.details.value[jobId]?.let(outside::copyDetails) },
             onProtect = model::protect,
             onRemove = { kind -> model.removeFile(kind) { bytes -> Formatter.formatShortFileSize(context, bytes) } },
+            onPlay = { soundOnly -> nav.open(Route.Player(container.movedClips.current(id), soundOnly = soundOnly)) },
+            onShare = { first -> nav.open(Sheet.Share(container.movedClips.current(id), first)) },
         )
     }
     ClipScreen(

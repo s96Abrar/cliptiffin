@@ -1,17 +1,24 @@
 package app.cliptiffin.ui
 
 import android.graphics.Color
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.core.graphics.createBitmap
 import app.cliptiffin.Look
 import app.cliptiffin.core.MediaKind
 import app.cliptiffin.core.Platform
+import app.cliptiffin.core.VideoQuality
 import app.cliptiffin.data.ClipView
 import app.cliptiffin.data.db.MediaFileEntity
 import app.cliptiffin.fakes.FakePlayer
 import app.cliptiffin.matchesLooks
 import app.cliptiffin.share.ShareKind
 import app.cliptiffin.share.ShareTarget
+import app.cliptiffin.ui.clip.ClipActions
+import app.cliptiffin.ui.clip.ClipScreen
+import app.cliptiffin.ui.clip.ClipUiState
 import app.cliptiffin.ui.player.PlayerActions
 import app.cliptiffin.ui.player.PlayerScreen
 import app.cliptiffin.ui.player.PlayerUiState
@@ -28,6 +35,10 @@ import org.robolectric.annotation.Config
 /** The screens of phase 7. The player is always dark, so one look at normal size is enough. */
 @RunWith(RobolectricTestRunner::class)
 class Phase7PicturesTest {
+
+    private companion object {
+        const val NOW = 1_767_708_000_000L
+    }
 
     @get:Rule
     val compose = createComposeRule()
@@ -80,4 +91,22 @@ class Phase7PicturesTest {
 
     @Test
     fun `TC-UI-1 share a video that isn't here`() = share("share-missing", ShareKind.VIDEO, looks = listOf(Look.LIGHT, Look.LARGE_TEXT))
+
+    // --- The clip page with a stored video (phase 7, step C) ---
+
+    private fun clip(name: String, state: ClipUiState.Ready, looks: List<Look> = Look.everywhere) = compose.matchesLooks(name, looks) {
+        Box(Modifier.fillMaxSize()) {
+            ClipScreen(state, null, NOW, ClipActions(), percent = { null }, hasDetails = { false })
+        }
+    }
+
+    @Test
+    fun `TC-UI-1 clip page with a stored video, stopped at 7 58`() = clip(
+        "clip-resume",
+        ClipUiState.Ready(
+            ClipView(Samples.redis, "https://example.com/", "https://example.com/", null, emptyMap(), file(MediaKind.VIDEO, 188_000_000), null, false),
+            askFinished = false, showSlotHint = false, offline = false, slow = false, finishSetup = false,
+            jobs = emptyMap(), waiting = emptyMap(), quality = VideoQuality.P720, autoUpdate = true,
+        ),
+    )
 }
