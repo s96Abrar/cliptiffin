@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +52,7 @@ import app.cliptiffin.ui.components.WaitingFor
 import app.cliptiffin.ui.components.kindName
 import app.cliptiffin.ui.components.rememberPercentText
 import app.cliptiffin.ui.components.siteName
+import app.cliptiffin.ui.theme.Corners
 import app.cliptiffin.ui.theme.ErrorAction
 import app.cliptiffin.ui.theme.Spacing
 import app.cliptiffin.ui.theme.errorBody
@@ -159,21 +160,24 @@ private fun JobRow(group: DownloadGroup, row: DownloadRow, progress: (Long) -> I
     Row(
         Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(Corner))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, Corners.row)
             .clickable(role = Role.Button) { actions.onOpen(item.clipId) }
             .padding(start = Spacing.item, top = Spacing.item, bottom = Spacing.item, end = Spacing.small),
         verticalAlignment = Alignment.Top,
     ) {
-        ClipPicture(picture, Modifier.size(PictureSize), shape = RoundedCornerShape(Corner), showLength = false, showDisc = false, showPlayed = false)
+        ClipPicture(picture, Modifier.size(PictureSize), shape = Corners.row, showLength = false, showDisc = false, showPlayed = false, showSite = LocalDensity.current.fontScale <= LargeTextScale)
         Column(Modifier.weight(1f).padding(horizontal = Spacing.item)) {
             Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             when (group) {
                 DownloadGroup.NOW -> {
                     val starting = stringResource(if (item.stage == JobStage.FINISHING) R.string.slot_finishing else R.string.slot_starting)
                     val percent = rememberPercentText()
+                    // The line is formatted here; only the percentage is put in while drawing.
+                    val startingLine = stringResource(R.string.dl_line_working, kind, starting)
+                    val percentLine = stringResource(R.string.dl_line_working, kind, PercentSlot)
                     LiveText(
-                        text = { progress(item.jobId)?.let { context.getString(R.string.dl_line_working, kind, percent(it)) } ?: context.getString(R.string.dl_line_working, kind, starting) },
-                        widest = stringResource(R.string.dl_line_working, kind, percent(100)),
+                        text = { progress(item.jobId)?.let { percentLine.replace(PercentSlot, percent(it)) } ?: startingLine },
+                        widest = percentLine.replace(PercentSlot, percent(100)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = Spacing.inset),
@@ -202,7 +206,7 @@ private fun JobRow(group: DownloadGroup, row: DownloadRow, progress: (Long) -> I
                         val time = clockTime(context, error.retryAtMs)
                         Text(errorTitle(error.code, site), Modifier.padding(top = Spacing.inset), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                         errorBody(error.code, site, time)?.let { StatusLine(it) }
-                        neededButton(error.code, item, row, details, checking, actions, site)
+                        RowAction(error.code, item, row, details, checking, actions, site)
                     }
                 }
                 DownloadGroup.DONE_TODAY -> {
@@ -218,7 +222,7 @@ private fun JobRow(group: DownloadGroup, row: DownloadRow, progress: (Long) -> I
 
 /** The one button of a row that needs you: the first of the error's actions this page can do. Off while it waits. */
 @Composable
-private fun neededButton(code: ErrorCode, item: DownloadItem, row: DownloadRow, details: Map<Long, String>, checking: Boolean, actions: DownloadsActions, site: String) {
+private fun RowAction(code: ErrorCode, item: DownloadItem, row: DownloadRow, details: Map<Long, String>, checking: Boolean, actions: DownloadsActions, site: String) {
     val button = code.texts().actions.firstNotNullOfOrNull { action ->
         when (action) {
             ErrorAction.CHOOSE_QUALITY -> NeededButton(action.text(site), onClick = { actions.onQuality(item.clipId) })
@@ -258,5 +262,10 @@ private fun doneLine(item: DownloadItem, kind: String): String {
     return stringResource(R.string.dl_line_done, kind, stringResource(label))
 }
 
-private val Corner = 12.dp
 private val PictureSize = 56.dp
+
+/** Above this text scale the site name does not fit in the 56 dp picture: the row then shows the icon only. */
+private const val LargeTextScale = 1.3f
+
+/** Stands in for the percentage in a line that is formatted in composition. */
+private const val PercentSlot = "\u0001"

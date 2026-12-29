@@ -140,10 +140,10 @@ fun ClipScreen(
     now: Long,
     actions: ClipActions,
     /** The percentage of a running job: read while drawing only. */
+    modifier: Modifier = Modifier,
     percent: (Long) -> Int? = { null },
     /** Whether a failed job has details that "Copy details" can copy. */
     hasDetails: (Long) -> Boolean = { false },
-    modifier: Modifier = Modifier,
 ) {
     val ready = state as? ClipUiState.Ready
     val row = ready?.clip?.row ?: known ?: return

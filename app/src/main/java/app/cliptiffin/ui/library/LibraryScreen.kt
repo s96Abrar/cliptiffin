@@ -145,8 +145,8 @@ fun LibraryScreen(
     actions: LibraryActions,
     padding: PaddingValues,
     /** The percentage of a running job, by job id. Read only while drawing. */
-    percent: (Long) -> Int? = { null },
     modifier: Modifier = Modifier,
+    percent: (Long) -> Int? = { null },
 ) {
     val ready = state as? LibraryUiState.Ready
     val selecting = ready != null && ready.selected.isNotEmpty()

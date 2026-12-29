@@ -11,6 +11,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cliptiffin.core.ErrorCode
+import app.cliptiffin.core.JobState
+import app.cliptiffin.core.JobType
+import app.cliptiffin.core.VideoQuality
+import app.cliptiffin.data.db.JobEntity
 import app.cliptiffin.testing.CleanApp
 import app.cliptiffin.testing.goBack
 import app.cliptiffin.testing.goBackPastKeyboard
@@ -51,7 +56,7 @@ class UiWalkTest {
             compose.wait(hasText("Nothing saved yet"))
             savePhoneScreenshot("walk-03-empty-library")
 
-            clean.fill()
+            val ids = clean.fill()
             compose.wait(hasContentDescription("One-pot chicken", substring = true))
             savePhoneScreenshot("walk-04-library")
             tapIcon("Show and sort")
@@ -70,6 +75,13 @@ class UiWalkTest {
             compose.onNode(hasContentDescription("One-pot chicken", substring = true) and hasClickAction()).performClick()
             compose.wait(hasText("One-pot chicken biryani, no oven") and isHeading())
             savePhoneScreenshot("walk-07-clip")
+            // An empty video box asks for a quality first. Only the sheet is opened: nothing is tapped to get the video.
+            val videoEmpty = clean.app.getString(R.string.a11y_slot_empty, clean.app.getString(R.string.kind_video))
+            compose.onNode(hasContentDescription(videoEmpty) and hasClickAction()).performClick()
+            compose.wait(hasText(clean.app.getString(R.string.quality_title)))
+            savePhoneScreenshot("walk-07b-quality")
+            goBack()
+            compose.waitGone(hasText(clean.app.getString(R.string.quality_title)))
             tapIcon("More options")
             tap("Rename")
             compose.wait(hasText("Use the original name"))
@@ -82,8 +94,14 @@ class UiWalkTest {
             tap("Undo")
             compose.wait(hasContentDescription("One-pot chicken", substring = true))
 
+            // Jobs that never start by themselves: an outdated engine, a rate limit and a finished video.
+            val now = clean.app.container.clock.now()
+            val jobs = clean.app.container.database.jobs()
+            jobs.insert(JobEntity(clipId = ids[1], type = JobType.VIDEO, state = JobState.FAILED, quality = VideoQuality.P720, errorCode = ErrorCode.EXTRACTOR_OUTDATED, createdAt = now, updatedAt = now))
+            jobs.insert(JobEntity(clipId = ids[2], type = JobType.VIDEO, state = JobState.FAILED, quality = VideoQuality.P720, errorCode = ErrorCode.RATE_LIMITED, retryAt = now + 3_600_000, createdAt = now, updatedAt = now))
+            jobs.insert(JobEntity(clipId = ids[3], type = JobType.VIDEO, state = JobState.DONE, quality = VideoQuality.P720, createdAt = now, updatedAt = now))
             tap("Downloads")
-            compose.waitForIdle()
+            compose.wait(hasText(clean.app.getString(R.string.dl_needs_you)))
             savePhoneScreenshot("walk-10-downloads")
             tap("Settings")
             compose.wait(hasText("Export library"))

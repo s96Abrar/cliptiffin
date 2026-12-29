@@ -103,6 +103,7 @@ fun ClipPicture(
     showLength: Boolean = true,
     showDisc: Boolean = true,
     showPlayed: Boolean = true,
+    showSite: Boolean = true,
 ) {
     Box(
         modifier
@@ -113,7 +114,7 @@ fun ClipPicture(
         // Stays under the picture until that is drawn, and for good when the file is missing.
         var loaded by remember(picture.path) { mutableStateOf(false) }
         val arrives = remember { picture.path == null }
-        if (!loaded) SiteTile(picture.platform)
+        if (!loaded) SiteTile(picture.platform, showSite)
         if (picture.path != null) {
             val context = LocalContext.current
             val file = remember(picture.path) { pictureFile(context, picture.path) }
@@ -159,7 +160,7 @@ private const val BACKDROP_PIXELS = 64
 
 /** Shown while there is no picture. Never an empty grey box. */
 @Composable
-private fun BoxScope.SiteTile(platform: Platform) {
+private fun BoxScope.SiteTile(platform: Platform, showName: Boolean) {
     Column(
         Modifier.align(Alignment.Center),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -167,7 +168,8 @@ private fun BoxScope.SiteTile(platform: Platform) {
     ) {
         val quiet = MaterialTheme.colorScheme.onSurfaceVariant
         Icon(painterResource(R.drawable.ic_smart_display), null, Modifier.size(Sizes.icon), tint = quiet)
-        Text(siteName(platform), color = quiet, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // A small box cannot hold the name at 200 % text: then only the icon is drawn, and the name stays in the description.
+        if (showName) Text(siteName(platform), color = quiet, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

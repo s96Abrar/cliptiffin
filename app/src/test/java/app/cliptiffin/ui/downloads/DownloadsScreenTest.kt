@@ -90,6 +90,7 @@ class DownloadsScreenTest {
         val early = item(4, JobState.FAILED, ErrorCode.RATE_LIMITED, retryAt = 9_000_000L)
         show(DownloadsUiState(listOf(DownloadGroup.NEEDS_YOU to listOf(row(early, canTryAgain = false)))))
         compose.onNodeWithText("Try again").assertIsNotEnabled()
+        compose.onNodeWithText("Needs you").assertIsDisplayed()
     }
 
     @Test

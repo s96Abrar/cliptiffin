@@ -50,6 +50,12 @@ class QualitySheetTest {
     }
 
     @Test
+    fun `TC-SEL-1 the sheet is titled Video quality, the walk opens it from an empty box`() {
+        show(Platform.YOUTUBE)
+        compose.onNodeWithText("Video quality").assertIsDisplayed()
+    }
+
+    @Test
     fun `TC-SEL-1 no size known, every row and none has a size`() {
         show(Platform.YOUTUBE)
         listOf("Best (1080p)", "720p", "480p", "Data saver (360p)").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
