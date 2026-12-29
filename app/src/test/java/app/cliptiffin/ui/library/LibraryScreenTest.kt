@@ -185,10 +185,10 @@ class LibraryScreenTest {
     }
 
     @Test
-    fun `TC-WCH-6 the Continue card of a stored clip says Stopped at 7 58 and plays`() {
+    fun `TC-WCH-6 the Continue card of a stored clip says it was opened and plays`() {
         state = ready(continueRow = listOf(Samples.redis))
         show()
-        compose.onNodeWithText("Stopped at 7:58").assertIsDisplayed()
+        compose.onNodeWithText("Opened in another app").assertIsDisplayed()
         compose.onNodeWithContentDescription("Play. Redis", substring = true).performClick()
         compose.runOnIdle { assertThat(asked).containsExactly("watch 4") }
     }

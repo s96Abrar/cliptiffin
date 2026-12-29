@@ -47,7 +47,6 @@ Put these in `gradle/libs.versions.toml`. This exact set was built together on 2
 | Navigation Compose | 2.10.2 |
 | Lifecycle / Activity | 2.11.1 / 1.13.1 |
 | DataStore Preferences | 1.3.0 |
-| Media3 (`media3-exoplayer`, `media3-ui-compose`) | 1.11.2 |
 | Coil 3 (`coil-compose`; no network module) | 3.7.0 |
 | OkHttp / mockwebserver3 / okhttp-tls (the last two: tests only) | 5.5.1 |
 | kotlinx-serialization-json / coroutines | 1.13.0 / 1.11.0 |
@@ -103,7 +102,7 @@ app/src/main/java/app/cliptiffin/
                             GroqTranscriptService, ServiceKeyStore, KeyCipher
   share/                    ShareReceiverActivity, SaveCopiedActivity, ShareOut, OpenOutside
   ui/theme/  ui/components/  ui/nav/  ui/save/  ui/library/  ui/clip/  ui/transcript/
-  ui/downloads/  ui/player/  ui/search/  ui/settings/  ui/storage/  ui/firstrun/  ui/shareout/
+  ui/downloads/  ui/search/  ui/settings/  ui/storage/  ui/firstrun/  ui/shareout/
 app/src/test/               JVM tests (JUnit, Robolectric, Roborazzi)
 app/src/androidTest/        emulator tests
 app/src/main/assets/cacert.pem
@@ -580,7 +579,7 @@ sealed interface TranscriptOutcome {
 ```
 ```kotlin
 // watch/WatchRules.kt : pure Kotlin
-enum class WatchEvent { OPENED_IN_APP, OPENED_OUTSIDE, FINISHED, SET_NOT_WATCHED, SET_WATCHING, SET_WATCHED }
+enum class WatchEvent { OPENED_OUTSIDE, FINISHED, SET_NOT_WATCHED, SET_WATCHING, SET_WATCHED }
 fun nextWatchState(current: WatchState, event: WatchEvent): WatchState
 data class PendingFinish(val clipId: Long, val openedAt: Long)
 fun shouldAskFinished(pending: PendingFinish?, now: Long): Boolean
@@ -623,7 +622,8 @@ class ClipRepository(db: ClipTiffinDatabase, scheduler: DetailsScheduler, clock:
     suspend fun retryDetails(id: Long? = null, atOnce: Boolean = false) // null: every clip that may be retried; atOnce: without the hour of §7.6
     suspend fun watch(ids: List<Long>, event: WatchEvent): Map<Long, WatchState>   // previous states, for Undo
     suspend fun restoreWatch(previous: Map<Long, WatchState>)
-    suspend fun setPosition(id: Long, positionMs: Long)
+    suspend fun lastOpened(id: Long): Long?
+    suspend fun restoreLastOpened(id: Long, at: Long?)              // a start that failed puts it back
     suspend fun delete(ids: List<Long>)                                 // with their files, also from the gallery
     suspend fun undoDelete(ids: List<Long>)
     suspend fun purgeDeleted(now: Long)
@@ -739,20 +739,13 @@ sealed interface TranscriptUiState {
         val linesOpen: LineTarget,
     ) : TranscriptUiState
 }
-enum class LineTarget { STORED_COPY, YOUTUBE, NOTHING }
+enum class LineTarget { YOUTUBE, NOTHING }
 enum class DownloadGroup { NOW, NEXT, NEEDS_YOU, DONE_TODAY }
 fun downloadGroup(item: DownloadItem, startOfToday: Long): DownloadGroup?   // null: not shown. Rule in §7.9
 data class DownloadsUiState(
     val now: List<DownloadItem>, val next: List<DownloadItem>, val needsYou: List<DownloadItem>, val doneToday: List<DownloadItem>,
     val showNotificationHint: Boolean,
 )
-sealed interface PlayerUiState {
-    data object Loading : PlayerUiState
-    data object Gone : PlayerUiState                                    // the clip was deleted: leave
-    data class FileGone(val row: ClipRow) : PlayerUiState
-    data class CantPlay(val row: ClipRow) : PlayerUiState               // the file is there, but damaged
-    data class Ready(val row: ClipRow, val isVideo: Boolean, val hasTranscript: Boolean) : PlayerUiState
-}
 data class SearchUiState(val query: String, val recent: List<String>, val searching: Boolean, val hits: List<SearchHit>?)
 data class StorageUiState(
     val usage: StorageUsage, val files: List<StoredFileRow>, val rule: CleanupRule, val watchedCount: Int, val watchedBytes: Long,
@@ -1108,27 +1101,25 @@ Address, model and file types **[checked]** in Groq's official client.
 
 | From | Event | To |
 |---|---|---|
-| Not watched | Played in the app for 5 s, or opened in YouTube or Facebook | Watching |
-| Not watched, Watching | Played past 90 % in the app, or **Watched** on the Finished card | Watched |
+| Not watched | Opened in the phone's player, or in YouTube or Facebook | Watching |
+| Not watched, Watching | **Watched** on the Finished card | Watched |
 | Any | Set by hand | As chosen |
 | Watched | Opened again | Watched, no change |
 
 `watched_at` is set when the state becomes `WATCHED` and cleared when it leaves it. Saving a clip again never changes its status.
 
-In the app, the 5 s are seconds that really played: pauses and jumps don't count. Past 90 % counts only while it plays; so does reaching the end, but not by dragging there. If the clip became Watched there, a snackbar with Undo says so after the player is left, never over the video. An app that doesn't start when a link is opened outside changes nothing: status and `pendingFinish` are put back.
+An app that doesn't start changes nothing: status, `last_opened_at` and `pendingFinish` are put back.
 
-**Finished card.** YouTube and Facebook don't tell other apps how far you watched, so the app asks.
-- When a link is opened outside, save `pendingFinish(clipId, now)`, except for a Watched clip. A new one replaces the old one.
+**Finished card.** Other apps don't tell how far you watched, so the app asks.
+- When a link or a stored file is opened in another app, save `pendingFinish(clipId, now)`, except for a Watched clip. A new one replaces the old one.
 - `shouldAskFinished`: true when 20 s to 7 days have passed since `openedAt`. There is no rule about the clip's length.
 - Checked whenever the app comes to the front, also after its process was killed. The card is shown on S-01 and S-03 (design brief).
 - **Watched** → state `WATCHED`, snackbar with Undo. **Not yet** → stays Watching. Both clear `pendingFinish`. Deleting the clip or setting its status by hand clears it too.
 
-### 9A.1 The player
-- A player exists only while the screen can be seen. Turning the phone keeps it and its sound. Any other way of hiding the screen saves the place and releases it; whoever comes back finds the clip paused there. No playback in the background, so no media session, no service, no wake lock.
-- The place is saved every 5 s of playing, on every pause and on leaving. A kill costs 5 s at most. The first second and the last 3 s are saved as 0.
-- `last_used_at` is set at the start and every 10 minutes of playing, because the clean-up spares only files used within the last hour.
-- `phonePlayer`: audio focus and "headphones unplugged" by Media3, text tracks off, and a data source without network. It plays local addresses only.
-- Media3's headless Compose parts (`ContentFrame`, the button, speed and progress states) do the work; the looks are the brief's. Media3's finished controls are in another library (`media3-ui-compose-material3`) and can't look as S-07 asks.
+### 9A.1 Playing a stored file
+- There is no player in the app. `share/OpenFile` builds `ACTION_VIEW` with the file's content address (gallery items by their own, private ones through the FileProvider) and its MIME type, read permission for that one address, never write, `FLAG_ACTIVITY_NEW_TASK`. No extras, no chooser of our own (Android's question has "Always"), no app named.
+- `watch/PlayFile`: the video, or else the audio; `FinishedPrompt.opening`, then `startSafely`. It worked: `last_used_at` is set. It didn't: everything is put back and `play_no_app` is said. The file is gone: it is forgotten, `file_gone` with "Get it again" (the same kind).
+- `clip.position_ms` is no longer written. The column stays, with its place in export and merging.
 
 ## 9B. Storage clean-up
 - `CleanupPolicy.removable` picks files where **all** of these hold: the rule is on; the clip is `WATCHED`; `enabledAt <= watched_at <= now - 7 days`; the file is not Protected; `last_used_at` is over an hour ago; the clip has no active job.

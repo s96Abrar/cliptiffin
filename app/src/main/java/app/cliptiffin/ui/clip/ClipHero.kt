@@ -37,11 +37,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.cliptiffin.data.ClipRow
 import app.cliptiffin.ui.components.ClipPicture
-import app.cliptiffin.ui.components.PlaybackProgress
 import app.cliptiffin.ui.components.clockText
 import app.cliptiffin.ui.components.picture
 import app.cliptiffin.ui.components.pictureFile
-import app.cliptiffin.ui.components.playedPart
 import app.cliptiffin.ui.components.portrait
 import app.cliptiffin.ui.nav.sharedPicture
 import app.cliptiffin.ui.theme.Corners
@@ -61,20 +59,18 @@ internal fun ClipHero(row: ClipRow, label: String, onWatch: () -> Unit, shape: S
     // The picture's colour is there first, and the picture grows into it.
     val color = row.averageColor?.let { Color(it) } ?: MaterialTheme.colorScheme.surfaceContainerHigh
     Box(modifier.clip(shape).background(color).clickable(role = Role.Button, onClick = onWatch).semantics { contentDescription = label }) {
-        val played = row.playedPart
         if (row.thumbPath != null && row.portrait) {
             Backdrop(row)
             val corner = MaterialTheme.shapes.largeIncreased
             Box(Modifier.align(Alignment.Center).padding(vertical = Spacing.large).fillMaxHeight().aspectRatio(9f / 16f, matchHeightConstraintsFirst = true)) {
-                ClipPicture(picture, Modifier.fillMaxSize().sharedPicture(row.id), corner, showLength = false, showDisc = false, showPlayed = false)
+                ClipPicture(picture, Modifier.fillMaxSize().sharedPicture(row.id), corner, showLength = false, showDisc = false)
                 LengthChip(row, Modifier.align(Alignment.BottomEnd).padding(10.dp))
             }
         } else {
-            ClipPicture(picture, Modifier.fillMaxSize().sharedPicture(row.id), shape, showLength = false, showDisc = false, showPlayed = false)
-            LengthChip(row, Modifier.align(Alignment.BottomEnd).padding(end = Spacing.large, bottom = if (played == null) Spacing.large else Spacing.section))
+            ClipPicture(picture, Modifier.fillMaxSize().sharedPicture(row.id), shape, showLength = false, showDisc = false)
+            LengthChip(row, Modifier.align(Alignment.BottomEnd).padding(end = Spacing.large, bottom = Spacing.large))
         }
         if (row.thumbPath != null) TopShade()
-        if (played != null) PlaybackProgress(played, Modifier.align(Alignment.BottomCenter).padding(start = Spacing.large, end = Spacing.large, bottom = 14.dp).clip(Corners.full))
     }
 }
 

@@ -131,7 +131,6 @@ data class ClipColors(
     val onPicture: Color = Color(0xFFFFFFFF),
     val pictureChip: Color = Color(0xCC101216),
     val pictureButton: Color = Color(0x99101216),
-    val pictureTrack: Color = Color(0x99000000),
     /** Over the blurred copy behind a portrait picture. */
     val pictureDim: Color = Color(0x66000000),
     /** Behind sheets and dialogs. */

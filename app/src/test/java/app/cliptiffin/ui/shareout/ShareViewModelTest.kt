@@ -71,7 +71,7 @@ class ShareViewModelTest {
         page.shows { !it.missing }
         rig.gallery.files.clear()
         page.send(null, { error("nothing may start") }, { error("nothing was sent") })
-        assertThat(rig.messages.current.first { it != null }!!.words).containsExactly(Words.text(R.string.player_gone))
+        assertThat(rig.messages.current.first { it != null }!!.words).containsExactly(Words.text(R.string.file_gone))
         page.shows { it.missing }
     }
 

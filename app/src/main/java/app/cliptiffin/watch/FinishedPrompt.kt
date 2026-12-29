@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
- * Remembers which clip was opened in YouTube or Facebook, and says when to ask "Finished watching?". TRD section 9A.
+ * Remembers which clip was opened in another app (YouTube, Facebook or the phone's player), and says when to ask "Finished watching?". TRD section 9A.
  * The answer to "when" changes only in [appIsInFront], so a card never appears under the owner's finger.
  */
 class FinishedPrompt(
@@ -27,7 +27,7 @@ class FinishedPrompt(
     private val cameBackAt = MutableStateFlow(0L)
 
     /** How it was before the last [open], for [notOpened]. */
-    private class Before(val clipId: Long, val state: WatchState, val pending: PendingFinish?)
+    private class Before(val clipId: Long, val state: WatchState, val openedAt: Long?, val pending: PendingFinish?)
     @Volatile private var before: Before? = null
 
     /** The clip to ask about, or null. */
@@ -40,27 +40,36 @@ class FinishedPrompt(
     }
 
     /**
-     * What to start for watching the clip on its own site, or null when nothing can. It is written down before the
-     * other app opens: Android may stop this app a moment later. A clip that is Watched already is never asked about.
+     * What to start for watching the clip on its own site, or null when nothing can.
      */
     suspend fun open(clipId: Long): Intent? {
         before = null
         val clip = clips.clip(clipId).first() ?: return null
         val intent = outside.intent(clip) ?: return null
-        before = Before(clipId, clip.row.watchState, settings.settings.first().pendingFinish)
-        remember(clip)
-        clips.watch(listOf(clipId), WatchEvent.OPENED_OUTSIDE)
+        opening(clip)
         return intent
     }
 
     /**
-     * The other app did not start after all: nothing was watched, so the status and the question are as before [open].
+     * The clip is about to open in another app. It is written down before that: Android may stop this app a moment
+     * later. A clip that is Watched already is never asked about.
+     */
+    suspend fun opening(clip: ClipView) {
+        val id = clip.row.id
+        before = Before(id, clip.row.watchState, clips.lastOpened(id), settings.settings.first().pendingFinish)
+        remember(clip)
+        clips.watch(listOf(id), WatchEvent.OPENED_OUTSIDE)
+    }
+
+    /**
+     * The other app did not start after all: nothing was watched, so the status and the question are as before.
      */
     suspend fun notOpened(clipId: Long) {
         val was = before?.takeIf { it.clipId == clipId } ?: return
         before = null
         settings.update { it.copy(pendingFinish = was.pending) }
         clips.restoreWatch(mapOf(clipId to was.state))
+        clips.restoreLastOpened(clipId, was.openedAt)
     }
 
     private suspend fun remember(clip: ClipView) {

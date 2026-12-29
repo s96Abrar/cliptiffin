@@ -236,7 +236,7 @@ class ClipRepository(
 
     suspend fun watch(ids: List<Long>, event: WatchEvent): Map<Long, WatchState> = db.withTransaction {
         val now = clock.now()
-        val opened = event == WatchEvent.OPENED_IN_APP || event == WatchEvent.OPENED_OUTSIDE
+        val opened = event == WatchEvent.OPENED_OUTSIDE
         ids.chunked(MAX_IDS).flatMap { part ->
             if (opened) clips.opened(part, now)
             clips.watchStates(part).onEach { clips.setWatchState(it.id, nextWatchState(it.watchState, event), now) }
@@ -247,7 +247,9 @@ class ClipRepository(
         previous.forEach { (id, state) -> clips.setWatchState(id, state, clock.now()) }
     }
 
-    suspend fun setPosition(id: Long, positionMs: Long) = clips.setPosition(id, positionMs)
+    suspend fun lastOpened(id: Long): Long? = clips.lastOpened(id)
+
+    suspend fun restoreLastOpened(id: Long, at: Long?) = clips.setLastOpened(id, at)
 
     suspend fun delete(ids: List<Long>) = db.withTransaction {
         val now = clock.now()

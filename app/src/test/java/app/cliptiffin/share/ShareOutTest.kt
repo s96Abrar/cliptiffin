@@ -11,7 +11,6 @@ import app.cliptiffin.core.MediaKind
 import app.cliptiffin.core.Outcome
 import app.cliptiffin.core.Platform
 import app.cliptiffin.data.db.ClipEntity
-import app.cliptiffin.data.db.MediaFileEntity
 import app.cliptiffin.testing.Rig
 import app.cliptiffin.testing.rigTest
 import com.google.common.truth.Truth.assertThat
@@ -31,15 +30,6 @@ class ShareOutTest {
     private suspend fun Rig.send(id: Long, kind: ShareKind, target: ShareTarget? = null) = (shareOut.intent(view(id), kind, target) as Outcome.Ok).value
     private fun Intent.stream() = IntentCompat.getParcelableExtra(this, Intent.EXTRA_STREAM, Uri::class.java)
     private fun Intent.inside() = IntentCompat.getParcelableExtra(this, Intent.EXTRA_INTENT, Intent::class.java)!!
-
-    /** A file in the app's own folder, as phase 6 stores it with the gallery switched off. */
-    private suspend fun Rig.privateFile(clipId: Long, kind: MediaKind = MediaKind.VIDEO): File {
-        val file = File(context.filesDir, "media/$clipId.mp4").apply { parentFile!!.mkdirs(); writeText("x") }
-        val uri = Uri.fromFile(file).toString()
-        privateFiles.files[uri] = 1
-        db.media().insert(MediaFileEntity(clipId = clipId, kind = kind, uri = uri, inGallery = false, mime = "video/mp4", sizeBytes = 1, lastUsedAt = 0, createdAt = 0))
-        return file
-    }
 
     @Test
     fun `the link is the title and the tidied address, never the shared one`() = rigTest { rig ->

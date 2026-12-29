@@ -63,7 +63,7 @@ import app.cliptiffin.ui.theme.Spacing
 
 // The building blocks put together the way the mockups do it, for looking at. The real screens come in later phases.
 
-private val meta = mapOf(1L to "Facebook, saved just now", 2L to "YouTube, saved yesterday", 3L to "Facebook, saved Friday", 4L to "Stopped at 7:58", 5L to "Facebook, saved Monday", 7L to "Opened in YouTube")
+private val meta = mapOf(1L to "Facebook, saved just now", 2L to "YouTube, saved yesterday", 3L to "Facebook, saved Friday", 4L to "Opened in another app", 5L to "Facebook, saved Monday", 7L to "Opened in YouTube")
 
 @Composable
 fun SampleClip(row: ClipRow, state: WatchState, slots: List<SlotUi>, progress: (JobType) -> Int? = { null }) {
@@ -77,7 +77,7 @@ fun SampleClip(row: ClipRow, state: WatchState, slots: List<SlotUi>, progress: (
             Spacer(Modifier.height(20.dp))
             val watch = stringResource(R.string.action_watch_in, siteName(row.platform))
             if (row.positionMs > 0) {
-                MainButton(stringResource(R.string.action_resume, "7:58"), {}, icon = R.drawable.ic_play_arrow_filled, stored = true)
+                MainButton(stringResource(R.string.action_play), {}, icon = R.drawable.ic_play_arrow_filled, stored = true)
                 TonalButton(watch, {}, Modifier.padding(top = 8.dp).fillMaxWidth(), icon = R.drawable.ic_open_in_new)
             } else {
                 MainButton(watch, {}, icon = R.drawable.ic_open_in_new)
@@ -123,7 +123,7 @@ fun SampleDownloads(padding: PaddingValues) {
 private fun DownloadRow(row: ClipRow, line: String, index: Int, count: Int, below: (@Composable () -> Unit)? = null) {
     GroupItem(
         row.title.orEmpty(), index, count, support = line, oneLine = true, onClick = {},
-        leading = { ClipPicture(row.picture(), Modifier.size(56.dp), showLength = false, showDisc = false, showPlayed = false) },
+        leading = { ClipPicture(row.picture(), Modifier.size(56.dp), showLength = false, showDisc = false) },
         endButton = { ClipIconButton(R.drawable.ic_close, stringResource(R.string.a11y_cancel_job, stringResource(R.string.kind_video)), {}) },
         below = below?.let { { it() } },
     )

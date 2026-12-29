@@ -42,6 +42,11 @@ Updated: 2026-12-29   Phase: 7 finished   Next step: build phase 8
 
 The rulings on the critique, and their reasons, are in `critique-review.md`. Technical decisions are in TRD §14.
 
+## Decided on 2026-12-29
+| # | Decision |
+|---|---|
+| D-12 | No player and no play controls in the app. Stored files open in the phone's player (VLC or the system's). The player built in phase 7 was removed |
+
 ## Decided when the owner created the repository
 | # | Decision |
 |---|---|

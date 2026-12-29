@@ -84,7 +84,7 @@ val gallery = listOf(
     },
     item("buttons") {
         MainButton("Watch in YouTube", {}, icon = R.drawable.ic_open_in_new)
-        MainButton("Resume at 7:58", {}, icon = R.drawable.ic_play_arrow_filled, stored = true)
+        MainButton("Play", {}, icon = R.drawable.ic_play_arrow_filled, stored = true)
         MainButton("Save", {}, enabled = false)
         TonalButton("Watch in Facebook", {}, Modifier.fillMaxWidth(), icon = R.drawable.ic_open_in_new, large = true)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -118,13 +118,13 @@ val gallery = listOf(
         ClipRowSample(Samples.biryani, "Facebook, saved just now")
         ClipRowSample(Samples.ridge, "YouTube, saved yesterday")
         ClipRowSample(Samples.khichuri, "Facebook, saved Friday", selected = true)
-        ClipRowSample(Samples.redis, "Stopped at 7:58")
+        ClipRowSample(Samples.redis, "Opened in another app")
         ClipRowSample(Samples.pending, "Getting the title…")
-        ClipRowSample(Samples.redis.copy(id = 90, title = LONG, author = LONG), "Stopped at 7:58")
+        ClipRowSample(Samples.redis.copy(id = 90, title = LONG, author = LONG), "Opened in another app")
     },
     item("continue") {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ContinueCard(Samples.redis, "Stopped at 7:58", {}, {})
+            ContinueCard(Samples.redis, "Opened in another app", {}, {})
             ContinueCard(Samples.bike, "Opened in Facebook", {}, {})
         }
     },
@@ -137,7 +137,7 @@ val gallery = listOf(
         ListGroup {
             GroupItem(
                 "Three days walking the ridge trail", 0, 3, support = "Video, 62%", oneLine = true, onClick = {},
-                leading = { ClipPicture(Samples.ridge.picture(), Modifier.size(56.dp), showLength = false, showDisc = false, showPlayed = false) },
+                leading = { ClipPicture(Samples.ridge.picture(), Modifier.size(56.dp), showLength = false, showDisc = false) },
                 endButton = { ClipIconButton(R.drawable.ic_close, "Cancel video", {}) },
                 below = { ClipProgress({ 62 }, Modifier.padding(top = 6.dp)) },
             )

@@ -47,6 +47,7 @@ data class ClipEntity(
     @ColumnInfo(name = "watch_state", defaultValue = "NOT_WATCHED") val watchState: WatchState = WatchState.NOT_WATCHED,
     @ColumnInfo(name = "watched_at") val watchedAt: Long? = null,         // set with WATCHED, null otherwise
     @ColumnInfo(name = "last_opened_at") val lastOpenedAt: Long? = null,  // orders the Continue row
+    /** Nothing writes this any more: the phone's player plays the files. Kept for the database, export and merging. */
     @ColumnInfo(name = "position_ms", defaultValue = "0") val positionMs: Long = 0,
     @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,         // hidden, Undo still possible
 )

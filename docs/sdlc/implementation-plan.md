@@ -442,19 +442,19 @@ Traces: FR-10, FR-19
 ---
 ## Phase 7: Watch and share
 **Goal:** play offline and hand things on.
-**Security:** FileProvider shows two folders only; read permission for one file at a time. **Privacy:** sharing sends only what the owner picked; Link comes first. **Performance:** the player is released when the screen goes away.
+**Security:** FileProvider shows two folders only; read permission for one file at a time. **Privacy:** sharing sends only what the owner picked; Link comes first. **Performance:** no file is read on the main thread.
 
-### P7.1 Player
+### P7.1 Open in the phone's player
 Traces: FR-15, FR-24
-- **Files:** `ui/player/PlayerScreen.kt`, `PlayerViewModel.kt`, `PhonePlayer.kt`.
-- **Tasks:** Brief S-07. Position stored every 5 s and on leaving. Audio focus, headphones unplugged → pause. Update `last_used_at`.
+- **Files:** `share/OpenFile.kt`, `watch/PlayFile.kt`.
+- **Tasks:** TRD §9A.1. No player and no play controls in the app. Update `last_used_at`.
 - **Tests:** TC-PLY-1, TC-PLY-2, TC-PLY-3, TC-PLY-4.
-- **Done when:** all pass on the emulator.
+- **Done when:** all pass, TC-PLY-1 with a second test app on the emulator.
 
 ### P7.2 Play from library and clip
 Traces: FR-15, FR-24
 - **Files:** `ui/library/`, `ui/clip/`.
-- **Tasks:** Picture tap plays a stored copy; Play and Resume buttons; "Stopped at" on the Continue row.
+- **Tasks:** Picture tap plays a stored copy; Play button; "Opened in another app" on the Continue row.
 - **Tests:** TC-LIB-5, TC-WCH-6.
 - **Done when:** both pass with a stored copy.
 

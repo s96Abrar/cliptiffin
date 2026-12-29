@@ -13,9 +13,6 @@ class WatchRulesTest {
     fun `TC-WCH-1 every state and event`() {
         // current state, event, next state (TRD section 9A)
         val table = listOf(
-            Triple(NOT_WATCHED, WatchEvent.OPENED_IN_APP, WATCHING),
-            Triple(WATCHING, WatchEvent.OPENED_IN_APP, WATCHING),
-            Triple(WATCHED, WatchEvent.OPENED_IN_APP, WATCHED),
             Triple(NOT_WATCHED, WatchEvent.OPENED_OUTSIDE, WATCHING),
             Triple(WATCHING, WatchEvent.OPENED_OUTSIDE, WATCHING),
             Triple(WATCHED, WatchEvent.OPENED_OUTSIDE, WATCHED),
@@ -32,7 +29,7 @@ class WatchRulesTest {
             Triple(WATCHING, WatchEvent.SET_WATCHED, WATCHED),
             Triple(WATCHED, WatchEvent.SET_WATCHED, WATCHED),
         )
-        assertThat(table).hasSize(18)
+        assertThat(table).hasSize(15)
         for ((current, event, next) in table) {
             assertWithMessage("$current + $event").that(nextWatchState(current, event)).isEqualTo(next)
         }
@@ -45,22 +42,5 @@ class WatchRulesTest {
         assertThat(shouldAskFinished(null, 20_000L)).isFalse()
         assertThat(listOf(19_999L, 20_000L, 604_800_000L, 604_800_001L, -1L).map { shouldAskFinished(pending, it) })
             .containsExactly(false, true, true, false, false).inOrder()
-    }
-
-    @Test
-    fun `TC-PLY-3 past 90 percent, not at it`() {
-        assertThat(isPastNinety(90_000, 100_000)).isFalse()
-        assertThat(isPastNinety(90_001, 100_000)).isTrue()
-        assertThat(isPastNinety(5_000, 0)).isFalse()
-        assertThat(isPastNinety(5_000, Long.MIN_VALUE + 1)).isFalse()   // the player's way to say "not known yet"
-    }
-
-    @Test
-    fun `TC-PLY-1 the place to keep`() {
-        assertThat(placeToKeep(999, 100_000)).isEqualTo(0)
-        assertThat(placeToKeep(1_000, 100_000)).isEqualTo(1_000)
-        assertThat(placeToKeep(96_999, 100_000)).isEqualTo(96_999)
-        assertThat(placeToKeep(97_000, 100_000)).isEqualTo(0)
-        assertThat(placeToKeep(97_000, Long.MIN_VALUE + 1)).isEqualTo(97_000)
     }
 }

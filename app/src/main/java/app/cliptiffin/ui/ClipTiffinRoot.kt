@@ -8,7 +8,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.text.format.Formatter
-import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
@@ -75,10 +74,6 @@ import app.cliptiffin.ui.nav.AppNavState
 import app.cliptiffin.ui.nav.Route
 import app.cliptiffin.ui.nav.Sheet
 import app.cliptiffin.ui.nav.Tab
-import app.cliptiffin.ui.player.PlayerActions
-import app.cliptiffin.ui.player.PlayerScreen
-import app.cliptiffin.ui.player.PlayerUiState
-import app.cliptiffin.ui.player.PlayerViewModel
 import app.cliptiffin.ui.nav.rememberAppNavState
 import app.cliptiffin.ui.save.AddLinkSheet
 import app.cliptiffin.ui.save.SaveActions
@@ -116,14 +111,14 @@ fun ClipTiffinRoot(container: AppContainer, toOpen: Opening?, onOpened: () -> Un
         nav.controller.currentBackStackEntryFlow.first()
         nav.openTab(if (toOpen == Opening.Downloads) Tab.DOWNLOADS else Tab.LIBRARY)
         nav.closeSheet()
-        // The clip's page is always under the player and the share sheet, so Back leads to it.
+        // The clip's page is always under the player and the share sheet, so the way back leads to it.
         when (toOpen) {
             Opening.Downloads -> Unit
             is Opening.Clip -> nav.open(Route.Clip(toOpen.clipId))
             is Opening.Play -> {
                 container.queueNotifier.opened(toOpen.clipId)
                 nav.open(Route.Clip(toOpen.clipId))
-                nav.open(Route.Player(toOpen.clipId, soundOnly = toOpen.soundOnly))
+                outside.play(toOpen.clipId, toOpen.soundOnly)
             }
             is Opening.Share -> {
                 container.queueNotifier.opened(toOpen.clipId)
@@ -192,7 +187,6 @@ private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside)
             val id = entry.toRoute<Route.Clip>().clipId
             Clip(container, id, tapped[id], nav, outside, downloads)
         }
-        screen<Route.Player> { entry -> Player(entry.toRoute(), nav, outside) }
         screen<Route.FirstRun> { FirstRun(outside) { pasting -> nav.back(); if (pasting) nav.open(Sheet.AddLink) } }
     }
 }
@@ -213,8 +207,8 @@ private fun Library(
             onSearch = { nav.open(Route.Search) },
             onAdd = { nav.open(Sheet.AddLink) },
             onRefresh = model::refresh,
-            // A stored video or audio plays here; otherwise the site opens. Also the Continue card and TalkBack.
-            onWatch = { row -> if (Ready.WATCH_AND_SHARE && row.playable) nav.open(Route.Player(row.id)) else outside.watch(row.id) },
+            // A stored video or audio plays; otherwise the site opens. Also the Continue card and TalkBack.
+            onWatch = { row -> if (Ready.WATCH_AND_SHARE && row.playable) outside.play(row.id, soundOnly = false) else outside.watch(row.id) },
             onOpen = onOpen,
             onSelect = model::toggle,
             onSelectAll = model::selectAll,
@@ -262,7 +256,7 @@ private fun Clip(container: AppContainer, id: Long, known: ClipRow?, nav: AppNav
             onCopyDetails = { jobId -> model.details.value[jobId]?.let(outside::copyDetails) },
             onProtect = model::protect,
             onRemove = { kind -> model.removeFile(kind) { bytes -> Formatter.formatShortFileSize(context, bytes) } },
-            onPlay = { soundOnly -> nav.open(Route.Player(container.movedClips.current(id), soundOnly = soundOnly)) },
+            onPlay = { soundOnly -> outside.play(container.movedClips.current(id), soundOnly) },
             onShare = { first -> nav.open(Sheet.Share(container.movedClips.current(id), first)) },
         )
     }
@@ -274,34 +268,6 @@ private fun Clip(container: AppContainer, id: Long, known: ClipRow?, nav: AppNav
         hasDetails = { jobId -> details.containsKey(jobId) },
     )
     question?.let { asked -> DeleteDialog(asked, fileSize(asked.bytes)) { yes -> model.answerDelete(yes, nav::back) } }
-}
-
-@Composable
-private fun Player(route: Route.Player, nav: AppNavState, outside: Outside) {
-    val model = viewModel<PlayerViewModel>(factory = viewModelFactory { app, saved -> app.playerViewModel(route.clipId, route.atMs, route.soundOnly, saved) })
-    val state by model.state.collectAsStateWithLifecycle()
-    val player by model.player.collectAsStateWithLifecycle()
-    val activity = LocalActivity.current
-    LifecycleStartEffect(model) {
-        model.start()
-        // While the phone is turned the player goes on; anything else that hides the screen ends it.
-        onStopOrDispose { if (activity?.isChangingConfigurations != true) model.stop() }
-    }
-    val current by rememberUpdatedState(state)
-    LaunchedEffect(model) {
-        snapshotFlow { current }.first { it == PlayerUiState.Gone }
-        nav.back()
-    }
-    PlayerScreen(
-        state, player,
-        PlayerActions(
-            onClose = nav::back,
-            onSpeed = model::setSpeed,
-            onGetAgain = { model.getAgain(); nav.back() },
-            onWatchOutside = { outside.watch(route.clipId) },
-            onText = null,                                              // phase 8 opens S-04 at the line that is heard
-        ),
-    )
 }
 
 @Composable
@@ -500,6 +466,11 @@ private class Outside(private val context: Context, private val container: AppCo
             val clip = container.clipRepository.clip(clipId).first() ?: return@launch
             container.messages.show(listOf(Words.text(R.string.clip_no_app)), R.string.action_copy_link) { copyLink(clip) }
         }
+    }
+
+    /** Opens the stored file in the phone's player. */
+    fun play(clipId: Long, soundOnly: Boolean) {
+        container.appScope.launch(container.dispatchers.main) { container.playFile.play(clipId, soundOnly, context::startSafely) }
     }
 
     fun copyDetails(text: String) {

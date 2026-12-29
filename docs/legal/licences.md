@@ -23,7 +23,7 @@ The download library, `youtubedl-android`, is GPL-3.0, so an app that contains i
 | yt-dlp (script release) | Unlicense; contains meriyah (ISC) and astring (MIT) | Yes |
 | QuickJS | MIT | Yes |
 | Python 3.12 and its libraries (OpenSSL 3, SQLite, readline, zlib and others) | PSF, Apache-2.0, public domain, GPL-3.0, permissive | Yes |
-| AndroidX, Compose, Room, WorkManager, Media3 | Apache-2.0 | Yes |
+| AndroidX, Compose, Room, WorkManager | Apache-2.0 | Yes |
 | Kotlin, coroutines, serialization, OkHttp, Coil | Apache-2.0 | Yes |
 | Jackson, Commons IO, Commons Compress (used by youtubedl-android) | Apache-2.0 | Yes |
 | Schibsted Grotesk font | SIL OFL 1.1 | Yes, bundled with its licence file |

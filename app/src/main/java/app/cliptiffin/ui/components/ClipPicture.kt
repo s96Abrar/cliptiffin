@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -28,11 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -42,7 +36,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.cliptiffin.R
 import app.cliptiffin.core.JobType
@@ -71,8 +64,6 @@ data class PictureUi(
     val durationMs: Long?,
     /** The video or audio is on this phone. */
     val playable: Boolean,
-    /** 0 to 1, or null when there is nothing to show. */
-    val played: Float?,
 )
 
 /** Takes a site's picture as portrait only when it is really taller than wide. */
@@ -80,17 +71,10 @@ val ClipRow.portrait: Boolean get() = (thumbHeight ?: 0) > (thumbWidth ?: 0)
 
 val ClipRow.playable: Boolean get() = slots.any { it.status == SlotStatus.STORED && it.type != JobType.TRANSCRIPT }
 
-/** Stored and stopped part-way. */
-val ClipRow.playedPart: Float?
-    get() {
-        val duration = durationMs ?: return null
-        return if (playable && positionMs > 0 && duration > 0) (positionMs.toFloat() / duration).coerceIn(0f, 1f) else null
-    }
-
-fun ClipRow.picture() = PictureUi(thumbPath, platform, portrait, averageColor, durationMs, playable, playedPart)
+fun ClipRow.picture() = PictureUi(thumbPath, platform, portrait, averageColor, durationMs, playable)
 
 /**
- * A clip's picture with its length, play disc and playback progress. Give the size through [modifier].
+ * A clip's picture with its length and play disc. Give the size through [modifier].
  * [landscapeFrame]: a portrait picture is shown whole on a blurred copy of itself instead of being cropped.
  * It has no words for TalkBack; what it belongs to says everything.
  */
@@ -102,7 +86,6 @@ fun ClipPicture(
     landscapeFrame: Boolean = false,
     showLength: Boolean = true,
     showDisc: Boolean = true,
-    showPlayed: Boolean = true,
     showSite: Boolean = true,
 ) {
     Box(
@@ -131,10 +114,8 @@ fun ClipPicture(
             )
         }
         Box(Modifier.fillMaxSize().border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), shape))
-        val lift = if (showPlayed && picture.played != null) Sizes.playbackBar else 0.dp
-        if (showDisc && picture.playable) PlayDisc(lift)
-        if (showLength && picture.durationMs != null) LengthChip(picture.durationMs, lift)
-        if (showPlayed && picture.played != null) PlaybackProgress(picture.played, Modifier.align(Alignment.BottomCenter))
+        if (showDisc && picture.playable) PlayDisc()
+        if (showLength && picture.durationMs != null) LengthChip(picture.durationMs)
     }
 }
 
@@ -174,12 +155,12 @@ private fun BoxScope.SiteTile(platform: Platform, showName: Boolean) {
 }
 
 @Composable
-private fun BoxScope.PlayDisc(lift: Dp) {
+private fun BoxScope.PlayDisc() {
     val clip = MaterialTheme.clipColors
     Box(
         Modifier
             .align(Alignment.BottomStart)
-            .padding(start = Sizes.pictureInset, bottom = Sizes.pictureInset + lift)
+            .padding(start = Sizes.pictureInset, bottom = Sizes.pictureInset)
             .size(Sizes.playDisc)
             .background(clip.pictureChip, Corners.full),
         Alignment.Center,
@@ -189,32 +170,17 @@ private fun BoxScope.PlayDisc(lift: Dp) {
 }
 
 @Composable
-private fun BoxScope.LengthChip(durationMs: Long, lift: Dp) {
+private fun BoxScope.LengthChip(durationMs: Long) {
     val clip = MaterialTheme.clipColors
     Text(
         remember(durationMs) { clockText(durationMs) },
         Modifier
             .align(Alignment.BottomEnd)
-            .padding(end = Sizes.pictureInset, bottom = Sizes.pictureInset + lift)
+            .padding(end = Sizes.pictureInset, bottom = Sizes.pictureInset)
             .background(clip.pictureChip, Corners.lengthChip)
             .padding(horizontal = 6.dp, vertical = 1.dp),
         color = clip.onPicture,
         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
         maxLines = 1,
-    )
-}
-
-/** Always from left to right, like the video itself. */
-@Composable
-internal fun PlaybackProgress(played: Float, modifier: Modifier = Modifier) {
-    val clip = MaterialTheme.clipColors
-    Box(
-        modifier.fillMaxWidth().height(Sizes.playbackBar).drawBehind {
-            drawRect(clip.pictureTrack)
-            val end = size.width * played.coerceIn(0f, 1f)
-            val round = CornerRadius(size.height / 2)
-            // Square at the start, round at the end.
-            drawRoundRect(clip.stored, Offset(-size.height, 0f), Size(end + size.height, size.height), round)
-        },
     )
 }

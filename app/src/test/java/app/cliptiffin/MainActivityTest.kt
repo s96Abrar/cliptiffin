@@ -19,6 +19,7 @@ import app.cliptiffin.core.JobType
 import app.cliptiffin.testing.NoRealWork
 import app.cliptiffin.ui.theme.phoneWantsReducedMotion
 import com.google.common.truth.Truth.assertThat
+import org.robolectric.Shadows.shadowOf
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -73,6 +74,37 @@ class MainActivityTest {
         assertThat(MainActivity.read(MainActivity.openingDownloads(app))).isEqualTo(Opening.Downloads)
         assertThat(MainActivity.read(Intent())).isNull()
         assertThat(MainActivity.read(MainActivity.openingClip(app, -1))).isNull()
+    }
+
+    /** The notification's "Play": the phone's player opens, and under it is the clip's page. */
+    @Test
+    fun `TC-SHR-5 Play in a notification shows the clip and opens the file in another app`() {
+        wait(hasText("Start"))
+        val activity = compose.activity
+        val container = (activity.application as ClipTiffinApp).container
+        app.cliptiffin.testing.forgetProviderFolders()
+        var id = 0L
+        runTest {
+            id = (container.clipRepository.save("https://youtu.be/aaaaaaaaaa1") as SaveResult.Saved).clipId
+            val file = File(activity.filesDir, "media/1.mp4").apply { parentFile!!.mkdirs(); writeText("x") }
+            container.database.media().insert(
+                MediaFileEntity(clipId = id, kind = MediaKind.VIDEO, uri = Uri.fromFile(file).toString(), inGallery = false, mime = "video/mp4", sizeBytes = 1, lastUsedAt = 0, createdAt = 0),
+            )
+        }
+        val own = activity.intent
+        compose.runOnUiThread {
+            InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(activity, MainActivity.playing(activity, id, soundOnly = false))
+            activity.intent = own
+        }
+        var started: Intent? = null
+        compose.waitUntil(15_000) {
+            compose.waitForIdle()                                       // the looper runs what waits for the main thread
+            started = started ?: shadowOf(activity).nextStartedActivity
+            started != null
+        }
+        assertThat(started!!.action).isEqualTo(Intent.ACTION_VIEW)
+        assertThat(started!!.type).isEqualTo("video/mp4")
+        wait(hasText("Play") and hasClickAction())
     }
 
     /** Share in the notification of another clip, while the share sheet of one is still open: the wrong file could be sent. */

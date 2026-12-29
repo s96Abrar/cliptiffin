@@ -32,6 +32,7 @@ import app.cliptiffin.fakes.FakeNetwork
 import app.cliptiffin.fakes.RecordingQueueScheduler
 import app.cliptiffin.fakes.RecordingScheduler
 import app.cliptiffin.jobs.JobRepository
+import app.cliptiffin.share.OpenFile
 import app.cliptiffin.share.OpenOutside
 import app.cliptiffin.share.ShareKind
 import app.cliptiffin.share.ShareOut
@@ -43,6 +44,7 @@ import app.cliptiffin.ui.save.SaveUiState
 import app.cliptiffin.ui.save.SaveViewModel
 import app.cliptiffin.ui.shareout.ShareViewModel
 import app.cliptiffin.watch.FinishedPrompt
+import app.cliptiffin.watch.PlayFile
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -91,6 +93,7 @@ class Rig {
     val outside = OpenOutside(context)
     val messages = Messages(clock, appScope) { it }
     val shareOut = ShareOut(context, media, dispatchers)
+    val openFile = OpenFile(shareOut)
     val transfer = LibraryTransfer(db, details, clock, dispatchers)
     /** What the running jobs report, and what a failed one says for "Copy details". Tests set them. */
     val progress = MutableStateFlow<Map<Long, EngineProgress>>(emptyMap())
@@ -99,6 +102,7 @@ class Rig {
     /** A new process has a new one: it doesn't know yet that the app came to the front. */
     var finished = prompt()
     fun prompt() = FinishedPrompt(clips, settings, outside, clock)
+    fun playFile() = PlayFile(clips, media, jobs, finished, openFile, messages)
     val deleted = DeletedClips(clips, media, clock, laterScope)
 
     private val pages = mutableListOf<ViewModel>()
@@ -160,6 +164,17 @@ class Rig {
         })
     }
 
+    /** A file in the app's own folder, as it is stored with the gallery switched off. */
+    suspend fun privateFile(clipId: Long, kind: MediaKind = MediaKind.VIDEO): File {
+        forgetProviderFolders()
+        val (name, mime) = if (kind == MediaKind.VIDEO) "$clipId.mp4" to "video/mp4" else "$clipId.m4a" to "audio/mp4"
+        val file = File(context.filesDir, "media/$name").apply { parentFile!!.mkdirs(); writeText("x") }
+        val uri = android.net.Uri.fromFile(file).toString()
+        privateFiles.files[uri] = 1
+        db.media().insert(MediaFileEntity(clipId = clipId, kind = kind, uri = uri, inGallery = false, mime = mime, sizeBytes = 1, lastUsedAt = 0, createdAt = 0))
+        return file
+    }
+
     /** Waits for whatever still reads: an answer from a closed database would fail some later test, in another class. */
     suspend fun close() = withContext(NonCancellable) {
         val scopes = pages.map { it.viewModelScope } + appScope + laterScope
@@ -167,6 +182,12 @@ class Rig {
         scopes.forEach { it.coroutineContext.job.join() }
         db.close()
     }
+}
+
+/** FileProvider remembers the folders of the first test that asked it, and every test has its own. */
+fun forgetProviderFolders() {
+    val kept = androidx.core.content.FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }
+    (kept.get(null) as MutableMap<*, *>).clear()
 }
 
 /** Runs [test] with a fresh [Rig]. Main is unconfined, so what a ViewModel starts runs at once. */

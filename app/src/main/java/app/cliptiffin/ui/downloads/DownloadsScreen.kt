@@ -169,7 +169,7 @@ private fun JobRow(
     val kind = kindName(item.type)
     val site = siteName(item.platform)
     val title = item.clipTitle.ifBlank { site }
-    val picture = remember(item.thumbPath, item.platform) { PictureUi(item.thumbPath, item.platform, false, null, null, false, null) }
+    val picture = remember(item.thumbPath, item.platform) { PictureUi(item.thumbPath, item.platform, false, null, null, false) }
     val showSite = LocalDensity.current.fontScale <= LargeTextScale
     val cancellable = group == DownloadGroup.NOW || (group == DownloadGroup.NEXT && !waitsForUpdate(item))
     GroupItem(
@@ -179,7 +179,7 @@ private fun JobRow(
         modifier = modifier,
         oneLine = true,
         onClick = { actions.onOpen(item.clipId) },
-        leading = { ClipPicture(picture, Modifier.size(Sizes.listPicture), shape = Corners.row, showLength = false, showDisc = false, showPlayed = false, showSite = showSite) },
+        leading = { ClipPicture(picture, Modifier.size(Sizes.listPicture), shape = Corners.row, showLength = false, showDisc = false, showSite = showSite) },
         endButton = when {
             cancellable -> {
                 { ClipIconButton(R.drawable.ic_close, stringResource(R.string.a11y_cancel_job, kind), { actions.onCancel(item.jobId) }) }

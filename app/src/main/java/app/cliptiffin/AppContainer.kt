@@ -47,6 +47,7 @@ import app.cliptiffin.jobs.WorkManagerQueue
 import app.cliptiffin.jobs.WorkDetailsScheduler
 import app.cliptiffin.link.LinkResolver
 import app.cliptiffin.link.OEmbedClient
+import app.cliptiffin.share.OpenFile
 import app.cliptiffin.share.OpenOutside
 import app.cliptiffin.share.ShareKind
 import app.cliptiffin.share.ShareOut
@@ -54,12 +55,11 @@ import app.cliptiffin.ui.clip.ClipViewModel
 import app.cliptiffin.ui.components.Messages
 import app.cliptiffin.ui.downloads.DownloadsViewModel
 import app.cliptiffin.ui.library.LibraryViewModel
-import app.cliptiffin.ui.player.PlayerViewModel
-import app.cliptiffin.ui.player.phonePlayer
 import app.cliptiffin.ui.save.SaveViewModel
 import app.cliptiffin.ui.settings.SettingsViewModel
 import app.cliptiffin.ui.shareout.ShareViewModel
 import app.cliptiffin.watch.FinishedPrompt
+import app.cliptiffin.watch.PlayFile
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -143,11 +143,11 @@ open class AppContainer(private val context: Context) {
 
     val shareOut: ShareOut by lazy { ShareOut(context, mediaRepository, dispatchers) }
 
+    val playFile: PlayFile by lazy { PlayFile(clipRepository, mediaRepository, jobRepository, finishedPrompt, OpenFile(shareOut), messages) }
+
     /** "Share" was tapped in the message after a download. The screens open the sheet and set it back to null. */
     val shareNow = MutableStateFlow<Opening.Share?>(null)
 
-    fun playerViewModel(clipId: Long, atMs: Long?, soundOnly: Boolean, saved: SavedStateHandle) =
-        PlayerViewModel(clipId, atMs, soundOnly, clipRepository, mediaRepository, jobRepository, finishedPrompt, messages, movedClips, saved, { phonePlayer(context) }, appScope)
     fun shareViewModel(clipId: Long, first: ShareKind?) =
         ShareViewModel(clipId, first, clipRepository, mediaRepository, jobRepository, shareOut, messages, movedClips, dispatchers, appScope)
 

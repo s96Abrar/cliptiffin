@@ -38,11 +38,9 @@ hang_report() {
   sleep 5
   # shellcheck disable=SC2016
   adb shell 'cat /data/anr/$(ls -t /data/anr | head -1)' \
-    | awk 'BEGIN { RS = "" } /^"(main|Instr|ExoPlayer|binder:|DefaultDispatcher)/' | grep -vE '^  \|' | cut -c1-200 | head -260
+    | awk 'BEGIN { RS = "" } /^"(main|Instr|binder:|DefaultDispatcher)/' | grep -vE '^  \|' | cut -c1-200 | head -260
 }
 
-# Android explains full screen once, right over the player and its pictures.
-adb shell settings put secure immersive_mode_confirmations confirmed
 
 status=0
 rm -rf app/build/outputs/androidTest-results/connected

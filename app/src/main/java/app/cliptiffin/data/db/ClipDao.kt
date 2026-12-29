@@ -121,8 +121,11 @@ interface ClipDao {
     @Query("UPDATE clip SET last_opened_at = :now WHERE id IN (:ids)")
     suspend fun opened(ids: List<Long>, now: Long)
 
-    @Query("UPDATE clip SET position_ms = :positionMs WHERE id = :id AND position_ms != :positionMs")
-    suspend fun setPosition(id: Long, positionMs: Long)
+    @Query("SELECT last_opened_at FROM clip WHERE id = :id")
+    suspend fun lastOpened(id: Long): Long?
+
+    @Query("UPDATE clip SET last_opened_at = :at WHERE id = :id")
+    suspend fun setLastOpened(id: Long, at: Long?)
 
     // Deleting. MAX_IDS ids at most.
     @Query("UPDATE clip SET deleted_at = :now WHERE id IN (:ids) AND deleted_at IS NULL")

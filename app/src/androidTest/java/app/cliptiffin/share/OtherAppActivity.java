@@ -11,7 +11,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 /**
- * Stands in for WhatsApp: takes what is shared with it, in a process and with a user id of its own, and tells the test what
+ * Stands in for WhatsApp and for the phone's player: takes what is shared with it or opened in it, in a process and with a user id of its own, and tells the test what
  * it could do with it. In Java, because Kotlin's library is in the app's APK and not in this one.
  */
 public final class OtherAppActivity extends Activity {
@@ -25,9 +25,12 @@ public final class OtherAppActivity extends Activity {
         Intent intent = getIntent();
         Bundle answer = new Bundle();
         answer.putInt("uid", android.os.Process.myUid());
+        answer.putString("action", intent.getAction());
         answer.putString("type", intent.getType());
         answer.putString("text", intent.getStringExtra(Intent.EXTRA_TEXT));
+        // Shared comes as an extra, opened as the address of the intent itself.
         Uri shared = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        if (shared == null) shared = intent.getData();
         if (shared != null) {
             answer.putString("read", read(shared));
             answer.putString("write", write(shared));

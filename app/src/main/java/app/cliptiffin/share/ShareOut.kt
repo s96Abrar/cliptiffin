@@ -77,8 +77,7 @@ class ShareOut(context: Context, private val media: MediaRepository, private val
         .putExtra(Intent.EXTRA_TEXT, listOfNotNull(clip.row.title?.let { oneLine(it).trim().ifEmpty { null } }, clip.canonicalUrl).joinToString("\n"))
 
     private suspend fun file(file: MediaFileEntity?): Intent? {
-        if (file == null || !media.isThere(file)) return null
-        val address = addressOf(file) ?: return null
+        val address = file?.let { addressToRead(it) } ?: return null
         media.touch(file.id)
         return Intent(Intent.ACTION_SEND)
             .setType(typeOf(if (file.kind == MediaKind.VIDEO) ShareKind.VIDEO else ShareKind.AUDIO))
@@ -86,6 +85,11 @@ class ShareOut(context: Context, private val media: MediaRepository, private val
             // Android gives the permission to what is in the ClipData: this one address.
             .apply { clipData = ClipData.newRawUri(null, address) }
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+
+    /** The address another app can read [file] under, or null when the file is gone. [OpenFile] hands out the same. */
+    internal suspend fun addressToRead(file: MediaFileEntity): Uri? = withContext(dispatchers.io) {
+        if (media.isThere(file)) addressOf(file) else null
     }
 
     /** A gallery item has an address that others can use. A private file gets one from the FileProvider. */

@@ -195,16 +195,16 @@ A real capture may be added only after cleaning it as in TRD §11.2, from a publ
 | TC-IMP-2 F | FR-22 | File over 2 MB; file no longer readable | `BAD_FILE`; old transcript kept | JVM |
 | TC-IMP-3 | FR-22 | Import over an existing transcript | Asks first; search finds the new words only | JVM |
 | TC-RDR-1 | FR-13 | Hide times, copy all, copy selection, search | As in the brief | JVM |
-| TC-RDR-2 | FR-13 | Tap a line: stored, YouTube not stored, Facebook not stored | Plays from there; opens with `&t=`; not tappable | JVM |
+| TC-RDR-2 | FR-13 | Tap a line: YouTube, Facebook | Opens with `&t=`; not tappable | JVM |
 | TC-EXP-1 | FR-14 | `.txt` and `.srt`, also for `captions-repeated` | Exact text; `.srt` parses back to the same lines | JVM |
 
 ### Watch, share, settings
 | ID | FR | Case | Expected | Where |
 |---|---|---|---|---|
-| TC-PLY-1 | FR-15 | Leave and return; rotate | Resumes within 2 s of the same place; paused after a return | Emulator, JVM |
-| TC-PLY-2 F | FR-15 | File missing or damaged | "This file is gone" or "Couldn't play this file", **Get it again** | Emulator, JVM |
-| TC-PLY-3 | FR-15 | Play 5 s; past 90 % | Watching; Watched, Undo offered after leaving | Emulator, JVM |
-| TC-PLY-4 | FR-15 | Flight mode | Plays | Emulator |
+| TC-PLY-1 | FR-15 | Play a stored video and audio, gallery and private | The phone's player gets `ACTION_VIEW`, the file's address and type; it can read that file only, not write; no title or link | Emulator, JVM |
+| TC-PLY-2 F | FR-15 | No app can play it | The message that names VLC; status, question and `last_used_at` as before | JVM |
+| TC-PLY-3 F | FR-15 | File gone, or damaged | Gone: "This file is gone", **Get it again**. Damaged: handed over and kept; the player says what is wrong | Emulator (gone), JVM |
+| TC-PLY-4 | FR-15 | Play, then come back | Watching at once; the clip page asks "Finished watching?" | Emulator, JVM |
 | TC-SHR-1 | FR-16 | Each kind, gallery on and off | Right type; a second test app can read it, can't write it, and can't read another file | Emulator, JVM |
 | TC-SHR-2 F | FR-16 | WhatsApp removed meanwhile | System menu | JVM |
 | TC-SHR-3 F | FR-16 | Transcript over 50,000 characters | Sent as a file, no crash | JVM |

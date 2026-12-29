@@ -130,12 +130,14 @@ class ClipScreenTest {
         compose.runOnIdle { assertThat(asked).containsExactly("play false", "watch").inOrder() }
     }
 
+    /** A place kept from an older version of the app is nobody's to go on from: another app plays the file. */
     @Test
-    fun `video stored and stopped at 7 58, Resume, the picture and the button both play`() {
+    fun `an old place changes nothing, the picture and the button both say Play`() {
         state = ready(Samples.redis)
         show()
-        compose.onNodeWithContentDescription("Resume at 7:58").performClick()
-        button("Resume at 7:58").performClick()
+        compose.onNodeWithContentDescription("Play").performClick()
+        compose.onAllNodes(hasText("Play") and hasClickAction())[0].performClick()
+        compose.onAllNodesWithText("Resume", substring = true).assertCountEquals(0)
         compose.runOnIdle { assertThat(asked).containsExactly("play false", "play false").inOrder() }
     }
 

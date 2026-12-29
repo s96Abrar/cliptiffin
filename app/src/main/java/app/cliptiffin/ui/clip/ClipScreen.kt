@@ -90,7 +90,6 @@ import app.cliptiffin.ui.components.TiffinBox
 import app.cliptiffin.ui.components.TonalButton
 import app.cliptiffin.ui.components.WaitingFor
 import app.cliptiffin.ui.components.clipTitle
-import app.cliptiffin.ui.components.clockText
 import app.cliptiffin.ui.components.detailsPending
 import app.cliptiffin.ui.components.picture
 import app.cliptiffin.ui.components.playable
@@ -133,7 +132,7 @@ class ClipActions(
     val onCopyDetails: (Long) -> Unit = {},
     val onProtect: (Boolean) -> Unit = {},
     val onRemove: (MediaKind) -> Unit = {},
-    /** Plays the video, or only the sound. Phase 7. */
+    /** Opens the video, or only the sound, in the phone's player. */
     val onPlay: (soundOnly: Boolean) -> Unit = {},
     /** Shares the clip; [ShareKind] null opens the sheet with the link chosen. */
     val onShare: (ShareKind?) -> Unit = {},
@@ -211,7 +210,7 @@ private fun Wide(row: ClipRow, ready: ClipUiState.Ready?, now: Long, actions: Cl
 /** The picture: it plays a clip whose video or audio is stored, and otherwise opens the site. */
 @Composable
 private fun Hero(row: ClipRow, actions: ClipActions, shape: Shape, modifier: Modifier) {
-    if (row.plays) ClipHero(row, playText(row), { actions.onPlay(false) }, shape, modifier)
+    if (row.plays) ClipHero(row, stringResource(R.string.action_play), { actions.onPlay(false) }, shape, modifier)
     else ClipHero(row, watchText(row), actions.onWatch, shape, modifier)
 }
 
@@ -259,7 +258,7 @@ private fun ColumnScope.Details(row: ClipRow, ready: ClipUiState.Ready?, now: Lo
     }
     Spacer(Modifier.height(Spacing.sheetEdge))
     if (row.plays) {
-        MainButton(playText(row), { actions.onPlay(false) }, icon = R.drawable.ic_play_arrow_filled, stored = true)
+        MainButton(stringResource(R.string.action_play), { actions.onPlay(false) }, icon = R.drawable.ic_play_arrow_filled, stored = true)
         Spacer(Modifier.height(Spacing.small))
         TonalButton(watchText(row), actions.onWatch, Modifier.fillMaxWidth(), icon = R.drawable.ic_open_in_new, large = true)
     } else {
@@ -306,12 +305,7 @@ private fun DetailsNotice(error: ErrorCode, site: String, actions: ClipActions, 
 @Composable
 private fun watchText(row: ClipRow) = stringResource(R.string.action_watch_in, siteName(row.platform))
 
-/** "Resume at 7:58" when the clip was stopped, else "Play". */
-@Composable
-private fun playText(row: ClipRow) =
-    if (row.positionMs > 0) stringResource(R.string.action_resume, clockText(row.positionMs)) else stringResource(R.string.action_play)
-
-/** The video or audio is stored and the player is there: the page plays it. */
+/** The video or audio is stored: the page offers to play it. */
 private val ClipRow.plays get() = Ready.WATCH_AND_SHARE && playable
 
 /** The picture's own colour, very light, fading into the page. */

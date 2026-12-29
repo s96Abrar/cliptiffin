@@ -2,6 +2,18 @@
 
 Date: 2026-12-29. Branch `phase-7-watch-share`.
 
+## The player was removed
+Built and tested as below, then removed on the owner's wish the same day: no player and no play controls in the app; stored files open in the phone's player. The history below is of the first build; its player tests and pictures are gone.
+
+After the change (`OpenFile`, `PlayFile`, both Media3 libraries removed):
+| Run | Result |
+|---|---|
+| `check assembleRelease assembleDebugAndroidTest` | Passed. 641 JVM tests, 0 failed (654 before; the player tests are gone). Device tests compiled: 29 expected to run. Release APK (unsigned) 24.8 MB before, 23.8 MB after |
+| Code broken in four places: write permission added; failed start not undone; a gone file not forgotten; status not written | Each seen red (`OpenFileTest`, `PlayFileTest`) |
+| Changed pictures recorded and looked at: clip page with video, with audio only, rows, Continue card; light, dark, 200 % | As expected |
+
+Not run: the device tests (no emulator here), among them `OpenFileDeviceTest` with the stand-in player; any real player such as VLC.
+
 ## What ran
 | Run | Result |
 |---|---|

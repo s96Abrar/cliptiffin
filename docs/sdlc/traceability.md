@@ -19,7 +19,7 @@ Plan 0.3, updated 2026-12-28. Change **Status** to Done only with a link to the 
 | FR-12 | Transcript from a free online service | S-03, S-12 | P8.4, P8.5, P8.6 | TC-TRN-1, TC-TRN-2, TC-TRN-3, TC-TRN-4, TC-TRN-5, TC-TRN-6, TC-TRN-7, TC-TRN-8 | Planned |
 | FR-13 | Read a transcript | S-04 | P3.8, P8.7 | TC-RDR-1, TC-RDR-2 | Planned |
 | FR-14 | Export a transcript | S-04 | P8.2, P8.7 | TC-EXP-1 | Planned |
-| FR-15 | Play offline | S-07 | P7.1, P7.2 | TC-PLY-1, TC-PLY-2, TC-PLY-3, TC-PLY-4 | Built; [JVM passed](../testing/reports/phase-7.md), device jobs not run yet |
+| FR-15 | Play offline | – (the phone's player) | P7.1, P7.2 | TC-PLY-1, TC-PLY-2, TC-PLY-3, TC-PLY-4 | Built; [JVM passed](../testing/reports/phase-7.md), device jobs not run since the player was removed |
 | FR-16 | Share out | S-11 | P7.3, P7.4 | TC-SHR-1, TC-SHR-2, TC-SHR-3, TC-SHR-4, TC-SHR-5, TC-LIVE-3 | Built but for text (TC-SHR-3, phase 8); [JVM passed](../testing/reports/phase-7.md), device jobs not run yet |
 | FR-17 | Search | S-08 | P3.9, P8.8 | TC-SRCH-1, TC-SRCH-2, TC-SRCH-3, TC-SRCH-4 | Planned |
 | FR-18 | Delete | S-01, S-03 | P3.5, P3.6, P4.8, P6.4 | TC-DEL-1, TC-DEL-2, TC-DEL-3, TC-DEL-4, TC-DEL-5 | Planned |

@@ -45,9 +45,9 @@ class ClipRowItemTest {
 
     @Test
     fun `TC-A11Y-6 a row is one sentence after the other`() {
-        show(Samples.redis, "Stopped at 7:58")
+        show(Samples.redis, "Opened in another app")
         compose.onNodeWithContentDescription(
-            "Redis caching patterns you will actually use. Dev Notes. Stopped at 7:58. 18 minutes 6 seconds. " +
+            "Redis caching patterns you will actually use. Dev Notes. Opened in another app. 18 minutes 6 seconds. " +
                 "Video on this phone. Audio on this phone. Text on this phone",
         ).assertExists()
     }
@@ -82,7 +82,7 @@ class ClipRowItemTest {
 
     @Test
     fun `the picture plays, the rest opens, holding selects`() {
-        show(Samples.redis, "Stopped at 7:58")
+        show(Samples.redis, "Opened in another app")
         val row = compose.onNodeWithContentDescription("Redis", substring = true)
         row.performClick()
         row.performTouchInput { longClick() }

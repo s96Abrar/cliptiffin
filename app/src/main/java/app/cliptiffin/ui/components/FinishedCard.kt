@@ -46,7 +46,7 @@ fun QuestionCard(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (picture != null) ClipPicture(picture, Modifier.size(48.dp), showLength = false, showDisc = false, showPlayed = false)
+            if (picture != null) ClipPicture(picture, Modifier.size(48.dp), showLength = false, showDisc = false)
             Column(
                 Modifier.weight(1f).semantics(mergeDescendants = true) {
                     // Only when given: a description stands in for the words, and the body would not be read.
