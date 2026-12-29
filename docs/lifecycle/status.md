@@ -1,6 +1,6 @@
 # Lifecycle status: ClipTiffin 1.0 (native Android, no backend)
 
-Updated: 2026-12-29   Phase: 2 finished   Next step: phase 3
+Updated: 2026-12-29   Phase: 3 finished   Next step: build phase 4
 
 **Nothing is released.** There is no tag and no release key. A test app comes from the "Preview APK" workflow.
 
@@ -20,7 +20,7 @@ Updated: 2026-12-29   Phase: 2 finished   Next step: phase 3
 |---|---|---|---|---|
 | 1 Foundation | done | done | [report](../testing/reports/phase-1.md) | with its pull request |
 | 2 Design system | done | done | [report](../testing/reports/phase-2.md) | with its pull request |
-| 3 Data core | – | – | – | – |
+| 3 Data core | done | done | [report](../testing/reports/phase-3.md) | with its pull request |
 | 4 Save and library | – | – | – | – |
 | 5 Engine | – | – | – | – |
 | 6 Downloads | – | – | – | – |
