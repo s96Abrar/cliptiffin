@@ -155,6 +155,35 @@ class PlayerViewModelTest {
     }
 
     @Test
+    fun `TC-PLY-3 a clip of a few seconds that ends between two looks is Watched`() = playerTest { rig ->
+        val id = rig.video(state = WatchState.WATCHING)
+        val page = Page(rig, id)
+        page.ready().end()
+        until { rig.row(id).watchState == WatchState.WATCHED }
+        page.leave()
+        assertThat(rig.messages.current.first { it != null }!!.words).containsExactly(Words.text(R.string.snack_marked_watched))
+    }
+
+    @Test
+    fun `TC-PLY-3 dragged to the end is not Watched`() = playerTest { rig ->
+        val id = rig.video(state = WatchState.WATCHING)
+        val page = Page(rig, id)
+        val player = page.ready()
+        page.pass(1_000)
+        player.seekTo(99_999)
+        settle()
+        player.end()
+        until { rig.row(id).positionMs == 0L }
+        assertThat(rig.row(id).watchState).isEqualTo(WatchState.WATCHING)
+        // Played again from the beginning, with nothing dragged: now it counts.
+        player.seekTo(0)
+        player.play()
+        page.pass(1_000)
+        player.end()
+        until { rig.row(id).watchState == WatchState.WATCHED }
+    }
+
+    @Test
     fun `TC-WCH-1 a watched clip stays Watched and nothing is said`() = playerTest { rig ->
         val id = rig.video(place = 88_000, state = WatchState.WATCHED)
         val page = Page(rig, id)

@@ -84,6 +84,8 @@ class PlayerViewModel(
     private var playedMs = 0L
     private var sinceSavedMs = 0L
     private var sinceTouchedMs = 0L
+    /** The owner moved the place, and nothing was seen playing since. */
+    private var jumped = false
     /** What the clip was before it became Watched here. */
     private var before: Deferred<Map<Long, WatchState>>? = null
 
@@ -156,6 +158,7 @@ class PlayerViewModel(
 
     private fun onTick() {
         val player = current.value?.takeIf { it.isPlaying } ?: return
+        jumped = false
         playedMs += TICK_MS
         if (playedMs == STARTED_AFTER_MS) {
             val clip = clipId
@@ -199,6 +202,15 @@ class PlayerViewModel(
     }
 
     private inner class Listener : Player.Listener {
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) jumped = true
+        }
+
+        /** The last tenth of a reel can be over between two ticks. Who only drags to the end hasn't watched it. */
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_ENDED && !jumped && before == null) markWatched()
+        }
+
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (!isPlaying) current.value?.takeIf { it.playerError == null }?.let(::keep)
         }

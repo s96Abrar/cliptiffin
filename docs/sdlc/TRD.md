@@ -1115,7 +1115,7 @@ Address, model and file types **[checked]** in Groq's official client.
 
 `watched_at` is set when the state becomes `WATCHED` and cleared when it leaves it. Saving a clip again never changes its status.
 
-In the app, the 5 s are seconds that really played: pauses and jumps don't count. Past 90 % counts only while it plays. If the clip became Watched there, a snackbar with Undo says so after the player is left, never over the video. An app that doesn't start when a link is opened outside changes nothing: status and `pendingFinish` are put back.
+In the app, the 5 s are seconds that really played: pauses and jumps don't count. Past 90 % counts only while it plays; so does reaching the end, but not by dragging there. If the clip became Watched there, a snackbar with Undo says so after the player is left, never over the video. An app that doesn't start when a link is opened outside changes nothing: status and `pendingFinish` are put back.
 
 **Finished card.** YouTube and Facebook don't tell other apps how far you watched, so the app asks.
 - When a link is opened outside, save `pendingFinish(clipId, now)`, except for a Watched clip. A new one replaces the old one.

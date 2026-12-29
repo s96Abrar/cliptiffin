@@ -5,7 +5,7 @@ Date: 2026-12-29. Branch `phase-7-watch-share`.
 ## What ran
 | Run | Result |
 |---|---|
-| `check assembleRelease assembleDebugAndroidTest` at the end | Passed. 652 JVM tests, 0 failed (650 before). Device tests compiled, not run here |
+| `check assembleRelease assembleDebugAndroidTest` at the end | Passed. 654 JVM tests, 0 failed (650 before). Device tests compiled, not run here |
 | Share sheet pictures, recorded again and looked at | One row of equal columns (light, dark, RTL); two columns with whole names at 200 % text |
 | Code broken on purpose, one place at a time | See below |
 | GitHub jobs | |
@@ -20,7 +20,7 @@ Date: 2026-12-29. Branch `phase-7-watch-share`.
 | 5 | Test | The Downloads "groups" test took the first list with all groups, before the file sizes had arrived | Fixed: waits for the size |
 | 6 | Test | Device player tests: controls can hide before a slow phone looks; the last assertion of `TC-PLY-1` allowed only a few seconds for pausing | Fixed; not run |
 | 7 | Test | `TC-SHR-1`: the gallery may answer "no such file" instead of "refused" for another file | Both accepted for gallery files only; not run |
-| 8 | Low | A clip of a few seconds, or one played fast, can end between two looks of the player and so not become Watched | Open (by reading; not reproduced) |
+| 8 | Low | A clip of a few seconds, or one played fast, can end between two looks of the player and so not become Watched | Fixed: reaching the end counts too, dragging there does not. Two tests, red before |
 
 ## The two tests that failed now and then
 Both were races in the tests, not in the queue. In a loop of 60 runs with 8 busy processes beside it, `TC-JOB-2` failed 16 times and the Downloads test once; after the fix, 0 of 100 each.
