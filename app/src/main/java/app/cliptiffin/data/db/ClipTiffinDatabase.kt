@@ -16,6 +16,7 @@ const val MAX_IDS = 500
 )
 abstract class ClipTiffinDatabase : RoomDatabase() {
     abstract fun clips(): ClipDao
+    abstract fun transfer(): TransferDao
     abstract fun library(): LibraryDao
     abstract fun media(): MediaDao
     abstract fun jobs(): JobDao

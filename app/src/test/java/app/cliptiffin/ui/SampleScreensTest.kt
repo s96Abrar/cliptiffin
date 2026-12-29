@@ -34,17 +34,7 @@ class SampleScreensTest {
     private val lightAndDark = listOf(Look.LIGHT, Look.DARK)
 
     @Test
-    fun library() = compose.matchesLooks("sample-library", Look.entries) { InShell(Tab.LIBRARY) { SampleLibrary(it) } }
-
-    @Test
-    fun watching() = compose.matchesLooks("sample-watching", lightAndDark) { InShell(Tab.LIBRARY) { SampleLibrary(it, watching = true) } }
-
-    @Test
     fun downloads() = compose.matchesLooks("sample-downloads", lightAndDark) { InShell(Tab.DOWNLOADS) { SampleDownloads(it) } }
-
-    @Test
-    @Config(qualifiers = "+land")
-    fun landscape() = compose.matchesLooks("sample-library-landscape", lightAndDark) { InShell(Tab.LIBRARY) { SampleLibrary(it) } }
 
     @Test
     fun `clip while loading`() = compose.matchesLooks("sample-clip-loading", lightAndDark) {
@@ -56,11 +46,6 @@ class SampleScreensTest {
 
     @Test
     fun sheet() = overlay("sample-sheet") { ClipSheet({}) { SampleShareSheet() } }
-
-    @Test
-    fun dialog() = overlay("sample-dialog") {
-        ConfirmDialog("Delete this clip?", "Its files are removed too, also from your gallery. That frees 212 MB.", "Delete clip", {}, {}, danger = true)
-    }
 
     /** Sheets and dialogs are windows of their own, so the whole screen is pictured. */
     @OptIn(ExperimentalRoborazziApi::class)

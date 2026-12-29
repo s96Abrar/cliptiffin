@@ -30,23 +30,11 @@ status=0
 rm -rf app/build/outputs/androidTest-results/connected
 ./gradlew :app:connectedDebugAndroidTest || status=1
 count app/build/outputs/androidTest-results/connected || status=1
-find app/build/outputs/connected_android_test_additional_output -name '*.png' \
+find app/build/outputs/connected_android_test_additional_output \( -name '*.png' -o -name '*.txt' \) \
   -exec cp {} "$out/ui-screens/" \; 2>/dev/null || true
 
 # Minifying can break code that the debug app runs happily, so the minified app has to start too.
-# Step P4.11 replaces this with scripts/smoke.py.
-package="app.cliptiffin.preview"
 ./gradlew :app:assemblePreview -PsmokeAbi=x86_64
-adb install -r app/build/outputs/apk/preview/app-preview.apk
-adb logcat -c
-adb shell am start -W -n "$package/app.cliptiffin.MainActivity" | tee "$out/start.txt"
-sleep 5
-adb exec-out screencap -p > "$out/ui-screens/minified-start.png"
-adb logcat -d -b crash > "$out/crash.txt"
-if ! grep -q "Status: ok" "$out/start.txt" || ! adb shell pidof "$package" >/dev/null; then
-  echo "FAIL: the minified app doesn't stay open" >&2
-  cat "$out/crash.txt" >&2
-  status=1
-fi
+python3 scripts/smoke.py app/build/outputs/apk/preview/app-preview.apk app.cliptiffin.preview "$out/ui-screens" || status=1
 
 exit "$status"

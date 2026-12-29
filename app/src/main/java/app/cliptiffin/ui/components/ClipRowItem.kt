@@ -40,6 +40,7 @@ import app.cliptiffin.core.ErrorCode
 import app.cliptiffin.core.JobType
 import app.cliptiffin.data.ClipRow
 import app.cliptiffin.data.SlotStatus
+import app.cliptiffin.ui.nav.sharedPicture
 import app.cliptiffin.ui.theme.Corners
 import app.cliptiffin.ui.theme.LargeText
 import app.cliptiffin.ui.theme.Sizes
@@ -90,6 +91,7 @@ fun ClipRowItem(
                 ClipPicture(
                     remember(row) { row.picture() },
                     pictureModifier
+                        .sharedPicture(row.id)
                         .aspectRatio(if (row.portrait) PORTRAIT else LANDSCAPE)
                         .clip(MaterialTheme.shapes.medium)
                         .clearAndSetSemantics {}

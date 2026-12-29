@@ -2,9 +2,14 @@ package app.cliptiffin.ui.nav
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.cliptiffin.Look
+import app.cliptiffin.data.LibraryFilter
 import app.cliptiffin.matchesLooks
 import app.cliptiffin.ui.downloads.DownloadsScreen
+import app.cliptiffin.ui.library.LibraryActions
+import app.cliptiffin.ui.library.LibraryEmpty
 import app.cliptiffin.ui.library.LibraryScreen
+import app.cliptiffin.ui.library.LibraryUiState
+import app.cliptiffin.ui.settings.LibraryFileUiState
 import app.cliptiffin.ui.settings.SettingsScreen
 import org.junit.Rule
 import org.junit.Test
@@ -18,6 +23,8 @@ class ShellPicturesTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private val firstUse = LibraryUiState.Ready(LibraryFilter(), emptyMap(), emptyList(), emptyList(), LibraryEmpty.FIRST_USE, null, emptySet(), false)
+
     private fun pictures(name: String, tab: Tab, looks: List<Look>) = compose.matchesLooks(name, looks) {
         val state = rememberAppNavState()
         if (state.tab != tab) state.openTab(tab)
@@ -25,9 +32,9 @@ class ShellPicturesTest {
             state,
             tabContent = { shown, padding ->
                 when (shown) {
-                    Tab.LIBRARY -> LibraryScreen(padding)
+                    Tab.LIBRARY -> LibraryScreen(firstUse, 0, false, LibraryActions(), padding)
                     Tab.DOWNLOADS -> DownloadsScreen(padding)
-                    Tab.SETTINGS -> SettingsScreen(padding, version = "0.1.0 (42)")
+                    Tab.SETTINGS -> SettingsScreen(padding, "0.1.0 (42)", LibraryFileUiState(), {}, {}, {}, {})
                 }
             },
             sheetContent = {},

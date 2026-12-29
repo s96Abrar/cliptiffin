@@ -15,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +34,9 @@ fun ClipSheet(onClose: () -> Unit, modifier: Modifier = Modifier, content: @Comp
     ModalBottomSheet(
         onDismissRequest = onClose,
         modifier = modifier,
+        // Always whole. With a half-open position, which a small sheet has too, the Back after the keyboard's only
+        // "collapses" the sheet to where it already is.
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         sheetMaxWidth = Sizes.maxContent,
         shape = Corners.sheet,
         containerColor = MaterialTheme.clipColors.raised,

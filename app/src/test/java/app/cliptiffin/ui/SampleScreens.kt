@@ -66,43 +66,6 @@ import app.cliptiffin.ui.theme.Spacing
 private val meta = mapOf(1L to "Facebook, saved just now", 2L to "YouTube, saved yesterday", 3L to "Facebook, saved Friday", 4L to "Stopped at 7:58", 5L to "Facebook, saved Monday", 7L to "Opened in YouTube")
 
 @Composable
-fun SampleLibrary(padding: PaddingValues, watching: Boolean = false) {
-    LazyColumn(contentPadding = padding) {
-        item {
-            Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                ScreenTitle(stringResource(R.string.lib_title), Modifier.weight(1f))
-                ClipIconButton(R.drawable.ic_add, stringResource(R.string.a11y_add), {})
-            }
-        }
-        item { SearchButton(stringResource(R.string.lib_search_hint), {}, Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 12.dp)) }
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FadingRow(Modifier.weight(1f), PaddingValues(start = 16.dp)) {
-                    StatusPill(stringResource(R.string.status_not_watched), !watching, {}, count = 12)
-                    StatusPill(stringResource(R.string.status_watching), watching, {}, count = 3)
-                    StatusPill(stringResource(R.string.status_watched), false, {})
-                    StatusPill(stringResource(R.string.lib_tab_all), false, {})
-                }
-                ClipIconButton(R.drawable.ic_filter_list, stringResource(R.string.a11y_filter), {})
-            }
-        }
-        if (watching) {
-            item { FinishedCard("Night train through the hills", Samples.train.picture(), {}, {}, Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
-        } else {
-            item { Text(stringResource(R.string.lib_continue), Modifier.padding(start = 20.dp, top = 18.dp, bottom = 10.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall) }
-            item {
-                LazyRow(Modifier.padding(bottom = 10.dp), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(listOf(Samples.redis to "Stopped at 7:58", Samples.bike to "Opened in Facebook", Samples.wheel to "Stopped at 2:10")) { (row, line) -> ContinueCard(row, line, {}, {}) }
-                }
-            }
-        }
-        items(if (watching) listOf(Samples.train, Samples.redis, Samples.bike) else listOf(Samples.biryani, Samples.ridge, Samples.khichuri), key = { it.id }) {
-            ClipRowItem(it, meta.getValue(it.id), {}, {}, {}, progress = { _, _ -> 62 })
-        }
-    }
-}
-
-@Composable
 fun SampleClip(row: ClipRow, state: WatchState, slots: List<SlotUi>, progress: (JobType) -> Int? = { null }) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         ClipPicture(row.picture(), Modifier.fillMaxWidth().height(if (row.portrait) 375.dp else 232.dp), Corners.heroBottom, landscapeFrame = true, showDisc = false)

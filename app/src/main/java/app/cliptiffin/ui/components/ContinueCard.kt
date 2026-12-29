@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import app.cliptiffin.R
 import app.cliptiffin.data.ClipRow
+import app.cliptiffin.ui.nav.sharedPicture
 import app.cliptiffin.ui.theme.LargeText
 import app.cliptiffin.ui.theme.Sizes
 import app.cliptiffin.ui.theme.Spacing
@@ -41,6 +42,7 @@ fun ContinueCard(row: ClipRow, line: String, onPicture: (Long) -> Unit, onOpen: 
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
+                .sharedPicture(row.id)
                 .clip(MaterialTheme.shapes.large)
                 .clickable(role = Role.Button) { onPicture(row.id) }
                 .semantics { contentDescription = pictureLabel },

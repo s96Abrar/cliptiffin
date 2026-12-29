@@ -284,7 +284,7 @@ DataStore file `settings.preferences_pb`. Type and defaults: `data class Setting
 | Work in progress | `cacheDir/work/<jobId>/` | Job `DONE`, `CANCELLED`, or `FAILED` with retry `NEVER`; folders without an active job after a day |
 | Finished, gallery on | MediaStore `Movies/ClipTiffin`, `Music/ClipTiffin` | Remove file, delete clip, clean-up |
 | Finished, gallery off | `filesDir/media/` | Same |
-| Thumbnails | `filesDir/thumbs/<clipId>.jpg` | Purge of the clip; files without a clip at start |
+| Thumbnails | `filesDir/thumbs/<clipId>-<hash>.jpg` (a new picture gets a new name, so the screen never shows the old one) | Purge of the clip; files without a clip at start |
 | Text files made for sharing | `cacheDir/export/<clipId>/` | Purge of the clip; older than a day at start |
 | Engine | `noBackupFilesDir/youtubedl-android/` | Delete everything |
 
@@ -782,7 +782,7 @@ Ground truth: `redirect-cases.json`, 19 cases.
 **`SharedTitle`.** Ground truth: `shared-text-cases.json`, 10 cases. Look at the subject first, then the text. Remove all links. Take the first line that has a letter, digit or symbol. Collapse spaces, drop trailing brackets, quotes, dashes and `, . : |`, cut to 80 code points. None → null.
 
 ### 6.4 YouTube details without the engine
-`GET https://www.youtube.com/oembed?format=json&url=<canonical_url, percent-encoded>`; no key **[checked]**. Read `title` and `author_name`; ignore the rest. The picture is `https://i.ytimg.com/vi/<id>/mqdefault.jpg`. Timeout 10 s. Any other answer than 200 with JSON is ignored: the engine asks next. Facebook has no such address without a key.
+`GET https://www.youtube.com/oembed?format=json&url=<canonical_url, percent-encoded>`; no key **[checked]**. Read `title` and `author_name`; ignore the rest. The picture is `https://i.ytimg.com/vi/<id>/hq720.jpg`, which not every clip has, else `…/mqdefault.jpg` **[picture addresses not checked]**. Timeout 10 s. Any other answer than 200 with JSON is ignored: the engine asks next. Facebook has no such address without a key.
 
 ### 6.5 Thumbnails
 `files/Thumbnails` downloads with OkHttp: HTTPS only, host `i.ytimg.com` or ending in `.fbcdn.net` or `.ytimg.com`, no redirects to other hosts, at most 5 MB. Decode, scale so the longer side is at most 1,280 px, save as JPEG quality 85, and store width, height and the colour of the picture scaled to 1×1. When engine details arrive, their picture replaces the first one; if that fails, the first one stays. Coil only ever loads local files.
@@ -866,6 +866,7 @@ stateDiagram-v2
 - One unique work named `details`, `APPEND_OR_REPLACE`, constraint `CONNECTED`, no notification. It handles clips **one by one**, newest first, each at most once per run.
 - For a clip in `PENDING` or `BASIC`, stop at the first failure: (1) resolve if needed, (2) for YouTube in `PENDING`: oEmbed, picture, state `BASIC`, (3) engine details, picture, state `OK`.
 - Until phase 5 there is no engine: step 3 is skipped and nothing is counted as failed.
+- After an error worth another try, the unique work `details-again` runs after 60 s (`REPLACE`), so a new clip never waits behind it. One lock keeps to one run at a time.
 - An error with policy `AUTO` or `UPDATE_ENGINE`, or `UNKNOWN`: `meta_attempts + 1`; at 3, `FAILED`. Any other error: `FAILED` at once. `meta_error` holds the code.
 - `retryDetails()` sets clips back to `PENDING` (or `BASIC` if they have the site's title) with `meta_attempts = 0`. It runs when the app comes to the front while online, for `FAILED` clips whose policy is not `NEVER` and whose `meta_checked_at` is over an hour old; on pull-to-refresh and after an engine update, without the hour (`atOnce = true`); and for one clip from "Check again", whatever its code.
 - Details never overwrite an edited title, and never bring back a deleted clip: every update has `WHERE id=? AND deleted_at IS NULL`.
@@ -1071,7 +1072,7 @@ Address, model and file types **[checked]** in Groq's official client.
 `watched_at` is set when the state becomes `WATCHED` and cleared when it leaves it. Saving a clip again never changes its status.
 
 **Finished card.** YouTube and Facebook don't tell other apps how far you watched, so the app asks.
-- When a link is opened outside, save `pendingFinish(clipId, now)`. A new one replaces the old one.
+- When a link is opened outside, save `pendingFinish(clipId, now)`, except for a Watched clip. A new one replaces the old one.
 - `shouldAskFinished`: true when 20 s to 7 days have passed since `openedAt`. There is no rule about the clip's length.
 - Checked whenever the app comes to the front, also after its process was killed. The card is shown on S-01 and S-03 (design brief).
 - **Watched** → state `WATCHED`, snackbar with Undo. **Not yet** → stays Watching. Both clear `pendingFinish`. Deleting the clip or setting its status by hand clears it too.
@@ -1097,11 +1098,12 @@ One JSON file through the system file picker. Suggested name `cliptiffin-library
 ```
 
 - Not in the file: videos, sound, pictures, settings, the transcript key. The screen says so.
-- **Import trusts nothing.** `link` goes through `LinkParser`; key, platform and canonical address come from its answer, never from the file. A clip whose link is refused is skipped and counted. Unknown fields are ignored; bad values become their defaults.
+- **Import trusts nothing.** `link` goes through `LinkParser`; key, platform and canonical address come from its answer, never from the file. `sharedLink` goes through it too and must be of the same site; else `link` is used. A clip whose link is refused is skipped and counted. Unknown fields are ignored; bad values become their defaults.
 - Clip not in the library → added with `meta_state = PENDING`, so its picture is fetched. Its title is kept until better details come; an edited title stays.
+- Clip deleted a moment ago, with Undo still open → it comes back and counts as added.
 - Clip already there → nothing is removed. It takes the newer `savedAt`; the further status (Watched over Watching over Not watched) with its `watchedAt`; and author, edited title and transcript only where this phone has none. It counts as updated only if something changed.
 - Written in transactions of 200 clips. Importing the same file twice changes nothing the second time.
-- Not JSON, another `format`, a higher `version`, over 100 MB or over 20,000 clips → `BAD_LIBRARY_FILE`. The whole file is checked before anything is written, so a bad file changes nothing.
+- Not JSON, another `format`, a higher `version`, over 100 MB, over 20,000 clips or a single text over 1 MB → `BAD_LIBRARY_FILE`. The whole file is checked before anything is written, so a bad file changes nothing.
 - Ground truth: `library-import.json` and `library-import.expected.json`.
 
 ## 10. Sharing in and out
@@ -1190,8 +1192,8 @@ Also checked: `allowBackup="false"`, `dataExtractionRules` present and shutting 
 | Job | What must be green |
 |---|---|
 | `check` | `./gradlew check` |
-| `release-build` | `assembleRelease` without any secret; APK ≤ 35 MB; manifest allow-list; minified `x86_64` preview build passes `scripts/smoke.py` on an emulator in flight mode (from phase 4) |
-| `device` | `connectedDebugAndroidTest` on API 36 `x86_64`; the number of tests run is at least the number in `config/min-device-tests.txt`; screenshots of the UI walk uploaded as `ui-screens`; until phase 4 also: the minified `x86_64` preview app starts and stays open |
+| `release-build` | `assembleRelease` without any secret; APK ≤ 35 MB; manifest allow-list |
+| `device` | `connectedDebugAndroidTest` on API 36 `x86_64`; the number of tests run is at least the number in `config/min-device-tests.txt`; screenshots of the UI walk uploaded as `ui-screens`; from phase 4 also: the minified `x86_64` preview app passes `scripts/smoke.py` in flight mode |
 
 Emulator set-up: `ubuntu-latest`, KVM rule enabled, `reactivecircus/android-emulator-runner`, cached snapshot, animations off, 30-minute limit, one automatic retry for **starting the emulator** only, never for tests. Cache: Gradle, which also holds Robolectric's Android files. A new push cancels the old run.
 

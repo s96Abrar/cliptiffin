@@ -9,6 +9,7 @@
   },
   "exported": {
     "activity app.cliptiffin.MainActivity": null,
+    "activity app.cliptiffin.share.ShareReceiverActivity": null,
     "receiver androidx.profileinstaller.ProfileInstallReceiver": "android.permission.DUMP",
     "receiver androidx.work.impl.diagnostics.DiagnosticsReceiver": "android.permission.DUMP",
     "service androidx.work.impl.background.systemjob.SystemJobService": "android.permission.BIND_JOB_SERVICE"

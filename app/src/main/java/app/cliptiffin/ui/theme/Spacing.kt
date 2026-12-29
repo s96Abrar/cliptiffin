@@ -62,6 +62,7 @@ object Sizes {
     val sheetHandleHeight = 4.dp
     val maxContent = 640.dp
     val rail = 80.dp
+    val navigationBar = 64.dp
 
     /** Below this height, or from [railFromWidth], the navigation bar becomes a rail. */
     val railBelowHeight = 480.dp

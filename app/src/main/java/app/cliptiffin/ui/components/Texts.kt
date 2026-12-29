@@ -1,15 +1,20 @@
 package app.cliptiffin.ui.components
 
 import android.content.res.Resources
+import android.text.BidiFormatter
 import android.text.TextDirectionHeuristics
+import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
-import android.text.BidiFormatter
 import app.cliptiffin.R
 import app.cliptiffin.core.JobType
 import app.cliptiffin.core.MetaState
 import app.cliptiffin.core.Platform
+import app.cliptiffin.core.Ready
 import app.cliptiffin.data.ClipRow
 import java.time.Instant
 import java.time.ZoneId
@@ -39,12 +44,25 @@ fun kindIcon(type: JobType): Int = when (type) {
     JobType.TRANSCRIPT -> R.drawable.ic_notes
 }
 
-/** The clip's own title, or "Facebook reel" until there is one. */
+/** The clip's own title. "Facebook reel" until there is one, and "Facebook reel, Mon 14:32" when none will come. */
 @Composable
-fun clipTitle(row: ClipRow): String = row.title
-    ?: stringResource(if (row.platform == Platform.YOUTUBE) R.string.title_pending_youtube else R.string.title_pending_facebook)
+fun clipTitle(row: ClipRow): String {
+    if (row.title != null) return row.title
+    val kind = stringResource(if (row.platform == Platform.YOUTUBE) R.string.title_pending_youtube else R.string.title_pending_facebook)
+    if (row.detailsPending) return kind
+    val skeleton = if (DateFormat.is24HourFormat(LocalContext.current)) "EEEHm" else "EEEhm"
+    val locale = LocalLocale.current.platformLocale
+    val saved = remember(row.savedAt, skeleton, locale) {
+        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(Instant.ofEpochMilli(row.savedAt).atZone(ZoneId.systemDefault()))
+    }
+    return stringResource(R.string.title_fallback, kind, saved)
+}
 
-val ClipRow.detailsPending: Boolean get() = title == null && metaState == MetaState.PENDING
+/** Title and picture are on their way. Without the engine nobody looks for those of a Facebook video. */
+val ClipRow.detailsExpected: Boolean get() = metaState == MetaState.PENDING && (platform == Platform.YOUTUBE || Ready.ENGINE)
+
+/** There is nothing to show as a title yet. */
+val ClipRow.detailsPending: Boolean get() = title == null && detailsExpected
 
 /** Text from a site inside one of our sentences. Keeps an Arabic name from turning the sentence around. */
 fun wrapped(text: String): String = BidiFormatter.getInstance().unicodeWrap(text)

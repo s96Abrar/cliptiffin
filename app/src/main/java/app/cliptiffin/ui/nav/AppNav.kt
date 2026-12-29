@@ -13,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,10 +50,12 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -119,6 +123,7 @@ fun rememberAppNavState(controller: NavHostController = rememberNavController())
 /**
  * The whole app. [tabContent] draws a tab; its padding is the room taken by the bars, for `contentPadding`, so
  * lists run behind them. [screens] adds the pushed screens. [sheetContent] draws the open sheet.
+ * [barInstead] takes the place of the navigation bar while clips are selected.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -127,8 +132,10 @@ fun AppNav(
     tabContent: @Composable (Tab, PaddingValues) -> Unit,
     sheetContent: @Composable (Sheet) -> Unit,
     modifier: Modifier = Modifier,
+    barInstead: @Composable (() -> Unit)? = null,
     screens: ScreenBuilder.() -> Unit,
 ) {
+    val bar by rememberUpdatedState(barInstead)
     val reduced = LocalReducedMotion.current
     // NavHost's own default is a slow 700 ms fade.
     val enter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
@@ -145,8 +152,8 @@ fun AppNav(
             popEnterTransition = enter,
             popExitTransition = exit,
         ) {
-            composable<Route.Home> { Shared(shared) { Home(state, tabContent) } }
-            ScreenBuilder(this, shared).screens()
+            composable<Route.Home> { Shared(shared) { Home(state, bar, tabContent) } }
+            ScreenBuilder(this, shared, state.snackbars).screens()
         }
     }
     state.sheet?.let { sheetContent(it) }
@@ -160,16 +167,22 @@ private fun AnimatedVisibilityScope.Shared(scope: SharedTransitionScope, content
 
 /** Adds pushed screens that can share a clip's picture with the screen below them. */
 @OptIn(ExperimentalSharedTransitionApi::class)
-class ScreenBuilder internal constructor(@PublishedApi internal val graph: NavGraphBuilder, @PublishedApi internal val shared: SharedTransitionScope) {
+class ScreenBuilder internal constructor(@PublishedApi internal val graph: NavGraphBuilder, @PublishedApi internal val shared: SharedTransitionScope, @PublishedApi internal val snackbars: SnackbarHostState) {
     inline fun <reified T : Route> screen(noinline content: @Composable (NavBackStackEntry) -> Unit) {
-        graph.composable<T> { entry -> InShared(shared) { content(entry) } }
+        graph.composable<T> { entry -> InShared(shared, snackbars) { content(entry) } }
     }
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @PublishedApi
 @Composable
-internal fun AnimatedVisibilityScope.InShared(scope: SharedTransitionScope, content: @Composable () -> Unit) = Shared(scope, content)
+internal fun AnimatedVisibilityScope.InShared(scope: SharedTransitionScope, snackbars: SnackbarHostState, content: @Composable () -> Unit) = Shared(scope) {
+    // A pushed screen has no Scaffold, but the same messages.
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        content()
+        ClipSnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)))
+    }
+}
 
 /** A rail at the side of a wide window or a phone on its side, a bar at the bottom otherwise. */
 @Composable
@@ -179,7 +192,7 @@ internal fun usesRail(): Boolean {
 }
 
 @Composable
-private fun Home(state: AppNavState, tabContent: @Composable (Tab, PaddingValues) -> Unit) {
+private fun Home(state: AppNavState, barInstead: @Composable (() -> Unit)?, tabContent: @Composable (Tab, PaddingValues) -> Unit) {
     // Back leaves the app from the library, and goes to the library from the other two.
     BackHandler(enabled = state.tab != Tab.LIBRARY) { state.openTab(Tab.LIBRARY) }
     val rail = usesRail()
@@ -187,7 +200,9 @@ private fun Home(state: AppNavState, tabContent: @Composable (Tab, PaddingValues
         if (rail) AppRail(state.tab, state::openTab)
         Scaffold(
             modifier = Modifier.weight(1f),
-            bottomBar = { if (!rail) AppBar(state.tab, state::openTab) },
+            bottomBar = {
+                if (barInstead != null) barInstead() else if (!rail) AppBar(state.tab, state::openTab)
+            },
             snackbarHost = { ClipSnackbarHost(state.snackbars) },
             containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = if (rail) WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End) else WindowInsets.safeDrawing,
