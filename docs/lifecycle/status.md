@@ -25,7 +25,7 @@ Updated: 2026-12-29   Phase: 7 finished   Next step: Phase 8: transcript and sea
 | 5 Engine | done | done | [report](../testing/reports/phase-5.md) | with its pull request |
 | 6 Downloads | done | done | [report](../testing/reports/phase-6.md) | with its pull request |
 | 7 Watch and share | done | done | [report](../testing/reports/phase-7.md) | with its pull request |
-| 8 Transcripts | – | – | – | – |
+| 8 Transcripts | done | – | – | – |
 | 9 Storage and settings | – | – | – | – |
 | 10 Hardening | – | – | – | – |
 

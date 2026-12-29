@@ -524,14 +524,14 @@ Traces: FR-12, FR-22
 
 ### P8.7 Reader
 Traces: FR-13, FR-14
-- **Files:** `ui/transcript/TranscriptScreen.kt`, `TranscriptViewModel.kt`, `share/ShareOut.kt`, `core/Ready.kt`.
+- **Files:** `ui/transcript/TranscriptScreen.kt`, `TranscriptLines.kt`, `TranscriptViewModel.kt`, `ui/components/MarkedText.kt`, `share/ShareOut.kt`, `core/Ready.kt`.
 - **Tasks:** Brief S-04. Share text; over 50,000 characters as a file. Set `Ready.TEXT` to `true`.
 - **Tests:** TC-RDR-1, TC-RDR-2, TC-SHR-3, TC-UI-1.
 - **Done when:** all pass.
 
 ### P8.8 Search
 Traces: FR-17
-- **Files:** `ui/search/SearchScreen.kt`, `SearchViewModel.kt`.
+- **Files:** `ui/search/SearchScreen.kt`, `SearchViewModel.kt`, `transcript/Highlights.kt`.
 - **Tasks:** Brief S-08. Results say where the words were found and open at that line.
 - **Tests:** TC-SRCH-1, TC-SRCH-2, TC-SRCH-3, TC-UI-1, TC-UI-2.
 - **Done when:** all pass through the screen, not only the repository.

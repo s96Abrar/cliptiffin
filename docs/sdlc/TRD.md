@@ -448,10 +448,12 @@ data class JoinedMedia(val durationMs: Long, val height: Int?, val hasAudio: Boo
 interface MediaJoiner {
     /** Copies samples without re-encoding. [out] is open for reading and writing. */
     suspend fun join(video: File?, audio: File?, out: FileDescriptor): Outcome<JoinedMedia>
+    suspend fun sound(from: FileDescriptor, out: FileDescriptor): Outcome<JoinedMedia>   // the sound of a stored file, for a transcript
 }
 interface MediaTarget {                                                 // GalleryTarget, PrivateTarget, FakeTarget
     suspend fun createPending(kind: MediaKind, fileName: String, mime: String): String   // returns the uri
     suspend fun <T> write(uri: String, block: suspend (FileDescriptor) -> T): T
+    suspend fun <T> read(uri: String, block: suspend (FileDescriptor) -> T): T?          // null when it is gone
     suspend fun finish(uri: String): Long                               // makes it visible, returns the size in bytes
     suspend fun delete(uri: String): Boolean                            // true also when it is already gone
     suspend fun exists(uri: String): Boolean
@@ -462,7 +464,7 @@ class MediaPublisher(db: ClipTiffinDatabase, joiner: MediaJoiner, gallery: Media
     /** `CANCELLED` when the job was cancelled meanwhile. */
     suspend fun publish(jobId: Long, clipId: Long, kind: MediaKind, media: DownloadedMedia, inGallery: Boolean): Outcome<StoredMedia>
 }
-object FileNames { fun forMedia(title: String?, siteId: String, extension: String): String }
+object FileNames { fun forMedia(title: String?, siteId: String, extension: String): String }   // siteId "": no brackets, for a text
 class WorkDirs(root: File) {
     fun dirFor(jobId: Long): File
     fun clear(jobId: Long)
@@ -520,9 +522,9 @@ class DownloadQueue(works: QueueWorks, network: NetworkMonitor, runner: JobRunne
 interface QueueWorks { suspend fun schedule(); suspend fun askLater() } // WorkManagerQueue: the only code that enqueues queue work
 class JobRunner(
     db: ClipTiffinDatabase, clips: ClipRepository, media: MediaRepository, moved: MovedClips, engine: VideoEngine,
-    resolver: LinkResolver, updater: EngineUpdater, publisher: MediaPublisher, workDirs: WorkDirs, network: NetworkMonitor,
+    resolver: LinkResolver, updater: EngineUpdater, publisher: MediaPublisher, transcripts: TranscriptJob, workDirs: WorkDirs, network: NetworkMonitor,
     settings: SettingsRepository, freeSpace: FreeSpace, dispatchers: AppDispatchers, clock: Clock,
-    onEnded: suspend (JobEnd) -> Unit,                                  // DownloadNews. Phase 8 adds transcripts: TranscriptJob
+    onEnded: suspend (JobEnd) -> Unit,                                  // DownloadNews
 ) : JobCanceller {
     val progress: StateFlow<Map<Long, EngineProgress>>                  // in memory only
     val details: StateFlow<Map<Long, String>>                           // for "Copy details": redacted, in memory only
@@ -548,31 +550,41 @@ object TranscriptExporter {
     fun toTxt(segments: List<Segment>, withTimes: Boolean): String
     fun toSrt(segments: List<Segment>): String
 }
-object TranscriptImporter { fun parse(content: String, fileName: String?): Outcome<List<Segment>> }
+object TranscriptImporter {
+    fun read(input: InputStream, fileName: String?): Outcome<List<Segment>>   // blocks; stops at 2 MB
+    fun parse(content: String, fileName: String?): Outcome<List<Segment>>
+}
+object Highlights {                                                     // ranges of whole letters, compared as the index compares
+    fun ofWords(text: String, typed: String): List<IntRange>            // S-08
+    fun ofPart(text: String, typed: String): List<IntRange>             // "Find in this text"
+    fun around(hit: SearchHit, typed: String): Marked                   // what S-08 shows of the text
+}
 data class ServiceTranscript(val language: String?, val segments: List<Segment>)
 interface TranscriptService {
     suspend fun checkKey(key: String): Outcome<Unit>
     suspend fun transcribe(audio: File, language: String?): Outcome<ServiceTranscript>
 }
-class GroqTranscriptService(client: OkHttpClient, keys: ServiceKeyStore, dispatchers: AppDispatchers, clock: Clock) : TranscriptService
+class GroqTranscriptService(client: OkHttpClient, keys: ServiceKeyStore, dispatchers: AppDispatchers, clock: Clock, answerMs: Long = 120_000) : TranscriptService
 interface KeyCipher {                                                   // KeystoreCipher on a phone, FakeCipher in tests
     fun encrypt(plain: ByteArray): ByteArray
     fun decrypt(sealed: ByteArray): ByteArray?                          // null when the Keystore key is lost
+    fun forget()                                                        // deletes the Keystore key
 }
-class ServiceKeyStore(store: DataStore<Preferences>, cipher: KeyCipher) {
-    val hasKey: Flow<Boolean>
+class ServiceKeyStore(store: DataStore<Preferences>, cipher: KeyCipher, dispatchers: AppDispatchers) {
+    val hasKey: Flow<Boolean>                                           // true only for one that can be opened
     suspend fun read(): String?
-    suspend fun write(key: String)
+    suspend fun write(key: String): Boolean                             // false: this phone can't seal it, nothing stored
     suspend fun clear()
 }
 class TranscriptJob(
-    engine: VideoEngine, service: TranscriptService, joiner: MediaJoiner, transcripts: TranscriptRepository,
-    settings: SettingsRepository, keys: ServiceKeyStore,
+    db: ClipTiffinDatabase, engine: VideoEngine, service: TranscriptService, joiner: MediaJoiner, media: MediaRepository,
+    transcripts: TranscriptRepository, settings: SettingsRepository, keys: ServiceKeyStore, network: NetworkMonitor,
+    freeSpace: FreeSpace, dispatchers: AppDispatchers, clock: Clock, phoneLanguages: () -> List<String>,
 ) {
-    suspend fun run(job: JobEntity, workDir: File, onProgress: (EngineProgress) -> Unit): TranscriptOutcome
+    suspend fun run(job: JobEntity, clip: ClipEntity, workDir: File, onProgress: (EngineProgress) -> Unit): TranscriptOutcome
 }
 sealed interface TranscriptOutcome {
-    data object Stored : TranscriptOutcome
+    data object Stored : TranscriptOutcome                              // the text is there and the job DONE, in one transaction
     data object NeedsMediaNetwork : TranscriptOutcome                   // no captions; the sound waits for Wi-Fi
     data class Failed(val error: AppError) : TranscriptOutcome
 }
@@ -638,6 +650,7 @@ class MediaRepository(db: ClipTiffinDatabase, gallery: MediaTarget, private: Med
     suspend fun undoRemove(mediaIds: List<Long>)
     suspend fun purgeRemoved(now: Long)
     suspend fun emptyTrash(): List<String>                              // uris that could not be deleted
+    suspend fun <T> read(file: MediaFileEntity, block: suspend (FileDescriptor) -> T): T?
     suspend fun touch(mediaId: Long)                                    // on every play and share
     suspend fun dropMissing(clipId: Long)                               // the file was deleted in the gallery
 }
@@ -695,7 +708,7 @@ class SettingsRepository(store: DataStore<Preferences>) {
 enum class ShareKind { LINK, VIDEO, AUDIO, TEXT }
 data class ShareTarget(val packageName: String, val label: String)      // WhatsApp, WhatsApp Business, Facebook, if installed
 const val LARGE_VIDEO_BYTES = 100_000_000L                              // unverified placeholder, see TC-LIVE-3
-class ShareOut(context: Context, media: MediaRepository, dispatchers: AppDispatchers) {        // phase 8 adds transcripts: TranscriptRepository
+class ShareOut(context: Context, media: MediaRepository, transcripts: TranscriptRepository, dispatchers: AppDispatchers) {
     fun targets(kind: ShareKind): List<ShareTarget>                      // asks Android: not on the main thread
     suspend fun icon(target: ShareTarget, size: Int): Bitmap?
     suspend fun intent(clip: ClipView, kind: ShareKind, target: ShareTarget?): Outcome<Intent>   // null target: system menu
@@ -733,20 +746,21 @@ sealed interface ClipUiState {
 }
 sealed interface TranscriptUiState {
     data object Loading : TranscriptUiState
+    data object Gone : TranscriptUiState                                // the clip was deleted: leave
     data object Missing : TranscriptUiState
     data class Ready(
-        val transcript: TranscriptView, val showTimes: Boolean, val query: String, val matches: List<Int>, val currentMatch: Int,
-        val linesOpen: LineTarget,
+        val row: ClipRow, val transcript: TranscriptView, val hasTimes: Boolean, val showTimes: Boolean, val query: String,
+        val matches: List<Int>, val currentMatch: Int,                  // numbers of lines; a place in that list, or -1
+        val linesOpen: Boolean, val startLine: Int,                     // linesOpen: a tap opens YouTube at that second (S-04)
     ) : TranscriptUiState
 }
-enum class LineTarget { YOUTUBE, NOTHING }
 enum class DownloadGroup { NOW, NEXT, NEEDS_YOU, DONE_TODAY }
 fun downloadGroup(item: DownloadItem, startOfToday: Long): DownloadGroup?   // null: not shown. Rule in §7.9
 data class DownloadsUiState(
     val now: List<DownloadItem>, val next: List<DownloadItem>, val needsYou: List<DownloadItem>, val doneToday: List<DownloadItem>,
     val showNotificationHint: Boolean,
 )
-data class SearchUiState(val query: String, val recent: List<String>, val searching: Boolean, val hits: List<SearchHit>?)
+data class SearchUiState(val query: String, val recent: List<String>, val searching: Boolean, val hits: List<SearchHit>?, val hitsFor: String)
 data class StorageUiState(
     val usage: StorageUsage, val files: List<StoredFileRow>, val rule: CleanupRule, val watchedCount: Int, val watchedBytes: Long,
     val failed: ErrorCode?,
@@ -758,8 +772,11 @@ data class ShareUiState(
 )
 sealed interface ServiceUiState {
     data object Explain : ServiceUiState
-    data class EnterKey(val opened: Boolean, val clipboardHasText: Boolean, val check: KeyCheck) : ServiceUiState
+    data object Done : ServiceUiState                                   // close the sheet
+    data class EnterKey(val opened: Boolean, val clipboardHasText: Boolean, val check: KeyCheck, val ending: String) : ServiceUiState   // ending: the last 4 characters
 }
+enum class AddTextProblem { EMPTY, BAD_FILE }
+data class AddTextUiState(val reading: Boolean, val problem: AddTextProblem?, val askReplace: Boolean)
 enum class KeyCheck { EMPTY, WRONG_FORMAT, CHECKING, WORKS, REJECTED, NOT_REACHED }
 ```
 
@@ -911,7 +928,7 @@ Runs once per process, inside the queue mutex, on IO. Never in `Application.onCr
 1. In one transaction: every `output_uri`, whatever the job's state, goes to `file_trash` and is cleared; jobs in `RUNNING` go back as in §7.4.
 2. `purgeDeleted`, `purgeRemoved`, then empty `file_trash`.
 3. Delete all pending rows of this app; after step 1 none belongs to a job (`QUERY_ARG_MATCH_PENDING` from API 30, `MediaStore.setIncludePending` on API 29).
-4. Clear old work folders, exports and thumbnails as in §3.5.
+4. Clear old work folders, exports and thumbnails as in §3.5. The folder of a transcript job that was `RUNNING` goes at once: it can hold the sound of the clip.
 
 ### 7.9 Groups on the Downloads screen
 `downloadGroup` is a pure function and the only place that decides this:
@@ -1052,11 +1069,14 @@ Why not the library's ffmpeg **[checked]**: parts of it are aligned to 4 KB, so 
 ## 9. Transcripts
 
 ### 9.1 `TranscriptJob`
-1. Ask for captions (`needs_media = 0`). Found and not empty → store, done.
+0. The clip has a text already → done, nothing is asked or replaced.
+1. Unless `needs_media` is 1 already: ask for captions. Languages: the one chosen in Settings alone; on Auto the first three of the phone, then `en`; the engine then takes any other human-made ones (§8.2). A caption file over 16 MB, or one without a line, counts as none. Found → store with its language and `CAPTIONS` or `AUTO_CAPTIONS`, done. An error of the site is that error; it doesn't count as "none".
 2. None, and the clip is over 20 minutes → `TOO_LONG`. No key, or `consentedService` is not `GROQ` → `SERVICE_KEY_NEEDED`. Nothing has been sent.
 3. Set `needs_media = 1`. If the current network doesn't fit §7.1 → `NeedsMediaNetwork`; the job goes back to `QUEUED`.
-4. Sound: from the stored audio, else from the stored video, else download it. `MediaJoiner` writes the sound track to `<work>/speech.m4a`. Over 24 MB → `TOO_LONG`.
-5. Send it, store the text, delete the temporary file whatever happens.
+4. Sound: from the stored audio, else from the stored video, else download it. It needs 100 MB of free space. `MediaJoiner` writes the sound track to `<work>/speech.m4a`. Over 24,000,000 bytes → `TOO_LONG`; it is never split. Where the site gave no length, a sound of more than 20:01 → `TOO_LONG` too. A sound that can't be read → `TRANSCRIBE_FAILED`.
+5. Ask again whether the key and the consent are there, send it, and store the text and `DONE` in one transaction. A job that was cancelled meanwhile stores nothing; a text the owner added meanwhile stays. The temporary sound is deleted whatever happens: here, when the job is cancelled, and by §7.8 after the app was killed.
+
+`UPDATE_ENGINE` errors get the one update and one retry of §7.4. While it runs, the job follows the Wi-Fi rule as soon as `needs_media` is 1.
 
 Paste or import works at any time. If a transcript exists, ask before replacing it.
 
@@ -1064,6 +1084,7 @@ Paste or import works at any time. If a transcript exists, ask before replacing 
 - **json3:** join each event's `segs`; skip empty ones; an end time never passes the next start.
 - **vtt, srt:** strip tags, decode entities, join lines with a space.
 - **Repeated lines.** YouTube's automatic vtt repeats the previous line in each new cue. When a cue starts within 50 ms of the last kept cue's end, drop its leading lines that also appeared in the previous cue. A cue left empty is skipped but still becomes "the previous cue". Use this rule **only** when `automatic = true` or the file has inline word times such as `<00:00:00.480><c>`. Never for imports: a chorus or "stir well" said twice is real.
+- **Limits,** also for imports: 50,000 lines; a line of more than 2,000 characters is cut at a space, or between two whole letters. Every step is linear in the size of the file.
 - Corrupt input gives an empty list, never an exception. An empty list counts as "no captions".
 
 ### 9.3 GroqTranscriptService
@@ -1072,7 +1093,8 @@ Address, model and file types **[checked]** in Groq's official client.
 - Key check: `GET https://api.groq.com/openai/v1/models`. Sent only after the owner taps Paste. Before any request: trim the key; it must start with `gsk_` and contain only `[A-Za-z0-9_]`; otherwise it is refused on the phone.
 - Transcript: `POST https://api.groq.com/openai/v1/audio/transcriptions`, multipart, header `Authorization: Bearer <key>`. Exactly these parts: `file` (file name **always** `audio.m4a`, type `audio/mp4`), `model=whisper-large-v3-turbo`, `response_format=verbose_json`, `timestamp_granularities[]=segment`, and `language` unless Auto. The clip's title, id and link are never sent.
 - Read `language` and `segments[].start`, `.end` (seconds), `.text`. Ignore unknown fields.
-- Connect 15 s, whole call 120 s. Never repeat a sent request automatically, except once when the connection could not be opened.
+- Connect 15 s, 30 s without a byte getting out, 120 s without an answer, whole call 10 minutes: 24 MB take longer than two minutes on a slow line. The key check: 30 s. Never repeat a request of which a byte got out; once more when the connection could not be opened. Redirects are not followed, no cookies, no cache, no kept connection.
+- The language of an answer is a name such as `English`; the app stores its code.
 
 | Answer | Code |
 |---|---|
@@ -1080,7 +1102,9 @@ Address, model and file types **[checked]** in Groq's official client.
 | 413 | TOO_LONG |
 | 429 | SERVICE_LIMIT, `retryAtMs` from `Retry-After` (seconds or a date), else one hour |
 | 5xx, or an answer that isn't the expected JSON | TRANSCRIBE_FAILED |
-| No connection, timeout | OFFLINE |
+| Redirect, 400, 404, or an answer over 8 MB | TRANSCRIBE_FAILED |
+| No connection, or cut off before everything was sent | OFFLINE |
+| Everything was sent and no answer came | TRANSCRIBE_FAILED: the service may have counted it, so the app doesn't repeat it by itself |
 | No segments, or only empty text | NO_SPEECH |
 
 **Consent.** `consentedService` becomes `GROQ` when the owner taps **Agree and get text** (or **Agree and turn on** in Settings) under the consent text of design brief S-12. The key is stored at the same moment, not before. Turning Groq off removes the key and sets it to `NONE`. A second service would need its own consent.

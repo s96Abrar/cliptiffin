@@ -195,7 +195,7 @@ A real capture may be added only after cleaning it as in TRD §11.2, from a publ
 | TC-IMP-2 F | FR-22 | File over 2 MB; file no longer readable | `BAD_FILE`; old transcript kept | JVM |
 | TC-IMP-3 | FR-22 | Import over an existing transcript | Asks first; search finds the new words only | JVM |
 | TC-RDR-1 | FR-13 | Hide times, copy all, copy selection, search | As in the brief | JVM |
-| TC-RDR-2 | FR-13 | Tap a line: YouTube, Facebook | Opens with `&t=`; not tappable | JVM |
+| TC-RDR-2 | FR-13 | Tap a line: YouTube and Facebook, each stored and not stored | YouTube opens with `&t=`; Facebook lines are not tappable | JVM |
 | TC-EXP-1 | FR-14 | `.txt` and `.srt`, also for `captions-repeated` | Exact text; `.srt` parses back to the same lines | JVM |
 
 ### Watch, share, settings

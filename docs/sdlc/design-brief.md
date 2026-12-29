@@ -538,6 +538,7 @@ SP-2 (owner check, phase 4) checks the wording of steps 1 and 2 in both apps. If
 | `text_find_count` | %1$d of %2$d |
 | `text_find_none` | No “%1$s” in this text |
 | `snack_text_saved` | Text saved |
+| `text_too_long_copy` | Too long to copy. Tap Share to send it as a file. (over 100,000 characters) |
 | `text_gone`, `text_gone_button` | This text isn’t here any more, Get text |
 | `help_a_title` | This video has no captions |
 | `help_a_body` | Groq, a free online service, can listen and write it down. You need a free account, set up once. |
@@ -759,9 +760,9 @@ Opens over the other app with a 20 % scrim, so the feed stays in view. Content: 
 | Clip deleted meanwhile | Goes back to S-01 |
 
 ### S-04 Transcript
-Bar: back, find, menu. Header: title `titleLarge`, source line, and a 96 × 54 picture at the end that plays or opens. Lines: `bodyLarge`, 16 dp apart, with the time in a 50 × 26 dp `surfaceContainerHigh` pill. Bottom: **Copy all** (tonal) and **Share** (ink), 56 dp, over a 40 dp fade.
+Bar: back, find, menu. Header: title `titleLarge`, source line, and a 96 × 54 picture at the end that does the same as Play or Watch on S-03. Lines: `bodyLarge`, 16 dp apart, with the time in a 50 × 26 dp `surfaceContainerHigh` pill. Bottom: **Copy all** (tonal) and **Share** (ink), 56 dp, over a 40 dp fade.
 
-- **Tappable lines:** YouTube → opens the link with `&t=<seconds>s`, stored or not (the phone's player can't be told where to start). Facebook → not tappable: time as plain text without a pill, no ripple.
+- **Tappable lines:** YouTube → opens the link with `&t=<seconds>s`, also when the file is on this phone: the app that plays the file can't be told where to begin. Facebook → not tappable: time as plain text without a pill, no ripple. Nothing here plays inside the app.
 - Long press selects text. Menu: Hide times · Save as .txt · Save as .srt · Replace text · Remove text. No times in the source: hide times, Save as .srt and the pills.
 - **Find:** field in the bar, "3 of 7", previous and next. Matches in `stored`; the current one also has a 2 dp `onSurface` outline.
 - *Loading:* skeleton lines after 300 ms. *No match:* `text_find_none` under the field. *Text removed meanwhile:* `text_gone`, **Get text**.
