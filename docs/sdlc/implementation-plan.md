@@ -155,6 +155,7 @@ Traces: NFR-L10N-1, NFR-A11Y-1
 ---
 ## Phase 3: Data core
 **Goal:** all rules for links, titles, saving, deleting, searching and settings, without screens.
+**Order:** P3.1 to P3.5, then P3.7, P3.8, P3.6, P3.9, P3.10. P3.6 uses the watching rules and the transcript repository.
 **Security:** links from other apps are hostile input; only parsed hosts count; redirects only to known hosts. **Privacy:** no logging. **Performance:** indexes as in the schema; search under 200 ms for 1,000 clips.
 
 ### P3.1 Link parser and shared title
@@ -180,21 +181,21 @@ Traces: FR-04, NFR-SEC-1
 
 ### P3.4 Database
 Traces: NFR-REL-1
-- **Files:** `data/db/*` (all entities, DAOs, converters, `ClipTiffinDatabase`), `app/schemas/app.cliptiffin.data.db.ClipTiffinDatabase/1.json`.
+- **Files:** `app/build.gradle.kts` (Room schema folder), `data/db/*` (all entities, DAOs, `ClipTiffinDatabase`; Room stores enums by name without converters), `app/schemas/app.cliptiffin.data.db.ClipTiffinDatabase/1.json`.
 - **Tasks:** Copy TRD §3.1 unchanged. `FTS_TOKENCHARS` from the fixture. Enums stored by name. Write-ahead logging on.
 - **Tests:** TC-MIG-1.
 - **Done when:** a build leaves `1.json` unchanged (`git diff --exit-code app/schemas`), and it contains the seven tables of TRD §3.1.
 
 ### P3.5 Files on the phone
 Traces: FR-08, FR-18
-- **Files:** `files/FileNames.kt`, `files/WorkDirs.kt`, `files/MediaTarget.kt`, `files/GalleryTarget.kt`, `files/PrivateTarget.kt`, `files/FreeSpace.kt`; test: `fakes/FakeMediaTarget.kt`, `fakes/FakeFreeSpace.kt`.
+- **Files:** `app/build.gradle.kts` (UTF-8 file names in tests), `files/FileNames.kt`, `files/WorkDirs.kt`, `files/StoredFile.kt`, `files/MediaTarget.kt`, `files/GalleryTarget.kt`, `files/PrivateTarget.kt`, `files/FreeSpace.kt`; test: `fakes/FakeMediaTarget.kt`, `fakes/FakeFreeSpace.kt`.
 - **Tasks:** TRD §3.5 and §8.6 for names, folders and pending gallery items. No storage permission.
 - **Tests:** TC-FILE-2, TC-DEL-4.
 - **Done when:** both pass, TC-DEL-4 on the emulator.
 
 ### P3.6 Clip repository: save, rename, delete, merge
 Traces: FR-01, FR-03, FR-04, FR-18, FR-25
-- **Files:** `data/ClipRepository.kt`, `data/SaveResult.kt`; test: `fakes/RecordingScheduler.kt`.
+- **Files:** `data/ClipRepository.kt`, `data/SaveResult.kt`, `data/ClipRow.kt`, `data/LibraryFilter.kt`, `data/DetailsScheduler.kt`, `link/BasicDetails.kt`, `engine/VideoEngine.kt` (interface and types only); test: `fakes/RecordingScheduler.kt`.
 - **Tasks:** TRD §3.3, each rule in one transaction. The search row is written in the same transaction.
 - **Tests:** TC-SAVE-2, TC-SAVE-3, TC-SAVE-9, TC-SAVE-10, TC-DEL-1, TC-DEL-2, TC-DEL-3, TC-RES-5, TC-REN-1, TC-REN-2.
 - **Done when:** all pass, the parallel ones with 100 rounds.
@@ -208,21 +209,21 @@ Traces: FR-24
 
 ### P3.8 Media, transcript and job repositories
 Traces: FR-10, FR-13, FR-23
-- **Files:** `data/MediaRepository.kt`, `data/TranscriptRepository.kt`, `jobs/JobRepository.kt`, `jobs/QueueScheduler.kt` (interface).
+- **Files:** `data/MediaRepository.kt`, `data/TranscriptRepository.kt`, `data/SearchText.kt`, `transcript/Segment.kt`, `jobs/JobRepository.kt`, `jobs/JobCanceller.kt`, `jobs/QueueScheduler.kt` (interface).
 - **Tasks:** The database part only. The app uses a scheduler that does nothing until phase 6; the hidden controls make sure no job is made.
 - **Tests:** TC-JOB-12.
 - **Done when:** TC-JOB-12 passes, and replacing a transcript leaves no old rows.
 
 ### P3.9 Library list and search
 Traces: FR-06, FR-17
-- **Files:** `data/ClipRow.kt`, `data/LibraryFilter.kt`, `data/SearchRepository.kt`.
+- **Files:** `data/SearchRepository.kt`; test: `LibraryTest`, `QueryPlanTest`, `SearchSpeedTest`.
 - **Tasks:** Lists come from the database as flows with exactly the columns a row needs. Search query, order and matching line as in TRD §9.5.
 - **Tests:** TC-SRCH-1, TC-SRCH-2, TC-SRCH-3, TC-SRCH-4, TC-LIB-1.
 - **Done when:** all pass; TC-SRCH-2 also in `device-extra` on API 29.
 
 ### P3.10 Settings
 Traces: FR-20
-- **Files:** `data/Settings.kt`, `data/SettingsRepository.kt`.
+- **Files:** `data/Settings.kt`, `data/SettingsRepository.kt`, `AppContainer.kt`.
 - **Tasks:** TRD §3.4 with all keys and defaults from §5, `pendingFinish` and `cleanupEnabledAt` included.
 - **Tests:** TC-SET-1, TC-SET-2.
 - **Done when:** both pass.

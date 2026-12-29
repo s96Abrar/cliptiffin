@@ -260,6 +260,9 @@ tasks.named("check") { dependsOn(repoChecks) }
 
 // --- Fixtures, screenshots and coverage (P1.5) ---
 
+// Java reads Bangla file names back only with a UTF-8 locale; a machine without one would fail.
+tasks.withType<Test>().configureEach { environment("LC_ALL", "C.UTF-8") }
+
 android {
     sourceSets {
         // Tests read a shared case file as "/fixtures/<name>".
