@@ -53,6 +53,11 @@ import app.cliptiffin.share.ShareKind
 import app.cliptiffin.share.startSafely
 import app.cliptiffin.ui.clip.ClipActions
 import app.cliptiffin.ui.clip.ClipScreen
+import app.cliptiffin.ui.clip.fileSize
+import app.cliptiffin.ui.storage.CleanupQuestionDialog
+import app.cliptiffin.ui.storage.StorageActions
+import app.cliptiffin.ui.storage.StorageScreen
+import app.cliptiffin.ui.storage.StorageViewModel
 import app.cliptiffin.ui.clip.ClipUiState
 import app.cliptiffin.ui.clip.ClipViewModel
 import app.cliptiffin.ui.clip.DeleteDialog
@@ -216,6 +221,7 @@ private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside)
         }
         screen<Route.FirstRun> { FirstRun(outside) { pasting -> nav.back(); if (pasting) nav.open(Sheet.AddLink) } }
         screen<Route.Transcript> { entry -> Transcript(container, entry.toRoute<Route.Transcript>(), nav, outside) }
+        screen<Route.Storage> { Storage(container, nav) }
         screen<Route.Search> {
             val model = viewModel<SearchViewModel>(factory = viewModelFactory { app, saved -> app.searchViewModel(saved) })
             val found by model.state.collectAsStateWithLifecycle()
@@ -233,6 +239,28 @@ private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside)
             )
         }
     }
+}
+
+/** S-14: what the phone keeps, and how it is cleaned up. */
+@Composable
+private fun Storage(container: AppContainer, nav: AppNavState) {
+    val model = viewModel<StorageViewModel>(factory = viewModelFactory { app, _ -> app.storageViewModel() })
+    val state by model.state.collectAsStateWithLifecycle()
+    val question by model.automatic.question.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val actions = remember(model, nav, context) {
+        StorageActions(
+            onBack = nav::back,
+            onOpen = { clipId -> nav.open(Route.Clip(clipId)) },
+            onRemove = { file -> model.remove(file) { bytes -> Formatter.formatShortFileSize(context, bytes) } },
+            onProtect = model::protect,
+            onRemoveWatched = { model.removeWatched { bytes -> Formatter.formatShortFileSize(context, bytes) } },
+            onTryAgain = model::tryAgain,
+            onAutomatic = { on -> if (on) model.automatic.turnOn() else model.automatic.turnOff() },
+        )
+    }
+    StorageScreen(state, actions, Modifier.fillMaxSize())
+    question?.let { CleanupQuestionDialog(it, model.automatic::answer) }
 }
 
 /** S-04: the text of a clip. Its picture does what the clip page's picture does; a tapped line opens YouTube at its second. */
@@ -664,9 +692,6 @@ private fun rememberOutside(container: AppContainer): Outside {
     val context = LocalContext.current
     return remember(context, container) { Outside(context, container) }
 }
-
-@Composable
-private fun fileSize(bytes: Long): String = Formatter.formatShortFileSize(LocalContext.current, bytes)
 
 private const val JSON = "application/json"
 

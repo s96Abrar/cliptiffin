@@ -557,7 +557,7 @@ private fun MenuText(text: String, @DrawableRes icon: Int, onClick: () -> Unit) 
 }
 
 @Composable
-private fun fileSize(bytes: Long): String = Formatter.formatShortFileSize(LocalContext.current, bytes)
+internal fun fileSize(bytes: Long): String = Formatter.formatShortFileSize(LocalContext.current, bytes)
 
 /** A clock time in the phone's own format, or nothing. */
 internal fun clockTime(context: Context, ms: Long?): String = ms?.let { DateFormat.getTimeFormat(context).format(Date(it)) }.orEmpty()
