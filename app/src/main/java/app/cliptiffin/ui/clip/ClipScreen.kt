@@ -508,7 +508,7 @@ private fun JobNotice(job: DownloadItem, ready: ClipUiState.Ready, now: Long, ac
     val body = if (code == ErrorCode.EXTRACTOR_OUTDATED && !ready.autoUpdate) {
         stringResource(R.string.err_outdated_auto_off, site)
     } else {
-        errorBody(code, site, time)
+        errorBody(code, site, time, error.bytesNeeded?.let { fileSize(it) })
     }
     Notice(errorTitle(code, site), body, jobButtons(job, now, actions, live), modifier)
 }

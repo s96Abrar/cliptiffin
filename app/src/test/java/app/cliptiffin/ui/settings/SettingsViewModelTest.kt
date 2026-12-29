@@ -151,6 +151,9 @@ class SettingsViewModelTest {
         rig.updater.result = EngineUpdateResult.Updated("2027.01.01")
         model.checkNow()
         assertThat(model.state.first { it?.engine?.check == EngineCheck.UPDATED }!!.engine.version).isEqualTo("2027.01.01")
+
+        model.askVersion()                                              // opened again: the answer is an old one
+        assertThat(model.state.first { it?.engine?.check == null }!!.engine).isEqualTo(EngineUiState("2027.01.01", checkedAt = 1))
     }
 
     @Test

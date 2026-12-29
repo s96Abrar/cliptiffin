@@ -229,6 +229,14 @@ class ClipScreenTest {
     }
 
     @Test
+    fun `no space says how much is missing`() {
+        val failed = failedAudio(ErrorCode.STORAGE_FULL)
+        state = failed.copy(jobs = failed.jobs.mapValues { (_, job) -> job.copy(error = AppError(ErrorCode.STORAGE_FULL, bytesNeeded = 188_000_000)) })
+        show()
+        compose.onNodeWithText("Free up 188 MB more to download this.").assertExists()
+    }
+
+    @Test
     fun `Try again wakes up when its time comes, with the clip still open`() {
         state = failedAudio(ErrorCode.RATE_LIMITED, retryAt = 60_000)
         show()

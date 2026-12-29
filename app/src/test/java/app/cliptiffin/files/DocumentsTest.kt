@@ -71,26 +71,26 @@ class DocumentsTest {
     }
 
     @Test
-    fun `a whole document`() = runTest {
+    fun `TC-SET-8 a whole document`() = runTest {
         OneDocument.file.writeText("something much longer that was there before")
         assertThat(write()).isEqualTo(Written.Complete(7))
         assertThat(OneDocument.file.readText()).isEqualTo("half and half")
     }
 
     @Test
-    fun `a full phone leaves no half document`() = runTest {
+    fun `TC-SET-8 a full phone leaves no half document`() = runTest {
         assertThat(write(full = true)).isEqualTo(Written.NotAtAll)
         assertThat(OneDocument.file.exists()).isFalse()
     }
 
     @Test
-    fun `where nothing can be deleted the owner hears of the half`() = runTest {
+    fun `TC-SET-8 where nothing can be deleted the owner hears of the half`() = runTest {
         OneDocument.deletes = false
         assertThat(write(full = true)).isEqualTo(Written.Partly)
     }
 
     @Test
-    fun `one that can't be opened leaves no empty document, and an earlier file alone`() = runTest {
+    fun `TC-SET-8 one that can't be opened leaves no empty document, and an earlier file alone`() = runTest {
         OneDocument.opens = false
         assertThat(write()).isEqualTo(Written.NotAtAll)
         assertThat(OneDocument.file.exists()).isFalse()

@@ -23,7 +23,7 @@ class FullPhoneTest {
     private val said = Words.text(R.string.snack_not_stored)
 
     @Test
-    fun `a clip still opens, and only the question afterwards is missing`() = rigTest { rig ->
+    fun `TC-SET-7 a clip still opens, and only the question afterwards is missing`() = rigTest { rig ->
         rig.install("com.google.android.youtube")
         val id = rig.clip(1)
         rig.settingsFull = true
@@ -33,7 +33,7 @@ class FullPhoneTest {
     }
 
     @Test
-    fun `a clip opens when its row can't be changed`() = rigTest { rig ->
+    fun `TC-SET-7 a clip opens when its row can't be changed`() = rigTest { rig ->
         rig.install("com.google.android.youtube")
         val id = rig.clip(1)
         rig.fillPhone("UPDATE ON clip")
@@ -42,7 +42,7 @@ class FullPhoneTest {
     }
 
     @Test
-    fun `a stored file is still shared`() = rigTest { rig ->
+    fun `TC-SET-7 a stored file is still shared`() = rigTest { rig ->
         rig.installTaker("com.whatsapp")
         val id = rig.clip(1)
         rig.file(id)
@@ -55,7 +55,7 @@ class FullPhoneTest {
     }
 
     @Test
-    fun `pulling the library down says so`() = rigTest { rig ->
+    fun `TC-SET-7 pulling the library down says so`() = rigTest { rig ->
         rig.clip(1, title = null)
         rig.db.openHelper.writableDatabase.execSQL("UPDATE clip SET meta_state = 'FAILED', meta_error = 'OFFLINE'")
         val library = rig.library()
@@ -65,7 +65,7 @@ class FullPhoneTest {
     }
 
     @Test
-    fun `Android's question about notifications waits for the next start`() = rigTest { rig ->
+    fun `TC-SET-7 Android's question about notifications waits for the next start`() = rigTest { rig ->
         var asked = 0
         rig.settingsFull = true
         askForNotifications(rig.settings, granted = false) { asked++ }
@@ -77,7 +77,7 @@ class FullPhoneTest {
 
     /** Without a listener WorkManager itself ends the app, a second after every start. */
     @Test
-    fun `WorkManager that can't write doesn't end the app`() {
+    fun `TC-SET-7 WorkManager that can't write doesn't end the app`() {
         ClipTiffinApp().workManagerConfiguration.initializationExceptionHandler!!.accept(IOException("No space left on device"))
     }
 }

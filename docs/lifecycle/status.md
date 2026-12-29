@@ -1,6 +1,6 @@
 # Lifecycle status: ClipTiffin 1.0 (native Android, no backend)
 
-Updated: 2026-12-29   Phase: 8 finished   Next step: Phase 9: storage and settings
+Updated: 2026-12-29   Phase: 9 prepared   Next step: the screens of phase 9 (`docs/phases/phase-9.md`, steps A to F)
 
 **Nothing is released.** There is no tag and no release key. A test app comes from the "Preview APK" workflow.
 
@@ -10,7 +10,7 @@ Updated: 2026-12-29   Phase: 8 finished   Next step: Phase 9: storage and settin
 | Customer research | **Skipped**: personal project. Positioning is a marked draft | `docs/product/positioning.md` |
 | Critique of plan 0.2 | Done: 66 findings, all ruled on | `docs/lifecycle/critique-review.md` |
 | PRD, TRD, App flow, Design brief, Plan | 0.3 | `docs/sdlc/` |
-| Licences | 0.3 | `docs/legal/licences.md` |
+| Licences | 0.4; made by a script from what is shipped. Some sources couldn't be reached and are listed there | `docs/legal/licences.md` |
 | Test plan and fixtures | 0.3; fixtures checked by script | `docs/testing/` |
 | Release plan | 0.3 | `docs/release/release-plan.md` |
 | Code | In progress, see the phases below | `app/` |
@@ -26,7 +26,7 @@ Updated: 2026-12-29   Phase: 8 finished   Next step: Phase 9: storage and settin
 | 6 Downloads | done | done | [report](../testing/reports/phase-6.md) | with its pull request |
 | 7 Watch and share | done | done | [report](../testing/reports/phase-7.md) | with its pull request |
 | 8 Transcripts | done | done | [report](../testing/reports/phase-8.md) | with its pull request |
-| 9 Storage and settings | – | – | – | – |
+| 9 Storage and settings | done | logic, tests, licences; screens open | – | – |
 | 10 Hardening | – | – | – | – |
 
 ## Decided on 2026-12-28

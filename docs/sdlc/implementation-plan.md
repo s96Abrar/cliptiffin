@@ -547,7 +547,7 @@ Traces: FR-17
 
 ### P9.1 Clean-up policy and worker
 Traces: FR-23
-- **Files:** `files/CleanupPolicy.kt`, `files/CleanupWorker.kt`.
+- **Files:** `files/CleanupPolicy.kt`, `files/Cleanup.kt`, `data/MediaRepository.kt`, `data/DeletedClips.kt`.
 - **Tasks:** TRD §9B. Once a day as unique work.
 - **Tests:** TC-CLN-1, TC-CLN-3, TC-CLN-4, TC-CLN-6.
 - **Done when:** all pass.
@@ -569,14 +569,14 @@ Traces: FR-19, FR-20
 ### P9.4 Delete everything
 Traces: FR-20, NFR-PRIV-1
 - **Files:** `files/AppWiper.kt`, `ui/settings/DeleteEverythingDialog.kt`.
-- **Tasks:** TRD §11.2 in that order; `dlg_wipe_rest_*` when files remain. The emulator test runs in its own process, because the app closes.
+- **Tasks:** TRD §11.2 in that order; `dlg_wipe_rest_*` when files remain. The emulator test does all but the last call: Android's clearing of the storage ends the process, and a test in it. `smoke.py` looks at that on the installed app.
 - **Tests:** TC-SET-4.
 - **Done when:** it passes on the emulator.
 
 ### P9.5 Licences and about
 Traces: FR-20, NFR-LIC-1
-- **Files:** `ui/settings/LicencesScreen.kt`, `app/src/main/assets/licences/`, `docs/legal/licences.md`.
-- **Tasks:** Every shipped part with its licence text. List the libraries inside the Python bundle one by one. Source code link and commit of this build. Delete `core/Ready.kt`.
+- **Files:** `config/licences.json`, `scripts/licences.py`, `ui/settings/LicencesScreen.kt`, `app/src/main/assets/licences/`, `docs/legal/licences.md`.
+- **Tasks:** Every shipped part with its licence text. List the libraries inside the Python bundle one by one. `checkLicences` compares the list with what the release build contains and fails on a part without an entry. Source code link and commit of this build. Delete `core/Ready.kt`.
 - **Tests:** TC-SET-6, TC-UI-2.
 - **Done when:** both pass, and `Ready.` is found nowhere in the code.
 

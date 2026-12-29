@@ -59,7 +59,7 @@ fun ErrorCode.texts(): ErrorTexts = when (this) {
     ErrorCode.FORMAT_UNAVAILABLE -> texts(R.string.err_format_unavailable_title, R.string.err_format_unavailable_body, R.string.err_format_unavailable_short, ErrorAction.CHOOSE_QUALITY)
     ErrorCode.EXTRACTOR_OUTDATED -> texts(R.string.err_extractor_outdated_title, R.string.err_extractor_outdated_body, R.string.err_extractor_outdated_short, ErrorAction.CHECK_NOW, ErrorAction.WATCH_IN_SITE)
     ErrorCode.ENGINE_NOT_READY -> texts(R.string.err_engine_not_ready_title, R.string.err_engine_not_ready_body, R.string.err_engine_not_ready_short, ErrorAction.TRY_AGAIN)
-    ErrorCode.STORAGE_FULL -> texts(R.string.err_storage_full_title, R.string.err_storage_full_body, R.string.err_storage_full_short, ErrorAction.FREE_UP_SPACE)
+    ErrorCode.STORAGE_FULL -> texts(R.string.err_storage_full_title, R.string.err_storage_full_body, R.string.err_storage_full_short, ErrorAction.FREE_UP_SPACE, ErrorAction.TRY_AGAIN)
     ErrorCode.MERGE_FAILED -> texts(R.string.err_merge_failed_title, R.string.err_merge_failed_body, R.string.err_merge_failed_short, ErrorAction.CHOOSE_QUALITY)
     ErrorCode.SERVICE_KEY_NEEDED -> texts(R.string.err_service_key_needed_title, R.string.err_service_key_needed_body, R.string.err_service_key_needed_short, ErrorAction.SET_UP_TEXT)
     ErrorCode.SERVICE_KEY_REJECTED -> texts(R.string.err_service_key_rejected_title, R.string.err_service_key_rejected_body, R.string.err_service_key_rejected_short, ErrorAction.CHECK_CODE, ErrorAction.PASTE_TEXT)
@@ -76,12 +76,12 @@ fun ErrorCode.texts(): ErrorTexts = when (this) {
 
 /**
  * The actions for a job that failed. Audio has no quality to choose, and until the storage page is there (phase 9)
- * "Free up space" would leave a full phone's job without any way on: both become "Try again".
+ * nothing can be freed: "Try again" stands in for both.
  */
 fun ErrorCode.jobActions(type: JobType): List<ErrorAction> = texts().actions.map { action ->
     val cannot = action == ErrorAction.CHOOSE_QUALITY && type != JobType.VIDEO || action == ErrorAction.FREE_UP_SPACE && !Ready.STORAGE
     if (cannot) ErrorAction.TRY_AGAIN else action
-}
+}.distinct()
 
 /** Fills in the title. [site] is "YouTube" or "Facebook". */
 @Composable

@@ -225,7 +225,7 @@ private fun JobRow(
                 if (error != null) {
                     val time = clockTime(context, error.retryAtMs)
                     Text(errorTitle(error.code, site), Modifier.padding(top = Spacing.inset), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                    errorBody(error.code, site, time)?.let { StatusLine(it) }
+                    errorBody(error.code, site, time, error.bytesNeeded?.let { Formatter.formatShortFileSize(context, it) })?.let { StatusLine(it) }
                     RowAction(error.code, item, row, details, checking, actions, site)
                 }
             }

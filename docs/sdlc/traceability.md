@@ -24,10 +24,10 @@ Plan 0.3, updated 2026-12-29. Change **Status** to Done only with a link to the 
 | FR-17 | Search | S-08 | P3.9, P8.8 | TC-SRCH-1, TC-SRCH-2, TC-SRCH-3, TC-SRCH-4 | Built; [JVM passed](../testing/reports/phase-8.md), device jobs not run yet |
 | FR-18 | Delete | S-01, S-03 | P3.5, P3.6, P4.8, P6.4 | TC-DEL-1, TC-DEL-2, TC-DEL-3, TC-DEL-4, TC-DEL-5 | Planned |
 | FR-19 | Update the engine | S-06, S-09 | P5.2, P5.5, P5.8, P6.3, P6.7, P9.3 | TC-JOB-21, TC-JOB-22, TC-ENG-1, TC-ENG-2, TC-ENG-3, TC-ENG-4, TC-ENG-6, TC-ENG-7, TC-ENG-8, TC-ENG-9, TC-ENG-10 | In test: [report](../testing/reports/phase-6.md) |
-| FR-20 | Settings | S-09 | P3.10, P9.3, P9.4, P9.5 | TC-SET-1, TC-SET-2, TC-SET-3, TC-SET-4, TC-SET-5, TC-SET-6 | Planned |
+| FR-20 | Settings | S-09 | P3.10, P9.3, P9.4, P9.5 | TC-SET-1, TC-SET-2, TC-SET-3, TC-SET-4, TC-SET-5, TC-SET-6, TC-SET-7, TC-SET-8 | Logic built and tested on the JVM; screens and device tests open |
 | FR-21 | First run | S-10 | P4.9 | TC-FST-1, TC-FST-2 | Planned |
 | FR-22 | Paste or import a transcript | S-03, S-12 | P8.2, P8.6 | TC-IMP-1, TC-IMP-2, TC-IMP-3 | Built; [JVM passed](../testing/reports/phase-8.md), device jobs not run yet |
-| FR-23 | Clean up storage | S-03, S-14 | P3.8, P9.1, P9.2 | TC-CLN-1, TC-CLN-2, TC-CLN-3, TC-CLN-4, TC-CLN-5, TC-CLN-6, TC-CLN-7, TC-CLN-8 | Planned |
+| FR-23 | Clean up storage | S-03, S-14 | P3.8, P9.1, P9.2 | TC-CLN-1, TC-CLN-2, TC-CLN-3, TC-CLN-4, TC-CLN-5, TC-CLN-6, TC-CLN-7, TC-CLN-8 | Logic built and tested on the JVM; screens and device tests open |
 | FR-24 | Watching status | S-01, S-02, S-03 | P2.4, P3.7, P4.1, P4.4, P4.6, P4.7, P7.1, P7.2 | TC-WCH-1, TC-WCH-2, TC-WCH-3, TC-WCH-4, TC-WCH-5, TC-WCH-6 | Planned |
 | FR-25 | Rename a clip | S-02, S-03 | P3.6, P4.1, P4.6 | TC-REN-1, TC-REN-2 | Planned |
 | FR-26 | Export and import the library | S-09 | P4.10 | TC-LEX-1, TC-LEX-2, TC-LEX-3, TC-LEX-4 | Planned |

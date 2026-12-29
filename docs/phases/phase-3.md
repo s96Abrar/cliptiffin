@@ -1806,7 +1806,7 @@ fun settingsStore(context: Context, scope: CoroutineScope): DataStore<Preference
 ## For later phases
 - **Phase 4:** `DetailsWorker` takes its clips from `ClipDao.waitingForDetails()`. Pull-to-refresh calls `retryDetails(atOnce = true)`. Store thumbnails as `thumbs/<clipId>.jpg` exactly, the trash knows them by that name.
 - **Phase 6:** `JobRunner : JobCanceller`. The last transaction of TRD §8.6 is `jobs().finish(id, now)`, and only if that is 1, `replaceMedia(file)`. After `ClipRepository.delete`, the running job must notice that its row says `CANCELLED`; `delete` can't call the runner. The work folder holds a file `quality` (DATA-3).
-- **Phase 9:** TC-CLN-3 wants the row back when a file can't be deleted. `purgeRemoved` moves it to the trash instead, so by then the row is gone. Phase 9 must decide this.
+- **Phase 9:** TC-CLN-3 wants the row back when a file can't be deleted. `purgeRemoved` moves it to the trash instead, so by then the row is gone. **Decided in phase 9:** the file goes first and its row after it, so a file that can't be deleted keeps its row and is listed again (TRD §3.3, §9B).
 
 ## Hand over
 `./gradlew check`; `git diff --exit-code app/schemas`; push; `check`, `release-build` and `device` green; start `device-extra` once by hand for API 29. Update `traceability.md` and `status.md`.

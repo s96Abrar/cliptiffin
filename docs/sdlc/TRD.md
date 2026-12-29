@@ -96,7 +96,7 @@ app/src/main/java/app/cliptiffin/
                             EngineGate, EngineProgram, EngineDetails, DownloadOutput,
                             EngineReleases, EngineUpdater, ReleaseVerifier, CaBundle
   files/                    MediaJoiner, MediaPublisher, MediaTarget, FileNames, WorkDirs, CleanupPolicy,
-                            CleanupWorker, StartupRecovery, Thumbnails, AppWiper
+                            Cleanup (with CleanupWorker), Documents, StartupRecovery, Thumbnails, AppWiper
   jobs/                     JobRepository, QueueScheduler, QueueWorker, QueueWakeWorker, JobRunner, DetailsWorker, QueueNotifier
   transcript/               CaptionParser, TranscriptExporter, TranscriptImporter, TranscriptJob,
                             GroqTranscriptService, ServiceKeyStore, KeyCipher
@@ -112,7 +112,9 @@ app/schemas/                exported Room schema, committed
 Rules
 - `ui` never touches a DAO, a file or the engine.
 - Pure Kotlin, no `android.*` import: `core` (except NetworkMonitor's implementation), `watch`, `LinkParser`, `SharedTitle`, `TitleCleaner`, `YtDlpCommands`, `YtDlpErrorMapper`, `FormatSizes`, `Redactor`, `ReleaseVerifier`, `FileNames`, `CleanupPolicy`, `CaptionParser`, `TranscriptExporter`, `TranscriptImporter`.
-- Workers get their objects from `(applicationContext as ClipTiffinApp).container`. No custom WorkManager set-up.
+- Workers get their objects from `(applicationContext as ClipTiffinApp).container`.
+- `ClipTiffinApp` is WorkManager's `Configuration.Provider` for one reason: an `initializationExceptionHandler`. WorkManager writes to its own database at every start; on a full phone that fails, and without a listener it ends the app a second after it opened. Its own initializer is taken out of the manifest, and `ClipTiffinApp.onCreate` asks for the instance instead, so planned work comes back after a force stop as before.
+- **A full phone never ends the app.** Work in the app's scope is covered by `whenNotStored` (`core/PhoneFull.kt`). Work started in a `viewModelScope` that writes needs `launch(appScope.failures)`. Noting that a file was played or a clip opened is skipped when it can't be stored; the other app still opens.
 
 ## 3. Data model
 
@@ -266,12 +268,12 @@ abstract class ClipTiffinDatabase : RoomDatabase()
 | DATA-6 | `clip_fts` | Written by the repositories in the same transaction as the clip or transcript, not by triggers. `title` holds the shown title or `""`. `author` or `""`. All three columns, and every search, use one spelling: Unicode NFC, without U+200C and U+200D. Keyboards write য় as one character or as two, and one would not find the other **[checked]**. A deleted clip's row is removed when the clip is purged |
 | DATA-7 | Settings | DataStore, §3.4 |
 | DATA-8 | Transcript key | Own DataStore file `service_key.preferences_pb`, sealed with an Android Keystore AES-GCM key |
-| DATA-9 | `file_trash` | Files that must still be deleted from the phone. Filled in the same transaction that removes the row pointing at them; a row leaves when its file is gone. `StartupRecovery` empties it, so a crash can't leave a forgotten video in the gallery. Besides addresses it holds two short names, which `PrivateTarget.delete` understands: `thumbs/<clipId>.jpg` (in `filesDir`) and `export/<clipId>` (in `cacheDir`) |
+| DATA-9 | `file_trash` | Files that must still be deleted from the phone after their clip, or the row pointing at them, is gone (a deleted clip, a file replaced by a new download, an unfinished output). A single removed file isn't put here: it keeps its row until the file is gone (§3.3). Filled in the same transaction that removes the row; a row leaves when its file is gone. `StartupRecovery` empties it, so a crash can't leave a forgotten video in the gallery. Besides addresses it holds two short names, which `PrivateTarget.delete` understands: `thumbs/<clipId>.jpg` (in `filesDir`) and `export/<clipId>` (in `cacheDir`) |
 
 ### 3.3 Saving, deleting and undoing
 - **Save.** One transaction: insert the clip if `media_key` is new. If it exists, set `saved_at = now` and return `AlreadySaved`. If the existing row has `deleted_at` set, clear it, set `saved_at = now`, keep its files and transcript, and return `Saved`.
 - **Delete a clip.** Set `deleted_at = now`, after cancelling its active jobs. Undo clears it. `purgeDeleted(now)` runs 10 s later and at start. In one transaction: select clips with `deleted_at <= now - 10_000`, put their file uris, unfinished outputs, picture and export folder in `file_trash`, delete their `clip_fts` rows, then delete the clips **with the same condition**. Only after the transaction are files deleted.
-- **Remove a file.** The same pattern on `media_file.deleted_at`, `purgeRemoved(now)` and `file_trash`. The clip, its status and its transcript stay.
+- **Remove a file.** Set `media_file.deleted_at = now`; Undo clears it and counts as a use, so clean-up doesn't take the file again at once. `purgeRemoved(now)` runs 10 s later and at start: **first the file, then its row.** A file that can't be deleted gets its row back in the list and is named in the answer, so nothing on the phone is forgotten and nothing is claimed that isn't true. The clip, its status and its transcript stay. On a phone so full that not even `deleted_at` can be written, `removeAtOnce` deletes the file straight away, without Undo.
 - **Rename.** `rename(id, "text")` sets `title` and `title_edited = 1`. Fetched details then never change the title. `rename(id, null)` sets `title_edited = 0`, `title = NULL`, `meta_state = PENDING`, so the site's title is fetched again.
 - **Merge** (a Facebook link resolves to a clip that exists already). Keep the clip with the smaller id. Copy the newer `saved_at`; take `shared_title` and an edited title where it has none; clear its `deleted_at`. Move the other clip's files, jobs and transcript. Where both have one of the same kind, keep the older clip's and send the other file to `file_trash`. Two exceptions, so that nothing the owner did is lost: a hidden file gives way to one that is there, and a job that has ended gives way to one that is waiting or running, unless the older clip already had that file or transcript before the merge. Keep the further watching status with its `watched_at`, and the later `last_opened_at`. Delete the other clip. All in one transaction. A clip that is itself deleted is never resolved or merged.
 
@@ -458,6 +460,7 @@ interface MediaTarget {                                                 // Galle
     suspend fun delete(uri: String): Boolean                            // true also when it is already gone
     suspend fun exists(uri: String): Boolean
     suspend fun pendingUris(): List<String>
+    suspend fun allUris(): List<String>                                 // finished ones, of this installation; for "Delete everything"
 }
 data class StoredMedia(val uri: String, val mime: String, val sizeBytes: Long, val height: Int?, val durationMs: Long?)
 class MediaPublisher(db: ClipTiffinDatabase, joiner: MediaJoiner, gallery: MediaTarget, private: MediaTarget, freeSpace: FreeSpace, clock: Clock) {
@@ -483,7 +486,19 @@ object CleanupPolicy {
     fun removable(files: List<StoredFile>, rule: CleanupRule, enabledAt: Long, now: Long): List<StoredFile>
     /** The button "Remove files from watched clips". */
     fun removableByHand(files: List<StoredFile>): List<StoredFile>
+    /** False: the clock went back, or more than 3 days passed since the last daily run. That run removes nothing. */
+    fun clockIsSteady(lastRunAt: Long, now: Long): Boolean
 }
+class Cleanup(media: MediaRepository, settings: SettingsRepository, clock: Clock, daily: DailyCleanup) {
+    suspend fun alreadyQualify(): List<StoredFile>                      // when the switch is turned on: ask first if there are any
+    suspend fun switchOn(alsoOlder: Boolean)
+    suspend fun switchOff()
+    suspend fun run()                                                   // CleanupWorker, once a day
+}
+interface DailyCleanup { fun start(); fun stop() }                      // WorkManagerCleanup
+sealed interface Written<out T> { data class Complete<T>(val value: T); data object NotAtAll; data object Partly }
+/** Export and "Save as": a document that couldn't be written completely is deleted again; `Partly` when that is impossible. */
+suspend fun <T : Any> ContentResolver.writeDocument(to: Uri, write: suspend (OutputStream) -> T): Written<T>
 class StartupRecovery(
     db: ClipTiffinDatabase, clips: ClipRepository, media: MediaRepository, workDirs: WorkDirs, gallery: MediaTarget,
     private: MediaTarget, filesDir: File, cacheDir: File, dispatchers: AppDispatchers, clock: Clock,
@@ -515,9 +530,11 @@ class JobRepository(db: ClipTiffinDatabase, scheduler: QueueScheduler, runner: J
     suspend fun cancelAll()
 }
 fun interface QueueScheduler { suspend fun schedule() }                     // the only code that enqueues queue work
-class DownloadQueue(works: QueueWorks, network: NetworkMonitor, runner: JobRunner, recovery: suspend () -> Unit) : QueueScheduler, JobCanceller {
+class DownloadQueue(works: QueueWorks, network: NetworkMonitor, runner: JobRunner, recovery: suspend () -> Unit) : QueueScheduler, JobCanceller, QueueStopper {
     suspend fun work(onDue: () -> Unit)                                 // QueueWorker; holds the queue's lock
     suspend fun appInFront()                                            // cancelled when the app leaves the screen
+    suspend fun <T> whileStopped(block: suspend () -> T): T             // QueueStopper, for "Delete everything": stops the run, waits up to 15 s
+    suspend fun removeLeftovers()
 }
 interface QueueWorks { suspend fun schedule(); suspend fun askLater() } // WorkManagerQueue: the only code that enqueues queue work
 class JobRunner(
@@ -647,16 +664,27 @@ class MediaRepository(db: ClipTiffinDatabase, gallery: MediaTarget, private: Med
     suspend fun cleanupCandidates(): List<StoredFile>
     suspend fun setProtected(mediaId: Long, value: Boolean)
     suspend fun remove(mediaIds: List<Long>): Long                      // hides them, returns bytes; Undo possible
+    suspend fun remove(choose: (List<StoredFile>) -> List<StoredFile>): Removed   // chooses inside the transaction
     suspend fun undoRemove(mediaIds: List<Long>)
-    suspend fun purgeRemoved(now: Long)
+    suspend fun purgeRemoved(now: Long): List<Long>                     // rows whose file couldn't be deleted; they are shown again
+    suspend fun removeForGood(choose: (List<StoredFile>) -> List<StoredFile>): List<Long>   // the daily clean-up; the same answer
+    suspend fun removeAtOnce(mediaIds: List<Long>): List<Long>          // a full phone; the same answer
+    suspend fun deleteAll(): List<String>                               // every file of the app; uris that are still there
     suspend fun emptyTrash(): List<String>                              // uris that could not be deleted
     suspend fun <T> read(file: MediaFileEntity, block: suspend (FileDescriptor) -> T): T?
     suspend fun touch(mediaId: Long)                                    // on every play and share
     suspend fun dropMissing(clipId: Long)                               // the file was deleted in the gallery
 }
+data class Removed(val mediaIds: List<Long>, val bytes: Long, val canUndo: Boolean = true)
+class DeletedClips(clips: ClipRepository, media: MediaRepository, clock: Clock, scope: CoroutineScope, tell: () -> Unit, afterwards: suspend () -> Unit) {
+    val notRemoved: StateFlow<Set<Long>>                                // files that couldn't be deleted; S-14 shows DELETE_FAILED. [tell] when no screen watches
+    suspend fun remove(undoMs: Long, choose: (List<StoredFile>) -> List<StoredFile>): Removed   // S-14 and S-03
+    fun removeAfter(undoMs: Long)
+    fun tryAgain()
+}
 data class StoredFileRow(
     val mediaId: Long, val clipId: Long, val clipTitle: String?, val platform: Platform, val savedAt: Long, val thumbPath: String?,
-    val kind: MediaKind, val sizeBytes: Long, val isProtected: Boolean, val watchState: WatchState,
+    val kind: MediaKind, val sizeBytes: Long, val isProtected: Boolean, val watchState: WatchState, val hasActiveJob: Boolean = false,
 )
 class TranscriptRepository(db: ClipTiffinDatabase, clock: Clock) {
     fun transcript(clipId: Long): Flow<TranscriptView?>
@@ -686,6 +714,7 @@ data class Settings(
     val serviceSetupStarted: Boolean = false,                           // left S-12 at step B: "Finish setup"
     val cleanupRule: CleanupRule = CleanupRule.OFF,
     val cleanupEnabledAt: Long = 0,                                     // see §9B
+    val cleanupLastRunAt: Long = 0,                                     // see §9B, "The clock"
     val cleanupOffered: Boolean = false,
     val engineAutoUpdate: Boolean = true,
     val engineCheckedAt: Long = 0,                                      // last check that got an answer
@@ -716,10 +745,11 @@ class ShareOut(context: Context, media: MediaRepository, transcripts: Transcript
 class OpenOutside(context: Context) {
     fun intent(clip: ClipView, atSeconds: Int? = null): Intent?         // null when nothing can open the link
 }
-class AppWiper(context: Context, jobs: JobRepository, media: MediaRepository) {
-    /** Deletes gallery files. Any that remain are returned; otherwise the app's storage is cleared and the app closes. */
-    suspend fun deleteEverything(evenIfFilesRemain: Boolean): List<String>
+class AppWiper(queue: QueueStopper, jobs: JobRepository, media: MediaRepository, keys: ServiceKeyStore, forgetPlans: () -> Unit, clearData: () -> Boolean) {
+    /** Order: §11.2. */
+    suspend fun deleteEverything(evenIfFilesRemain: Boolean): WipeResult
 }
+sealed interface WipeResult { data class FilesRemain(val uris: List<String>); data object Closing; data object Refused }
 ```
 ```kotlin
 // ui/<screen>/ : one state type per screen. ViewModels expose StateFlow<…UiState>.
@@ -1146,14 +1176,16 @@ An app that doesn't start changes nothing: status, `last_opened_at` and `pending
 - `clip.position_ms` is no longer written. The column stays, with its place in export and merging.
 
 ## 9B. Storage clean-up
-- `CleanupPolicy.removable` picks files where **all** of these hold: the rule is on; the clip is `WATCHED`; `enabledAt <= watched_at <= now - 7 days`; the file is not Protected; `last_used_at` is over an hour ago; the clip has no active job.
+- `CleanupPolicy.removable` picks files where **all** of these hold: the rule is on; the clip is `WATCHED`; `enabledAt <= watched_at <= now - 7 days`; the file is not Protected; `last_used_at` is 7 days ago or more; the clip has no active job. A play, a share, Protect being switched, Undo and a new download all count as a use. So a file that another app plays or sends at this moment is never touched, whatever that app does with it, and one that is still used every week stays.
 - `removableByHand`, for the button: `WATCHED`, not Protected, no active job.
 - **Protect** is a mark on a file (`media_file.is_protected`). Only the owner sets it: S-14 for one file, S-03 for all stored files of the clip. A new download of the same kind keeps the mark. Automatic and bulk clean-up skip Protected files. Removing one by hand asks first.
 - `CleanupWorker`: unique periodic work `cleanup`, once a day, enqueued only while the rule is on. **Off by default.** After the first stored clip becomes Watched, the app offers it once (`cleanupOffered`).
 - **Turning it on** when files already qualify asks once. "Remove them too" sets `cleanupEnabledAt = 0`. "Only from now on" sets it to now. If none qualify, set it to now without asking.
-- `last_used_at` is set on every play and share.
+- **The clock.** A time in the future (`watched_at` or `last_used_at`) protects the file. When the clock went back, or over 3 days passed since the last daily run, that run only notes the time and removes nothing: a phone whose clock jumped a year ahead gets a day to be put right. A phone that was switched off for a week loses nothing by it either; the next day's run works.
+- The files are chosen and hidden in one transaction, so a job or a Protect that comes a moment earlier is seen. Then each file is deleted, then its row. Stopped half-way, the next run goes on with the hidden rows.
 - Removing a file never removes the link, picture, transcript or status.
-- A file that is already gone counts as removed. One that can't be deleted: `DELETE_FAILED` for that file, the rest go on.
+- A file that is already gone counts as removed. One that can't be deleted keeps its row and comes back in the list; the rest go on. S-14 shows `DELETE_FAILED` with "Try again" while such a file is listed. After removing by hand, a message says it when S-14 isn't open. The daily run says nothing: it tries again the next day.
+- **Removing on a full phone** works, without Undo (§3.3). It is how the owner makes space.
 
 ## 9C. Library export and import
 One JSON file through the system file picker. Suggested name `cliptiffin-library-<yyyy-mm-dd>.json`. Written and read as a stream. 
@@ -1218,7 +1250,9 @@ Also checked: `allowBackup="false"`, `dataExtractionRules` present and shutting 
 - `POST_NOTIFICATIONS` is asked at the first download, after the job is queued. No storage permission.
 - No build logs links, titles, transcript text, the key or raw engine output. Workers catch their own exceptions, so WorkManager never logs one.
 - The transcript key is typed in by the owner. It is never in the repository, a log, an export, CI, a test or a crash message.
-- **Delete everything:** `cancelAll()`; stop the engine; delete all gallery files in `media_file` and `file_trash`. If some can't be deleted, say how many and offer "Try again" or "Delete the rest". Then `ActivityManager.clearApplicationUserData()`. That removes all private storage without a list to maintain, and closes the app.
+- **Delete everything,** in this order. (1) The queue is closed and the running download or transcript stopped; up to 15 s are given to its program, then the wipe goes on, because the app ends anyway. (2) `cancelAll()`, and half-downloaded files go. (3) Every file is deleted, one by one, first the file and then its row: those of the library, `file_trash`, and whatever else this installation has in its own gallery folders, finished or not. (4) If some are left: say how many and offer "Try again" or "Delete the rest"; nothing else was deleted yet. (5) The Keystore key, then planned work and notifications. (6) `ActivityManager.clearApplicationUserData()`, which removes all private storage without a list to maintain, and closes the app. If Android refuses, the owner is told where to do it by hand.
+  - **Killed on the way:** the library lists what is left, and the owner taps again. It doesn't go on by itself: nothing is deleted without a tap.
+  - **What stays is said before** (`dlg_wipe_stays`): files saved with "Save as" or an export, and gallery files of an earlier installation, which Android no longer counts as this app's.
 - Fixtures, spike results and CI output never contain keys, private links, real media addresses or raw engine output. A captured details file keeps only the fields `ClipDetails` and `FormatInfo` read, and every web address becomes `https://example.invalid/…`.
 
 ### 11.3 Forbidden patterns
@@ -1240,7 +1274,7 @@ Also checked: `allowBackup="false"`, `dataExtractionRules` present and shutting 
 ## 12. Build, CI and release
 
 ### 12.1 Repository scripts and settings
-`./gradlew check` runs: lint, JVM tests, `verifyRoborazziDebug`, `koverVerifyDebug`, and the Python checks for forbidden patterns, fixtures and the certificate file. Plain `testDebugUnitTest` does **not** compare screenshots.
+`./gradlew check` runs: lint, JVM tests, `verifyRoborazziDebug`, `koverVerifyDebug`, and the Python checks for forbidden patterns, fixtures, the certificate file and the licences (`checkLicences`: every library in the release build and in the Python bundle has its entry in `config/licences.json`; `updateLicences` writes the list for the app and the table in `licences.md`). Plain `testDebugUnitTest` does **not** compare screenshots.
 
 - `gradle.properties`: `org.gradle.configuration-cache=true`, `org.gradle.caching=true`.
 - `app/src/test/resources/robolectric.properties`: `sdk=36`, `qualifiers=w412dp-h915dp-xxhdpi`. Tests set locale `en-US`, time zone `UTC`, `FakeClock`.

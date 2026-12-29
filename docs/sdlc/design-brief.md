@@ -347,7 +347,7 @@ Keys: `err_<code in lower case>_title`, `_body`, `_short`. `%1$s` is the site's 
 | FORMAT_UNAVAILABLE | That quality isn’t available | Choose another one. | Choose quality | Choose quality |
 | EXTRACTOR_OUTDATED | %1$s changed something | Downloads from %1$s are paused until an update arrives. ClipTiffin checks every day and then carries on by itself. Watching still works. | Waiting for update | Check now, Watch in %1$s |
 | ENGINE_NOT_READY | Downloads can’t start | Part of the app didn’t open. Restart ClipTiffin and try again. Watching still works. | Can’t start | Try again |
-| STORAGE_FULL | Not enough space | Free up %1$s more to download this. (`%1$s` = size) | Not enough space | Free up space |
+| STORAGE_FULL | Not enough space | Free up %1$s more to download this. (`%1$s` = size) | Not enough space | Free up space, Try again |
 | MERGE_FAILED | Couldn’t save the video | A lower quality usually works. | Couldn’t save | Choose quality |
 | SERVICE_KEY_NEEDED | This video has no captions | Groq, a free online service, can listen and write it down. You need a free account, set up once. | Finish setup | S-12 step A |
 | SERVICE_KEY_REJECTED | Groq didn’t accept your code | It may have been removed. Create a new one and paste it. | Check Groq code | Check code, Paste text |
@@ -612,6 +612,7 @@ Notifications: small icon is the tiffin carrier. *Progress* (low importance, sil
 | `store_row` | %1$s, %2$s, %3$s (size, kind in lower case, status in lower case) |
 | `store_empty_title`, `store_empty_body` | Nothing downloaded; Links take almost no space. |
 | `snack_removed` | Removed %1$s. The link is still here. |
+| `snack_removed_many` | Removed %1$s. The links are still here. (after the button for watched clips) |
 | `snack_protected`, `snack_unprotected` | Protected from clean-up, No longer protected |
 | `offer_title` | Tidy up after watching? |
 | `offer_body` | ClipTiffin can remove downloaded video and audio 7 days after you watch them, also from your gallery. Links and text stay. |
@@ -632,10 +633,13 @@ Shown as dialogs. The first button is always Cancel.
 | `dlg_groq_off_*` | Turn off Groq? | Your code is removed from this phone. Text you already have stays. | Turn off |
 | `dlg_wipe_*` | Delete everything? | This removes all clips, text and settings, and every file ClipTiffin downloaded, also from your gallery. It can’t be undone. | Delete everything |
 | `dlg_wipe_field`, `dlg_wipe_word` | Type %1$s to confirm | DELETE | The button works only when the field matches |
+| `dlg_wipe_stays` | – | Files you saved somewhere else stay, and so do files from an earlier installation of ClipTiffin. (second paragraph) | – |
 | `dlg_wipe_export`, `dlg_wipe_note` | Export library first | ClipTiffin closes when it’s done. | |
 | `dlg_export_*` | Export your library | One file with your links, names, status and text. Videos, audio, pictures and your Groq code are not in it. | Choose where to save |
 | `dlg_import_*` | Import a library | Adds the clips from a file you exported. Nothing here is removed. | Choose a file |
 | `dlg_wipe_rest_*` (plurals) | Some files are still here | one: %1$d file couldn’t be deleted from your gallery. other: %1$d files couldn’t be deleted from your gallery. | **Try again**, **Delete the rest** (`dlg_wipe_rest_go`) |
+| `dlg_wipe_working` | Deleting… | (no buttons, can’t be closed) | – |
+| `snack_wipe_refused` | – | Your files are deleted. To delete the rest, clear ClipTiffin’s storage in your phone’s settings. (a message) | – |
 
 Deleting a clip with **no** stored files needs no dialog, only "Clip deleted" with Undo. Undo is offered after the dialog too, and brings the files back.
 
@@ -654,6 +658,7 @@ Deleting a clip with **no** stored files needs no dialog, only "Clip deleted" wi
 | `set_import`, `set_import_body` | Import library; From a ClipTiffin file |
 | `snack_exported` (plurals) | one: %1$d clip exported. other: %1$d clips exported |
 | `snack_export_failed` | Couldn’t save the file there. Choose another place. |
+| `snack_export_partly` | Only part of the file was saved. Delete it, then choose another place. (only where the app can’t delete it itself) |
 | `snack_not_stored` | That couldn’t be saved. Your phone may be full. |
 | `import_reading` | Reading the file… |
 | `snack_imported` (plurals) | one: %1$d clip added. other: %1$d clips added |
@@ -661,13 +666,15 @@ Deleting a clip with **no** stored files needs no dialog, only "Clip deleted" wi
 | `snack_import_skipped` (plurals) | one: %1$d link couldn’t be used. other: %1$d links couldn’t be used |
 | `import_nothing_new` | You already have all of these clips |
 | `set_theme`; `theme_system`, `theme_light`, `theme_dark` | Theme; Same as the phone, Light, Dark |
-| `set_engine_version` | Version %1$s, checked %2$s |
+| `set_app_version` | Version %1$s (also the first line of the row for the engine) |
+| `set_engine_checked` | Checked %1$s (a date) |
 | `set_engine_never` | Not checked yet |
 | `set_engine_auto`, `set_engine_auto_body` | Update automatically; New versions are used 3 days after release |
 | `set_engine_checking`, `set_engine_latest`, `set_engine_updated` | Checking…, You have the latest version, Updated to %1$s |
 | `set_engine_failed` | Couldn’t update. Everything works as before. |
 | `set_howto` | How to save a clip |
-| `set_personal`, `set_source`, `set_licences`, `set_app_version` | Personal use, Source code, Licences, Version %1$s |
+| `set_personal`, `set_source`, `set_licences` | Personal use, Source code, Licences. Under Personal use: `first_notice` |
+| `licence_part`, `licence_open_project` | %1$s %2$s (name and version of a part); Open the project’s page |
 | `set_wipe` | Delete everything |
 
 ### 8.13 Opening a stored file

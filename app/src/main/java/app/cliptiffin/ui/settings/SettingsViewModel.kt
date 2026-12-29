@@ -46,7 +46,7 @@ import kotlinx.coroutines.withContext
 
 data class LibraryFileUiState(val reading: Boolean = false, val badFile: Boolean = false)
 
-/** What the last tap on "Check now" gave. It stays until the screen is left. */
+/** What the last tap on "Check now" gave. It stays until the screen is opened again. */
 enum class EngineCheck { CHECKING, LATEST, UPDATED, FAILED }
 
 /**
@@ -145,6 +145,8 @@ class SettingsViewModel(
 
     /** Call it when the screen opens, never at the start of the app: the first call unpacks Python. */
     fun askVersion() {
+        // "You have the latest version" was true yesterday.
+        check.update { if (it == EngineCheck.CHECKING) it else null }
         if (updater.status.value.version != null || askedVersion.value is Outcome.Ok) return
         appScope.launch { askedVersion.value = engine.version() }
     }
