@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.unit.dp
@@ -245,5 +246,111 @@ class ClipScreenTest {
             ClipTiffinTheme(darkTheme = false, reducedMotion = true) { ClipScreen(state, null, 0, actions, percent = { if (it == 2L) 62 else null }) }
         }
         compose.onNodeWithContentDescription("Audio, 50 percent").assertExists()
+    }
+
+    // --- Text (phase 8, step E) ---
+
+    private val said = mutableListOf<String>()
+    private val textActions = ClipActions(
+        onGet = { said += "get $it" }, onRead = { said += "read" }, onAddText = { said += "add" }, onTextHelp = { said += "help" },
+        onRemoveText = { said += "remove text" }, onRemove = { said += "remove $it" },
+    )
+    private var textShown = false
+
+    /** The page with [state] as it is when this is called. Once per test: the state changes after that. */
+    private fun showText() {
+        if (textShown) return
+        textShown = true
+        compose.setContent {
+            ClipTiffinTheme(darkTheme = false, reducedMotion = true) { ClipScreen(state, null, 0, textActions) }
+        }
+    }
+
+    private fun failedText(code: ErrorCode, retryAt: Long? = null, row: ClipRow = Samples.ridge): ClipUiState.Ready {
+        val shown = row.copy(slots = Samples.slots(text = SlotStatus.FAILED, error = code))
+        val job = DownloadItem(4, shown.id, "", null, shown.platform, JobType.TRANSCRIPT, JobState.FAILED, null, null, false, AppError(code, retryAtMs = retryAt), 0)
+        return ready(shown).copy(jobs = mapOf(JobType.TRANSCRIPT to job))
+    }
+
+    /** The first node with this text that can be clicked: a button in a notice, or the box's own action. */
+    private fun clickable(text: String) = compose.onAllNodes(hasText(text) and hasClickAction())[0]
+
+    @Test
+    fun `TC-RDR-1 the stored text box reads`() {
+        state = ready(Samples.ridge.copy(slots = Samples.slots(text = SlotStatus.STORED)))
+        showText()
+        compose.onNodeWithContentDescription("Text on this phone").performClick()
+        compose.runOnIdle { assertThat(said).containsExactly("read") }
+    }
+
+    @Test
+    fun `TC-RDR-1 the empty text box gets the text`() {
+        state = ready(Samples.ridge)
+        showText()
+        compose.onNodeWithContentDescription("Text, not on this phone").performClick()
+        compose.runOnIdle { assertThat(said).containsExactly("get TRANSCRIPT") }
+    }
+
+    @Test
+    fun `TC-RDR-1 a clip that can't be downloaded keeps its text box, and its tap is Add text`() {
+        state = ready(Samples.ridge.copy(metaState = MetaState.FAILED), ErrorCode.PRIVATE_OR_REMOVED)
+        showText()
+        compose.onNodeWithContentDescription("Text, not on this phone").performClick()
+        compose.runOnIdle { assertThat(said).containsExactly("add") }
+    }
+
+    @Test
+    fun `TC-RDR-1 a refused code offers Check code, which opens the sheet`() {
+        state = failedText(ErrorCode.SERVICE_KEY_REJECTED)
+        showText()
+        clickable("Check code").performClick()
+        compose.runOnIdle { assertThat(said).containsExactly("help") }
+    }
+
+    @Test
+    fun `TC-RDR-1 a text that needs its key offers Finish setup, which opens the sheet`() {
+        state = failedText(ErrorCode.SERVICE_KEY_NEEDED)
+        showText()
+        clickable("Finish setup").performClick()
+        compose.runOnIdle { assertThat(said).containsExactly("help") }
+    }
+
+    @Test
+    fun `TC-RDR-1 no speech offers Paste text, a limit waits for its time`() {
+        state = failedText(ErrorCode.NO_SPEECH)
+        showText()
+        clickable("Paste text").performClick()
+        compose.runOnIdle { assertThat(said).containsExactly("add") }
+        said.clear()
+        state = failedText(ErrorCode.SERVICE_LIMIT, retryAt = 60_000)
+        compose.waitUntil { compose.onAllNodes(hasText("Try again") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(hasText("Try again") and hasClickAction())[0].assertIsNotEnabled()
+        clickable("Paste text").performClick()
+        compose.runOnIdle { assertThat(said).containsExactly("add") }
+    }
+
+    @Test
+    fun `TC-RDR-1 long press on the stored text box, then Remove text asks first`() {
+        state = ready(Samples.ridge.copy(slots = Samples.slots(text = SlotStatus.STORED)))
+        showText()
+        compose.onNodeWithContentDescription("Text on this phone").performTouchInput { longClick() }
+        compose.onNodeWithText("Remove text").performClick()
+        compose.onNodeWithText("Remove the text?").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.runOnIdle { assertThat(said).isEmpty() }
+        compose.onNodeWithContentDescription("Text on this phone").performTouchInput { longClick() }
+        compose.onNodeWithText("Remove text").performClick()
+        compose.onNodeWithText("Remove").performClick()
+        compose.runOnIdle { assertThat(said).containsExactly("remove text") }
+    }
+
+    @Test
+    fun `TC-RDR-1 with finish setup on, the box says so and its tap opens the sheet`() {
+        state = ready(Samples.ridge).copy(finishSetup = true)
+        showText()
+        // The box says "Finish setup" and is read as an empty text.
+        compose.onNodeWithText("Finish setup", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Text, not on this phone").performScrollTo().performClick()
+        compose.runOnIdle { assertThat(said).containsExactly("help") }
     }
 }

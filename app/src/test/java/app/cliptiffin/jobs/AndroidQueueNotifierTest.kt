@@ -119,6 +119,12 @@ class AndroidQueueNotifierTest {
         val second = manager.activeNotifications.first { it.id == 4 }.notification
         assertThat(second.actions.map { it.title }).containsExactly("Share", "Play").inOrder()
         assertThat(target(second.actions[1].actionIntent).filterEquals(MainActivity.playing(app, 4, soundOnly = true))).isTrue()
+
+        // A finished text: Read, then Share. Read opens the reader of that clip.
+        notifier.finished(5, TITLE, JobType.TRANSCRIPT, offerShare = false)
+        val text = manager.activeNotifications.first { it.id == 5 }.notification
+        assertThat(text.actions.map { it.title }).containsExactly("Read", "Share").inOrder()
+        assertThat(target(text.actions[0].actionIntent).filterEquals(MainActivity.reading(app, 5))).isTrue()
     }
 
     @Test

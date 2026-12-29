@@ -9,6 +9,6 @@ object Ready {
     const val ENGINE = true
     const val DOWNLOADS = true
     const val WATCH_AND_SHARE = true
-    const val TEXT = false
+    const val TEXT = true
     const val STORAGE = false
 }

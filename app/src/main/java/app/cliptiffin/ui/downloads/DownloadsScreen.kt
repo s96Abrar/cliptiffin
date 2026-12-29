@@ -85,6 +85,10 @@ class DownloadsActions(
     val onCopyDetails: (jobId: Long) -> Unit = {},
     val onNotificationSettings: () -> Unit = {},
     val onCloseHint: () -> Unit = {},
+    /** S-12 for the clip of a text row: "Finish setup" and "Check code". */
+    val onTextHelp: (clipId: Long) -> Unit = {},
+    /** S-12, step B: "Paste text". */
+    val onAddText: (clipId: Long) -> Unit = {},
 )
 
 /**
@@ -256,6 +260,8 @@ private fun RowAction(code: ErrorCode, item: DownloadItem, row: DownloadRow, det
             ErrorAction.CHECK_NOW -> NeededButton(action.text(site), enabled = !checking, onClick = actions.onCheckNow)
             ErrorAction.COPY_DETAILS ->
                 if (details.containsKey(item.jobId)) NeededButton(action.text(site), onClick = { actions.onCopyDetails(item.jobId) }) else null
+            ErrorAction.SET_UP_TEXT, ErrorAction.CHECK_CODE -> NeededButton(action.text(site), onClick = { actions.onTextHelp(item.clipId) })
+            ErrorAction.PASTE_TEXT -> NeededButton(action.text(site), onClick = { actions.onAddText(item.clipId) })
             else -> null
         }
     } ?: return

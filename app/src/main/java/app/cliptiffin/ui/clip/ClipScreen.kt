@@ -85,6 +85,7 @@ import app.cliptiffin.data.SlotStatus
 import app.cliptiffin.jobs.DownloadItem
 import app.cliptiffin.share.ShareKind
 import app.cliptiffin.ui.components.ConfirmDialog
+import app.cliptiffin.ui.transcript.RemoveTextDialog
 import app.cliptiffin.ui.components.FinishedCard
 import app.cliptiffin.ui.components.GroupSwitch
 import app.cliptiffin.ui.components.MainButton
@@ -142,6 +143,13 @@ class ClipActions(
     val onPlay: (soundOnly: Boolean) -> Unit = {},
     /** Shares the clip; [ShareKind] null opens the sheet with the link chosen. */
     val onShare: (ShareKind?) -> Unit = {},
+    /** S-04: the text of the clip. */
+    val onRead: () -> Unit = {},
+    /** S-12, steps A and B: "Finish setup" and "Check code". */
+    val onTextHelp: () -> Unit = {},
+    /** S-12, step B: "Add text", also on a text box of a clip that can't be downloaded. */
+    val onAddText: () -> Unit = {},
+    val onRemoveText: () -> Unit = {},
 )
 
 /** What the page reads while it draws, so a running download doesn't compose the page again (TRD section 7.7). */
@@ -213,6 +221,9 @@ private fun Wide(row: ClipRow, ready: ClipUiState.Ready?, now: Long, actions: Cl
     }
 }
 
+/** The boxes of the page: text only once it is switched on (Ready.TEXT). */
+private val kinds get() = if (Ready.TEXT) JobType.entries else listOf(JobType.VIDEO, JobType.AUDIO)
+
 /** The picture: it plays a clip whose video or audio is stored, and otherwise opens the site. */
 @Composable
 private fun Hero(row: ClipRow, actions: ClipActions, shape: Shape, modifier: Modifier) {
@@ -226,6 +237,7 @@ fun pictureTap(row: ClipRow, play: () -> Unit, watch: () -> Unit): () -> Unit = 
 
 @Composable
 private fun TopButtons(clip: ClipView?, actions: ClipActions, modifier: Modifier) {
+    var askRemoveText by remember { mutableStateOf(false) }
     Row(modifier.fillMaxWidth().padding(Spacing.inset), verticalAlignment = Alignment.CenterVertically) {
         PictureButton(R.drawable.ic_arrow_back, stringResource(R.string.a11y_back), actions.onBack)
         Spacer(Modifier.weight(1f))
@@ -239,6 +251,10 @@ private fun TopButtons(clip: ClipView?, actions: ClipActions, modifier: Modifier
             DropdownMenu(open, { open = false }, shape = MaterialTheme.shapes.large, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                 MenuLine(R.string.action_rename, R.drawable.ic_edit) { open = false; actions.onRename() }
                 MenuLine(R.string.action_copy_link, R.drawable.ic_link) { open = false; actions.onCopyLink() }
+                if (Ready.TEXT && clip != null) {
+                    MenuLine(if (clip.hasTranscript) R.string.clip_replace_text else R.string.clip_add_text, R.drawable.ic_content_paste) { open = false; actions.onAddText() }
+                    if (clip.hasTranscript) MenuLine(R.string.clip_remove_text, R.drawable.ic_delete) { open = false; askRemoveText = true }
+                }
                 if (Ready.DOWNLOADS && clip != null) {
                     clip.video?.let { file ->
                         MenuText(stringResource(R.string.clip_remove_video, fileSize(file.sizeBytes)), R.drawable.ic_delete) { open = false; actions.onRemove(MediaKind.VIDEO) }
@@ -254,6 +270,7 @@ private fun TopButtons(clip: ClipView?, actions: ClipActions, modifier: Modifier
             }
         }
     }
+    if (askRemoveText) RemoveTextDialog(onRemove = { askRemoveText = false; actions.onRemoveText() }, onCancel = { askRemoveText = false })
 }
 
 @Composable
@@ -280,7 +297,7 @@ private fun ColumnScope.Details(row: ClipRow, ready: ClipUiState.Ready?, now: Lo
     if (error != null && row.metaState == MetaState.FAILED && error in SHOWN_ERRORS) {
         DetailsNotice(error, siteName(row.platform), actions, Modifier.padding(top = Spacing.large))
     } else if (Ready.DOWNLOADS) {
-        val failed = listOf(JobType.VIDEO, JobType.AUDIO).firstNotNullOfOrNull { type -> ready.jobs[type]?.takeIf { it.state == JobState.FAILED && it.error != null } }
+        val failed = kinds.firstNotNullOfOrNull { type -> ready.jobs[type]?.takeIf { it.state == JobState.FAILED && it.error != null } }
         if (failed != null) JobNotice(failed, ready, now, actions, live, Modifier.padding(top = Spacing.large))
     }
     if (Ready.DOWNLOADS) {
@@ -377,7 +394,8 @@ private fun ColumnScope.ClipBox(row: ClipRow, ready: ClipUiState.Ready, now: Lon
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     val context = LocalContext.current
     var menuFor by remember { mutableStateOf<JobType?>(null) }
-    val stored = clip.video != null || clip.audio != null
+    var askRemoveText by remember { mutableStateOf(false) }
+    val stored = clip.video != null || clip.audio != null || clip.hasTranscript
     Text(
         stringResource(if (stored) R.string.clip_on_phone else R.string.clip_put_here),
         Modifier.semantics { heading() },
@@ -387,12 +405,12 @@ private fun ColumnScope.ClipBox(row: ClipRow, ready: ClipUiState.Ready, now: Lon
         Text(stringResource(R.string.clip_box_hint), Modifier.padding(top = Spacing.inset), color = quiet, style = MaterialTheme.typography.bodyMedium)
     }
     // Only a failed job has buttons. They are read here, so a tap on the box runs the first one.
-    val buttons = listOf(JobType.VIDEO, JobType.AUDIO).associateWith { type ->
+    val buttons = kinds.associateWith { type ->
         ready.jobs[type]?.takeIf { it.state == JobState.FAILED && it.error != null }?.let { jobButtons(it, now, actions, live) }.orEmpty()
     }
     // The site said "not available" for this clip: video and audio can't be had, text stays (brief section 7).
     val blocked = ready.clip.metaError in SHOWN_ERRORS && row.metaState == MetaState.FAILED
-    val slots = listOf(JobType.VIDEO, JobType.AUDIO).map { type ->
+    val slots = kinds.map { type ->
         val job = ready.jobs[type]
         SlotUi(
             slot = row.slots.first { it.type == type },
@@ -402,7 +420,8 @@ private fun ColumnScope.ClipBox(row: ClipRow, ready: ClipUiState.Ready, now: Lon
             stage = job?.stage,
             retryAt = clockTime(context, job?.error?.retryAtMs),
             unavailable = blocked,
-            playable = Ready.WATCH_AND_SHARE,
+            playable = if (type == JobType.TRANSCRIPT) Ready.TEXT else Ready.WATCH_AND_SHARE,
+            finishSetup = ready.finishSetup,
         )
     }
     fun statusOf(type: JobType): SlotStatus = row.slots.first { it.type == type }.status
@@ -410,14 +429,23 @@ private fun ColumnScope.ClipBox(row: ClipRow, ready: ClipUiState.Ready, now: Lon
         slots = slots,
         progress = { type -> ready.jobs[type]?.jobId?.let(live.percent) },
         onTap = { type ->
-            when (statusOf(type)) {
-                SlotStatus.EMPTY -> actions.onGet(type)
-                SlotStatus.FAILED -> buttons[type]?.firstOrNull()?.takeIf { it.enabled }?.onClick?.invoke()
-                SlotStatus.STORED -> if (Ready.WATCH_AND_SHARE) actions.onPlay(type == JobType.AUDIO) else menuFor = type
+            val status = statusOf(type)
+            when {
+                // Groq's set-up was left half way: the box says "Finish setup" and goes on with it.
+                type == JobType.TRANSCRIPT && ready.finishSetup && (status == SlotStatus.EMPTY || status == SlotStatus.FAILED) -> actions.onTextHelp()
+                // A text that can't be had from the site: its box asks for the text itself.
+                status == SlotStatus.EMPTY -> if (type == JobType.TRANSCRIPT && blocked) actions.onAddText() else actions.onGet(type)
+                status == SlotStatus.FAILED -> buttons[type]?.firstOrNull()?.takeIf { it.enabled }?.onClick?.invoke()
+                status == SlotStatus.STORED -> when {
+                    type == JobType.TRANSCRIPT -> actions.onRead()
+                    Ready.WATCH_AND_SHARE -> actions.onPlay(type == JobType.AUDIO)
+                    else -> menuFor = type
+                }
                 else -> menuFor = type
             }
         },
-        onHold = { type -> if (statusOf(type) == SlotStatus.EMPTY) actions.onChooseQuality() else menuFor = type },
+        // A long press on an empty text box does nothing: choosing a quality is for video.
+        onHold = { type -> if (statusOf(type) == SlotStatus.EMPTY) { if (type != JobType.TRANSCRIPT) actions.onChooseQuality() } else menuFor = type },
         modifier = Modifier.padding(top = Spacing.item),
         menu = { type ->
             if (menuFor == type) {
@@ -429,7 +457,11 @@ private fun ColumnScope.ClipBox(row: ClipRow, ready: ClipUiState.Ready, now: Lon
                     shape = MaterialTheme.shapes.large,
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
-                    if (status == SlotStatus.STORED) {
+                    if (status == SlotStatus.STORED && type == JobType.TRANSCRIPT) {
+                        MenuLine(R.string.action_read, R.drawable.ic_notes) { menuFor = null; actions.onRead() }
+                        MenuLine(R.string.action_share, R.drawable.ic_share) { menuFor = null; actions.onShare(shareKindOf(type)) }
+                        MenuLine(R.string.clip_remove_text, R.drawable.ic_delete, danger = true) { menuFor = null; askRemoveText = true }
+                    } else if (status == SlotStatus.STORED) {
                         if (Ready.WATCH_AND_SHARE) {
                             MenuLine(R.string.action_play, R.drawable.ic_play_arrow_filled) { menuFor = null; actions.onPlay(type == JobType.AUDIO) }
                             MenuLine(R.string.action_share, R.drawable.ic_share) { menuFor = null; actions.onShare(shareKindOf(type)) }
@@ -451,6 +483,7 @@ private fun ColumnScope.ClipBox(row: ClipRow, ready: ClipUiState.Ready, now: Lon
     if (ready.slow) {
         Text(stringResource(R.string.clip_slow, siteName(row.platform)), Modifier.padding(top = Spacing.item), color = quiet, style = MaterialTheme.typography.bodySmall)
     }
+    if (askRemoveText) RemoveTextDialog(onRemove = { askRemoveText = false; actions.onRemoveText() }, onCancel = { askRemoveText = false })
     val files = listOfNotNull(clip.video, clip.audio)
     if (files.isNotEmpty()) {
         GroupSwitch(
@@ -492,6 +525,8 @@ private fun jobButtons(job: DownloadItem, now: Long, actions: ClipActions, live:
                 NoticeAction(action.text(site), enabled = hasPassed(error.retryAtMs, now), onClick = { actions.onTryJob(job.jobId) })
             ErrorAction.CHECK_NOW -> NoticeAction(action.text(site), onClick = actions.onCheckUpdate)
             ErrorAction.WATCH_IN_SITE -> NoticeAction(action.text(site), onClick = actions.onWatch)
+            ErrorAction.SET_UP_TEXT, ErrorAction.CHECK_CODE -> NoticeAction(action.text(site), onClick = actions.onTextHelp)
+            ErrorAction.PASTE_TEXT -> NoticeAction(action.text(site), onClick = actions.onAddText)
             ErrorAction.COPY_DETAILS ->
                 if (live.hasDetails(job.jobId)) NoticeAction(action.text(site), onClick = { actions.onCopyDetails(job.jobId) }) else null
             else -> null
@@ -529,7 +564,11 @@ internal fun clockTime(context: Context, ms: Long?): String = ms?.let { DateForm
 
 private fun kindOf(type: JobType): MediaKind = if (type == JobType.VIDEO) MediaKind.VIDEO else MediaKind.AUDIO
 
-private fun shareKindOf(type: JobType): ShareKind = if (type == JobType.VIDEO) ShareKind.VIDEO else ShareKind.AUDIO
+private fun shareKindOf(type: JobType): ShareKind = when (type) {
+    JobType.VIDEO -> ShareKind.VIDEO
+    JobType.AUDIO -> ShareKind.AUDIO
+    JobType.TRANSCRIPT -> ShareKind.TEXT
+}
 
 private val TILE = 232.dp
 private val TALLEST = 400.dp

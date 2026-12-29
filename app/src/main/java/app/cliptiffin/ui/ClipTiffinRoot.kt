@@ -357,6 +357,10 @@ private fun Clip(container: AppContainer, id: Long, known: ClipRow?, nav: AppNav
             onRemove = { kind -> model.removeFile(kind) { bytes -> Formatter.formatShortFileSize(context, bytes) } },
             onPlay = { soundOnly -> outside.play(container.movedClips.current(id), soundOnly) },
             onShare = { first -> nav.open(Sheet.Share(container.movedClips.current(id), first)) },
+            onRead = { nav.open(Route.Transcript(container.movedClips.current(id))) },
+            onTextHelp = { nav.open(Sheet.TextHelp(container.movedClips.current(id))) },
+            onAddText = { nav.open(Sheet.AddText(container.movedClips.current(id))) },
+            onRemoveText = model::removeText,
         )
     }
     ClipScreen(
@@ -390,6 +394,8 @@ private fun Downloads(container: AppContainer, model: DownloadsViewModel, nav: A
                 context.startSafely(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
             },
             onCloseHint = model::closeHint,
+            onTextHelp = { clipId -> nav.open(Sheet.TextHelp(clipId)) },
+            onAddText = { clipId -> nav.open(Sheet.AddText(clipId)) },
         )
     }
     DownloadsScreen(
