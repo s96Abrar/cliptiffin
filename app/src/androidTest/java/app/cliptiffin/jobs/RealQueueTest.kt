@@ -100,7 +100,8 @@ class RealQueueTest {
 
     private fun queueWork() = WorkManager.getInstance(app).getWorkInfosForUniqueWork(WorkManagerQueue.WIFI).get()
 
-    private fun progress(): Notification? = notifications.activeNotifications.firstOrNull { it.id == AndroidQueueNotifier.PROGRESS_ID }?.notification
+    /** The finished notification of clip 1 has the same number, but a tag. */
+    private fun progress(): Notification? = notifications.activeNotifications.firstOrNull { it.tag == null && it.id == AndroidQueueNotifier.PROGRESS_ID }?.notification
 
     @Test
     fun TC_JOB_14_and_TC_CLN_5_a_real_worker_downloads_in_the_foreground() = runTest(timeout = 3.minutes) {

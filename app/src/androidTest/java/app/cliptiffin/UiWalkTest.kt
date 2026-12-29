@@ -4,10 +4,12 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -77,7 +79,8 @@ class UiWalkTest {
             savePhoneScreenshot("walk-07-clip")
             // An empty video box asks for a quality first. Only the sheet is opened: nothing is tapped to get the video.
             val videoEmpty = clean.app.getString(R.string.a11y_slot_empty, clean.app.getString(R.string.kind_video))
-            compose.onNode(hasContentDescription(videoEmpty) and hasClickAction()).performClick()
+            // The box is below the fold on a small phone.
+            compose.onNode(hasContentDescription(videoEmpty) and hasClickAction()).performScrollTo().performClick()
             compose.wait(hasText(clean.app.getString(R.string.quality_title)))
             savePhoneScreenshot("walk-07b-quality")
             goBack()
@@ -103,7 +106,8 @@ class UiWalkTest {
             tap("Downloads")
             compose.wait(hasText(clean.app.getString(R.string.dl_needs_you)))
             savePhoneScreenshot("walk-10-downloads")
-            tap("Settings")
+            // Without the notification permission the page has a "Settings" button of its own: take the one in the bar.
+            compose.onNode(hasText("Settings") and isSelectable()).performClick()
             compose.wait(hasText("Export library"))
             savePhoneScreenshot("walk-11-settings")
             tap("How to save a clip")
