@@ -13,6 +13,7 @@ import app.cliptiffin.files.FreeSpace
 import app.cliptiffin.files.MediaTarget
 import app.cliptiffin.files.StorageUsage
 import app.cliptiffin.files.StoredFile
+import java.io.FileDescriptor
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -96,6 +97,9 @@ class MediaRepository(
 
     /** Asks the phone, not the database. */
     suspend fun isThere(file: MediaFileEntity): Boolean = targetOf(file.uri).exists(file.uri)
+
+    /** Reads a stored file. Null when it is gone. */
+    suspend fun <T> read(file: MediaFileEntity, block: suspend (FileDescriptor) -> T): T? = targetOf(file.uri).read(file.uri, block)
 
     /** The file was deleted in the gallery or by hand: forget its row. */
     suspend fun dropMissing(clipId: Long) {

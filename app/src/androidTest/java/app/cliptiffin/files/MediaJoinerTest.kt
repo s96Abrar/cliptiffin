@@ -12,6 +12,7 @@ import app.cliptiffin.testing.assertPlays
 import app.cliptiffin.testing.sample
 import com.google.common.truth.Truth.assertThat
 import java.io.File
+import java.io.FileOutputStream
 import java.io.RandomAccessFile
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -74,6 +75,26 @@ class MediaJoinerTest {
         val sound = (join(null, whole) as Outcome.Ok).value
         assertThat(sound.height to sound.hasAudio).isEqualTo(null to true)
         assertPlays(out.toUri(), hasPicture = false, hasSound = true)
+    }
+
+    /** For a transcript: from an address, as a stored file has one, and from both kinds of place. */
+    @Test
+    fun TC_TRN_1_the_sound_of_a_stored_video() = runTest {
+        val bytes = file("sample-whole.mp4").readBytes()
+        for (target in listOf(container.gallery, container.privateFiles)) {
+            val uri = target.createPending(MediaKind.VIDEO, "sound test.mp4", "video/mp4")
+            try {
+                target.write(uri) { fd -> FileOutputStream(fd).write(bytes) }
+                target.finish(uri)
+                out.delete()
+                val sound = target.read(uri) { from -> RandomAccessFile(out, "rw").use { joiner.sound(from, it.fd) } } as Outcome.Ok
+                assertThat(sound.value.height to sound.value.hasAudio).isEqualTo(null to true)
+                assertPlays(out.toUri(), hasPicture = false, hasSound = true)
+            } finally {
+                target.delete(uri)
+            }
+            assertThat(target.read(uri) { "still there" }).isNull()
+        }
     }
 
     @Test

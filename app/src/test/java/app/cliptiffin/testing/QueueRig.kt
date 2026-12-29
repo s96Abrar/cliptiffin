@@ -14,17 +14,20 @@ import app.cliptiffin.data.ClipRepository
 import app.cliptiffin.data.MediaRepository
 import app.cliptiffin.data.MovedClips
 import app.cliptiffin.data.SettingsRepository
+import app.cliptiffin.data.TranscriptRepository
 import app.cliptiffin.data.db.ClipEntity
 import app.cliptiffin.data.db.ClipFtsEntity
 import app.cliptiffin.data.db.ClipTiffinDatabase
 import app.cliptiffin.data.db.JobEntity
 import app.cliptiffin.engine.DownloadRequest
 import app.cliptiffin.engine.DownloadedMedia
+import app.cliptiffin.fakes.FakeCipher
 import app.cliptiffin.fakes.FakeEngineUpdater
 import app.cliptiffin.fakes.FakeFreeSpace
 import app.cliptiffin.fakes.FakeMediaJoiner
 import app.cliptiffin.fakes.FakeMediaTarget
 import app.cliptiffin.fakes.FakeNetwork
+import app.cliptiffin.fakes.FakeTranscriptService
 import app.cliptiffin.fakes.FakeVideoEngine
 import app.cliptiffin.fakes.RecordingQueueScheduler
 import app.cliptiffin.fakes.RecordingScheduler
@@ -38,6 +41,8 @@ import app.cliptiffin.jobs.JobEnd
 import app.cliptiffin.jobs.JobRepository
 import app.cliptiffin.jobs.JobRunner
 import app.cliptiffin.link.LinkResolver
+import app.cliptiffin.transcript.ServiceKeyStore
+import app.cliptiffin.transcript.TranscriptJob
 import java.io.File
 import java.io.FileDescriptor
 import kotlinx.coroutines.CoroutineScope
@@ -124,11 +129,17 @@ class QueueRig(test: TestScope) {
     val media = MediaRepository(db, gallery, privateStore, space, clock)
     val settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = scope) { File(context.filesDir, "queue.preferences_pb") })
     val ended = mutableListOf<JobEnd>()
+    val transcripts = TranscriptRepository(db, clock)
+    val service = FakeTranscriptService()
+    val cipher = FakeCipher()
+    val keys = ServiceKeyStore(PreferenceDataStoreFactory.create(scope = scope) { File(context.filesDir, "queue_key.preferences_pb") }, cipher, dispatchers)
+    var phoneLanguages = listOf("en")
 
     /** A new process has a new one. */
     fun newRunner() = JobRunner(
         db, clips, media, MovedClips(), engine, LinkResolver(OkHttpClient.Builder().addInterceptor { error("no network in this test") }.build(), dispatchers), updater,
-        MediaPublisher(db, joiner, gallery, privateStore, space, clock), workDirs, network, settings, space, dispatchers, clock,
+        MediaPublisher(db, joiner, gallery, privateStore, space, clock),
+        TranscriptJob(db, engine, service, joiner, media, transcripts, settings, keys, network, space, dispatchers, clock) { phoneLanguages }, workDirs, network, settings, space, dispatchers, clock,
     ) { ended += it }
     var runner = newRunner()
     val scheduler = RecordingQueueScheduler()

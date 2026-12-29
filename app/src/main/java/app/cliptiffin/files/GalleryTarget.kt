@@ -39,6 +39,17 @@ class GalleryTarget(context: Context, private val dispatchers: AppDispatchers) :
         file.use { block(it.fileDescriptor) }
     }
 
+    override suspend fun <T> read(uri: String, block: suspend (FileDescriptor) -> T): T? = withContext(dispatchers.io) {
+        val file = try {
+            resolver.openFileDescriptor(uri.toUri(), "r")
+        } catch (_: FileNotFoundException) {
+            null
+        } catch (_: SecurityException) {
+            null                                                        // left by an earlier installation of the app
+        }
+        file?.use { block(it.fileDescriptor) }
+    }
+
     override suspend fun finish(uri: String): Long = withContext(dispatchers.io) {
         val item = uri.toUri()
         val size = resolver.openFileDescriptor(item, "r")?.use { it.statSize } ?: throw FileNotFoundException()

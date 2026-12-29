@@ -34,6 +34,15 @@ class PrivateTarget(context: Context, private val dispatchers: AppDispatchers) :
         RandomAccessFile(existing(uri), "rw").use { block(it.fd) }
     }
 
+    override suspend fun <T> read(uri: String, block: suspend (FileDescriptor) -> T): T? = withContext(dispatchers.io) {
+        val file = try {
+            existing(uri).inputStream()
+        } catch (_: FileNotFoundException) {
+            null
+        }
+        file?.use { block(it.fd) }
+    }
+
     override suspend fun finish(uri: String): Long = withContext(dispatchers.io) {
         val file = existing(uri)
         mark(file).delete()

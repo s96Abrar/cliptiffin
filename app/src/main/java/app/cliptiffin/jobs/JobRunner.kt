@@ -32,10 +32,11 @@ import app.cliptiffin.engine.VideoEngine
 import app.cliptiffin.files.FreeSpace
 import app.cliptiffin.files.MediaPublisher
 import app.cliptiffin.files.NEARLY_FULL_BYTES
-import app.cliptiffin.files.StoredMedia
 import app.cliptiffin.files.WorkDirs
 import app.cliptiffin.link.LinkResolver
 import app.cliptiffin.link.ParsedLink
+import app.cliptiffin.transcript.TranscriptJob
+import app.cliptiffin.transcript.TranscriptOutcome
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -88,6 +89,7 @@ class JobRunner(
     private val resolver: LinkResolver,
     private val updater: EngineUpdater,
     private val publisher: MediaPublisher,
+    private val transcripts: TranscriptJob,
     private val workDirs: WorkDirs,
     private val network: NetworkMonitor,
     private val settings: SettingsRepository,
@@ -159,7 +161,7 @@ class JobRunner(
         if (!started) return
         shown.update { it + (id to EngineProgress(null, JobStage.FETCHING)) }
         failures.update { it - id }
-        var answer: Outcome<StoredMedia>? = null
+        var answer: Outcome<*>? = null
         try {
             answer = untilStopped(id)
         } finally {
@@ -174,7 +176,7 @@ class JobRunner(
     }
 
     /** Null when the job was stopped: cancelled, no fitting network, or Android stopped the worker. */
-    private suspend fun untilStopped(id: Long): Outcome<StoredMedia>? = coroutineScope {
+    private suspend fun untilStopped(id: Long): Outcome<*>? = coroutineScope {
         val work = async { attempt(id) }
         running = id to work
         val watch = launch {
@@ -200,13 +202,18 @@ class JobRunner(
 
     /** Once everything is here, a lost network does no harm. */
     private suspend fun mayGoOn(id: Long) = jobs.byId(id).let { job ->
-        combine(network.state, settings.settings.map { it.wifiOnly }.distinctUntilChanged(), shown.map { it[id]?.stage }.distinctUntilChanged()) { net, wifiOnly, stage ->
-            stage == JobStage.FINISHING || job != null && job.fits(net, wifiOnly)
+        // Whether it needs Wi-Fi can change while it runs: a text without captions sends the sound.
+        combine(network.state, settings.settings.map { it.wifiOnly }.distinctUntilChanged(), shown.map { it[id]?.stage }.distinctUntilChanged(), jobs.needsMedia(id).distinctUntilChanged()) { net, wifiOnly, stage, needsMedia ->
+            stage == JobStage.FINISHING || job != null && job.copy(needsMedia = needsMedia ?: job.needsMedia).fits(net, wifiOnly)
         }
     }
 
-    private suspend fun attempt(id: Long): Outcome<StoredMedia> = try {
-        download(id)
+    /** Null: the job has to wait for another network. */
+    private suspend fun attempt(id: Long): Outcome<*>? = try {
+        when (val found = resolved(id)) {
+            is Outcome.Err -> found
+            is Outcome.Ok -> found.value.let { (job, clip) -> if (job.type == JobType.TRANSCRIPT) write(job, clip) else download(job, clip) }
+        }
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
@@ -219,16 +226,29 @@ class JobRunner(
         failed(ErrorCode.UNKNOWN)                                       // out of memory: it would only happen again
     }
 
-    private suspend fun download(id: Long): Outcome<StoredMedia> {
-        val (job, clip) = when (val found = resolved(id)) {
-            is Outcome.Err -> return found
-            is Outcome.Ok -> found.value
+    /** The words of a clip. [TranscriptJob] stores them and marks the job done in one step. */
+    private suspend fun write(job: JobEntity, clip: ClipEntity): Outcome<*>? {
+        val folder = folderFor(job.id, null)
+        var answer = transcripts.run(job, clip, folder, follow(job.id))
+        val code = (answer as? TranscriptOutcome.Failed)?.error?.code
+        if (code?.retry == RetryPolicy.UPDATE_ENGINE && jobs.markEngineRetried(job.id) == 1) {
+            if (settings.settings.first().engineAutoUpdate) updater.update(force = true)
+            answer = transcripts.run(jobs.byId(job.id) ?: job, clip, folder, follow(job.id))
         }
+        return when (answer) {
+            TranscriptOutcome.Stored -> Outcome.Ok(Unit)
+            TranscriptOutcome.NeedsMediaNetwork -> null
+            is TranscriptOutcome.Failed -> Outcome.Err(answer.error)
+        }
+    }
+
+    private suspend fun download(job: JobEntity, clip: ClipEntity): Outcome<*> {
+        val id = job.id
         val saved = settings.settings.first()
         val (kind, download) = when (job.type) {
             JobType.VIDEO -> MediaKind.VIDEO to DownloadKind.VIDEO
             JobType.AUDIO -> MediaKind.AUDIO to DownloadKind.AUDIO
-            JobType.TRANSCRIPT -> return failed(ErrorCode.UNKNOWN)      // phase 8
+            JobType.TRANSCRIPT -> return failed(ErrorCode.UNKNOWN)      // write() does these
         }
         val quality = if (kind == MediaKind.VIDEO) job.quality ?: saved.qualityFor(clip.platform) else null
         val folder = folderFor(id, quality)
@@ -299,7 +319,7 @@ class JobRunner(
     }
 
     /** Runs to its end whatever happens. */
-    private suspend fun end(id: Long, answer: Outcome<StoredMedia>?) {
+    private suspend fun end(id: Long, answer: Outcome<*>?) {
         val now = clock.now()
         val job = jobs.byId(id)
         when {
@@ -333,6 +353,7 @@ class JobRunner(
     }
 
     private suspend fun missingAfter(job: JobEntity): Long? {
+        if (job.type == JobType.TRANSCRIPT) return (TranscriptJob.NEEDED_BYTES - freeSpace.bytes()).takeIf { it > 0 }
         val clip = db.clips().byId(job.clipId) ?: return null
         val quality = if (job.type == JobType.VIDEO) job.quality ?: settings.settings.first().qualityFor(clip.platform) else null
         return missingSpace(job.id, clip, quality)

@@ -32,11 +32,14 @@ class StartupRecovery(
     suspend fun run() = withContext(dispatchers.io) {
         val now = clock.now()
         // First and in one step: from here on no job names an unfinished file, and the trash knows it.
+        // A text that was cut off can have left the sound of the clip behind. It is never kept (TRD section 9.1).
+        val texts = db.jobs().runningTranscripts()
         db.withTransaction {
             db.trash().add(db.jobs().unfinishedOutputs().map { TrashEntity(it, now) })
             db.jobs().clearOutputs()
             db.jobs().requeueInterrupted(now)
         }
+        attempt { texts.forEach(workDirs::clear) }
         // Each on its own: a gallery that doesn't answer must not stop downloads.
         attempt {
             clips.purgeDeleted(now)

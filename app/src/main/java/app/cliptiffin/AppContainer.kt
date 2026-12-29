@@ -51,6 +51,12 @@ import app.cliptiffin.share.OpenFile
 import app.cliptiffin.share.OpenOutside
 import app.cliptiffin.share.ShareKind
 import app.cliptiffin.share.ShareOut
+import app.cliptiffin.transcript.GroqTranscriptService
+import app.cliptiffin.transcript.KeystoreCipher
+import app.cliptiffin.transcript.ServiceKeyStore
+import app.cliptiffin.transcript.TranscriptJob
+import app.cliptiffin.transcript.TranscriptService
+import app.cliptiffin.transcript.serviceKeyFile
 import app.cliptiffin.ui.clip.ClipViewModel
 import app.cliptiffin.ui.components.Messages
 import app.cliptiffin.ui.downloads.DownloadsViewModel
@@ -188,11 +194,27 @@ open class AppContainer(private val context: Context) {
         DownloadNews(messages, queueNotifier, isInFront, context::getString) { clipId, type -> shareNow.value = Opening.Share(clipId, type) }
     }
 
+    // --- Transcripts (phase 8) ---
+
+    open val serviceKeys: ServiceKeyStore by lazy { ServiceKeyStore(serviceKeyFile(context, settingsScope), KeystoreCipher(), dispatchers) }
+
+    /** Tests on a phone replace it: no test ever asks the real one. */
+    open val transcriptService: TranscriptService by lazy { GroqTranscriptService(http, serviceKeys, dispatchers, clock) }
+
+    private val joiner by lazy { AndroidMediaJoiner(freeSpace, dispatchers) }
+
+    private val transcriptJob by lazy {
+        TranscriptJob(
+            database, engine, transcriptService, joiner, mediaRepository, transcriptRepository, settingsRepository, serviceKeys, network, freeSpace, dispatchers, clock,
+            phoneLanguages = { context.resources.configuration.locales.let { list -> List(list.size()) { list[it].language } } },
+        )
+    }
+
     val jobRunner: JobRunner by lazy {
         JobRunner(
             db = database, clips = clipRepository, media = mediaRepository, moved = movedClips, engine = engine, resolver = resolver, updater = engineUpdater,
-            publisher = MediaPublisher(database, AndroidMediaJoiner(freeSpace, dispatchers), gallery, privateFiles, freeSpace, clock),
-            workDirs = workDirs, network = network, settings = settingsRepository, freeSpace = freeSpace, dispatchers = dispatchers, clock = clock,
+            publisher = MediaPublisher(database, joiner, gallery, privateFiles, freeSpace, clock),
+            transcripts = transcriptJob, workDirs = workDirs, network = network, settings = settingsRepository, freeSpace = freeSpace, dispatchers = dispatchers, clock = clock,
             onEnded = downloadNews::tell,
         )
     }

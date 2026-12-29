@@ -7,6 +7,8 @@ import java.io.FileDescriptor
 interface MediaTarget {
     suspend fun createPending(kind: MediaKind, fileName: String, mime: String): String
     suspend fun <T> write(uri: String, block: suspend (FileDescriptor) -> T): T
+    /** For reading only. Null when the file is gone. */
+    suspend fun <T> read(uri: String, block: suspend (FileDescriptor) -> T): T?
     /** Makes it visible, returns the size in bytes. */
     suspend fun finish(uri: String): Long
     /** True also when it is already gone. */
