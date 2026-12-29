@@ -9,7 +9,7 @@ Date: 2026-12-29. Branch `phase-6-downloads`.
 | `check assembleRelease assembleDebugAndroidTest` at the end | Passed. 593 JVM tests, 0 failed (578 before). Device tests compiled, not run here |
 | Changed pictures (Downloads, quality sheet, stored box), looked at beside the mockup | Rows are cards, buttons visible in light and dark, hint wraps at 200 % text |
 | Code broken on purpose, one place at a time | See below |
-| GitHub jobs | |
+| GitHub jobs | All green on the first run: check, release-build, and device (API 36). By hand also Android 10 and 16 KB memory pages. 23 device tests on each, among them joining, gallery items and the real worker in the foreground; the live check is skipped there on purpose. Screens looked at on API 36 and API 29 |
 
 ## Defects
 | # | Severity | Defect | State |
@@ -44,3 +44,6 @@ By reading, with the tests that exist: two quick taps make one job; cancel while
 
 ## Owner checks
 Those of `docs/phases/phase-6.md`, none ticked.
+
+## Found on the real screens, for phase 7
+- Low: in the quality sheet "Use this every time" looks indented. Its white card can't be seen on the white sheet; the recorded picture has a grey background and hides that.
