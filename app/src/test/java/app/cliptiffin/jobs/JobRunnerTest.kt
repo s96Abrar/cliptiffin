@@ -30,6 +30,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.withContext
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -87,7 +88,10 @@ class JobRunnerTest {
         val id = rig.job(rig.clip(1))
         val seen = mutableListOf<Pair<Long, EngineProgress>>()
         val lists = AtomicInteger()
-        backgroundScope.launch(rig.dispatchers.default) { rig.runner.progress.collect { all -> all[id]?.let { seen += rig.clock.now() to it } } }
+        // The times below are only right when whoever reports and whoever listens both run on the test's own thread. After a real
+        // wait, Unconfined goes on on a database thread, and there the test's clock runs ahead of the listener when the computer is busy.
+        val onTestThread = StandardTestDispatcher(testScheduler)
+        backgroundScope.launch(onTestThread) { rig.runner.progress.collect { all -> all[id]?.let { seen += rig.clock.now() to it } } }
         backgroundScope.launch(rig.dispatchers.default) { rig.clips.library(LibraryFilter()).collect { lists.incrementAndGet() } }
         var listsAtStart = 0
         rig.engine.onDownload = { request, onProgress ->
@@ -97,9 +101,11 @@ class JobRunnerTest {
             rig.until("stage written") { rig.row(id)!!.stage == JobStage.DOWNLOADING }
             rig.reallyWait(300)
             listsAtStart = lists.get()
-            for (percent in 1..100) {
-                delay(100)
-                onProgress(EngineProgress(if (percent == 50) 3 else percent, JobStage.DOWNLOADING))
+            withContext(onTestThread) {
+                for (percent in 1..100) {
+                    delay(100)
+                    onProgress(EngineProgress(if (percent == 50) 3 else percent, JobStage.DOWNLOADING))
+                }
             }
             rig.reallyWait(300)
             assertThat(lists.get()).isEqualTo(listsAtStart)

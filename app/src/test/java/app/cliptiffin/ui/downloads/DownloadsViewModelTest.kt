@@ -145,7 +145,8 @@ class DownloadsViewModelTest {
         backgroundScope.launch(rig.dispatchers.io) { rig.runner.runEligible() }
         there.await()
 
-        val groups = page.until { it.size == 4 }
+        // The sizes come from a list of their own, which may be a moment behind the jobs.
+        val groups = page.until { it.size == 4 && it[DONE_TODAY]!!.single().sizeBytes != null }
         assertThat(groups.keys).containsExactly(NOW, NEXT, NEEDS_YOU, DONE_TODAY).inOrder()
         assertThat(groups.values.map { rows -> rows.single().item.jobId }).containsExactly(running, next, bad, done).inOrder()
         assertThat(groups[NEEDS_YOU]!!.single().canTryAgain).isFalse()
