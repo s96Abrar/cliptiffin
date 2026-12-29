@@ -74,7 +74,7 @@ internal fun qualityRows(platform: Platform, sizes: Map<VideoQuality, Long>): Li
 }
 
 @Composable
-private fun qualityName(platform: Platform, quality: VideoQuality): String = stringResource(
+internal fun qualityName(platform: Platform, quality: VideoQuality): String = stringResource(
     when (platform) {
         Platform.YOUTUBE -> when (quality) {
             VideoQuality.BEST -> R.string.quality_best

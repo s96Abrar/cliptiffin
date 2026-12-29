@@ -40,6 +40,7 @@ import app.cliptiffin.ui.save.SaveActions
 import app.cliptiffin.ui.save.SaveOverlay
 import app.cliptiffin.ui.save.SaveUiState
 import app.cliptiffin.ui.settings.LibraryFileUiState
+import app.cliptiffin.ui.settings.SettingsActions
 import app.cliptiffin.ui.settings.SettingsScreen
 import app.cliptiffin.ui.theme.ClipTiffinTheme
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -131,7 +132,7 @@ class Phase4PicturesTest {
     fun `TC-UI-1 settings`() = compose.matchesLooks("settings", Look.everywhere) {
         val state = rememberAppNavState()
         if (state.tab != Tab.SETTINGS) state.openTab(Tab.SETTINGS)
-        AppNav(state, { _, padding -> SettingsScreen(padding, "0.4.0 (42)", LibraryFileUiState(), {}, {}, {}, {}) }, {}) {}
+        AppNav(state, { _, padding -> SettingsScreen(padding, "0.4.0 (42)", null, LibraryFileUiState(), emptyList(), SettingsActions()) }, {}) {}
     }
 
     // --- Clip ---

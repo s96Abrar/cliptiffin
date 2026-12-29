@@ -12,6 +12,7 @@ import app.cliptiffin.ui.library.LibraryEmpty
 import app.cliptiffin.ui.library.LibraryScreen
 import app.cliptiffin.ui.library.LibraryUiState
 import app.cliptiffin.ui.settings.LibraryFileUiState
+import app.cliptiffin.ui.settings.SettingsActions
 import app.cliptiffin.ui.settings.SettingsScreen
 import org.junit.Rule
 import org.junit.Test
@@ -36,7 +37,7 @@ class ShellPicturesTest {
                 when (shown) {
                     Tab.LIBRARY -> LibraryScreen(firstUse, 0, false, LibraryActions(), padding)
                     Tab.DOWNLOADS -> DownloadsScreen(DownloadsUiState(emptyList()), { null }, emptyMap(), false, true, DownloadsActions(), padding)
-                    Tab.SETTINGS -> SettingsScreen(padding, "0.1.0 (42)", LibraryFileUiState(), {}, {}, {}, {})
+                    Tab.SETTINGS -> SettingsScreen(padding, "0.1.0 (42)", null, LibraryFileUiState(), emptyList(), SettingsActions())
                 }
             },
             sheetContent = {},

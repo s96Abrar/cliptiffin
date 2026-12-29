@@ -54,10 +54,13 @@ import app.cliptiffin.share.startSafely
 import app.cliptiffin.ui.clip.ClipActions
 import app.cliptiffin.ui.clip.ClipScreen
 import app.cliptiffin.ui.clip.fileSize
+import app.cliptiffin.ui.settings.SettingsActions
 import app.cliptiffin.ui.storage.CleanupQuestionDialog
 import app.cliptiffin.ui.storage.StorageActions
 import app.cliptiffin.ui.storage.StorageScreen
 import app.cliptiffin.ui.storage.StorageViewModel
+import app.cliptiffin.transcript.TranscriptLanguages
+import androidx.compose.ui.platform.LocalConfiguration
 import app.cliptiffin.ui.clip.ClipUiState
 import app.cliptiffin.ui.clip.ClipViewModel
 import app.cliptiffin.ui.clip.DeleteDialog
@@ -197,7 +200,7 @@ private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside)
             when (tab) {
                 Tab.LIBRARY -> Library(container, library, state, nav, outside, padding) { tapped.clear(); tapped[it.id] = it; nav.open(Route.Clip(it.id)) }
                 Tab.DOWNLOADS -> Downloads(container, downloads, nav, outside, padding)
-                Tab.SETTINGS -> Settings(nav, padding)
+                Tab.SETTINGS -> Settings(container, nav, padding)
             }
         },
         sheetContent = { sheet -> Sheets(container, nav, library, state, outside, sheet) },
@@ -468,20 +471,52 @@ private fun notificationsAllowed(context: Context): Boolean =
         (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
 
 @Composable
-private fun Settings(nav: AppNavState, padding: PaddingValues) {
+private fun Settings(container: AppContainer, nav: AppNavState, padding: PaddingValues) {
     val model = viewModel<SettingsViewModel>(factory = viewModelFactory { app, _ -> app.settingsViewModel() })
+    val state by model.state.collectAsStateWithLifecycle()
     val libraryFile by model.libraryFile.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    // The engine is asked for its version only here: the first answer unpacks Python, so never at the start of the app.
+    LifecycleResumeEffect(model) {
+        model.askVersion()
+        onPauseOrDispose { }
+    }
+    val locales = LocalConfiguration.current.locales
+    val languages = remember(locales) { TranscriptLanguages.offered(List(locales.size()) { locales.get(it).language }, locales.get(0)) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(JSON)) { it?.let(model::export) }
     // Some file apps don't know what a .json file is. The content is checked, not the name.
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::import) }
+    val actions = remember(model, nav, context) {
+        SettingsActions(
+            onQuality = model::setQuality,
+            onWifiOnly = model::setWifiOnly,
+            onGallery = model::setShowInGallery,
+            onLanguage = model::setLanguage,
+            // The explanation starts again: that is right for a new code too.
+            onGroq = { nav.open(Sheet.TextHelp(null)) },
+            onGroqOff = model::turnOffGroq,
+            onStorage = { nav.open(Route.Storage) },
+            onExport = { export.launch(model.suggestedName()) },
+            onImport = { import.launch(arrayOf(JSON, "text/*", "application/octet-stream")) },
+            onCloseBadFile = model::closeBadFile,
+            onTheme = model::setTheme,
+            onCheckNow = model::checkNow,
+            onAutoUpdate = model::setEngineAutoUpdate,
+            onHowTo = { nav.open(Route.FirstRun) },
+            // The commit this build was made from, when there is one.
+            onSource = {
+                val address = if (BuildConfig.COMMIT.isEmpty()) SOURCE else "$SOURCE/tree/${BuildConfig.COMMIT}"
+                context.startSafely(Intent(Intent.ACTION_VIEW, address.toUri()))
+            },
+        )
+    }
     SettingsScreen(
         padding = padding,
         version = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+        state = state,
         libraryFile = libraryFile,
-        onExport = { export.launch(model.suggestedName()) },
-        onImport = { import.launch(arrayOf(JSON, "text/*", "application/octet-stream")) },
-        onCloseBadFile = model::closeBadFile,
-        onHowTo = { nav.open(Route.FirstRun) },
+        languages = languages,
+        actions = actions,
     )
 }
 
@@ -699,6 +734,9 @@ private fun rememberOutside(container: AppContainer): Outside {
 }
 
 private const val JSON = "application/json"
+
+/** The source of this app, public. */
+private const val SOURCE = "https://github.com/s96Abrar/cliptiffin"
 
 /** Groq's pages for the code and for the data terms. Both are opened only by a tap of the owner. */
 private const val GROQ_KEYS = "https://console.groq.com/keys"
