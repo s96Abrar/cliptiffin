@@ -1,24 +1,24 @@
 # Lifecycle status: ClipTiffin 1.0 (native Android, no backend)
 
-Updated: 2026-12-28   Phase: planning finished, version 0.3 waiting for approval   Next step: prepare phase 1
+Updated: 2026-12-29   Phase: 1 finished   Next step: phases 2 and 3
 
-**Nothing is built and nothing is released.** There is no tag, no release key and no app to download yet.
+**Nothing is released.** There is no tag and no release key. A test app comes from the "Preview APK" workflow.
 
 | Area | State | File |
 |---|---|---|
 | Market scan | 0.2; store listings read through search summaries only | `docs/product/market-analysis.md` |
 | Customer research | **Skipped**: personal project. Positioning is a marked draft | `docs/product/positioning.md` |
 | Critique of plan 0.2 | Done: 66 findings, all ruled on | `docs/lifecycle/critique-review.md` |
-| PRD, TRD, App flow, Design brief, Plan | 0.3, in review | `docs/sdlc/` |
+| PRD, TRD, App flow, Design brief, Plan | 0.3 | `docs/sdlc/` |
 | Licences | 0.3 | `docs/legal/licences.md` |
-| Test plan and fixtures | 0.3, in review; fixtures checked by script | `docs/testing/` |
-| Release plan | 0.3, in review | `docs/release/release-plan.md` |
-| Code | Not started | – |
+| Test plan and fixtures | 0.3; fixtures checked by script | `docs/testing/` |
+| Release plan | 0.3 | `docs/release/release-plan.md` |
+| Code | In progress, see the phases below | `app/` |
 
 ## Phases
 | Phase | Prepared | Built | Tested | Merged |
 |---|---|---|---|---|
-| 1 Foundation | 2026-12-28 | – | – | – |
+| 1 Foundation | done | done | [report](../testing/reports/phase-1.md) | with its pull request |
 | 2 Design system | – | – | – | – |
 | 3 Data core | – | – | – | – |
 | 4 Save and library | – | – | – | – |
