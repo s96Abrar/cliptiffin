@@ -43,9 +43,11 @@ Seen red: a job overwrites the owner's text; the sound stays after a job; a sent
 By reading, with the tests that exist: no log calls at all; the code is in its own file, sealed, and only its last 4 characters reach a screen; "Copy details" gets the host and the HTTP number only; exports and backups don't hold it; the paste field keeps nothing in the saved state; an empty, binary or unreadable file and a picker without a file change nothing; a cancelled "Save as" does nothing.
 
 ## Open
-- A full phone while "Add text" stores the text would end the app, as any other failed database write in the app's background work. Not changed.
 - "Save as" on a full phone says it failed but may leave half a file.
 - `SearchViewModelTest` `TC-SRCH-3` failed once during building with an exception left over from an earlier test. Not seen in any run since; the cause was not found.
+
+## Fixed after the test
+- Medium: a full phone while the app stores something in the background (such as "Add text") ended the app. It now says "That couldn’t be saved. Your phone may be full." and goes on; other mistakes still end it. Test: `PhoneFullTest`.
 
 ## Not tested
 - All device tests, among them `KeystoreCipherTest`, `TextFlowTest` and the walk: no emulator here. The two text flows and the walk were read through only.

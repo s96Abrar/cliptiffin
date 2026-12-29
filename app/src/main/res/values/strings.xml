@@ -460,6 +460,7 @@
         <item quantity="other">%1$d clips exported</item>
     </plurals>
     <string name="snack_export_failed">Couldn’t save the file there. Choose another place.</string>
+    <string name="snack_not_stored">That couldn’t be saved. Your phone may be full.</string>
     <string name="import_reading">Reading the file…</string>
     <plurals name="snack_imported">
         <item quantity="one">%1$d clip added</item>

@@ -654,6 +654,7 @@ Deleting a clip with **no** stored files needs no dialog, only "Clip deleted" wi
 | `set_import`, `set_import_body` | Import library; From a ClipTiffin file |
 | `snack_exported` (plurals) | one: %1$d clip exported. other: %1$d clips exported |
 | `snack_export_failed` | Couldn’t save the file there. Choose another place. |
+| `snack_not_stored` | That couldn’t be saved. Your phone may be full. |
 | `import_reading` | Reading the file… |
 | `snack_imported` (plurals) | one: %1$d clip added. other: %1$d clips added |
 | `snack_import_updated` (plurals) | one: %1$d clip updated. other: %1$d clips updated |
