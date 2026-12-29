@@ -1,9 +1,8 @@
 package app.cliptiffin.ui.downloads
 
+import android.text.format.Formatter
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,20 +14,24 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import app.cliptiffin.R
 import app.cliptiffin.core.ErrorCode
@@ -43,6 +46,7 @@ import app.cliptiffin.ui.components.ClipPicture
 import app.cliptiffin.ui.components.ClipProgress
 import app.cliptiffin.ui.components.EmptyState
 import app.cliptiffin.ui.components.GroupHeading
+import app.cliptiffin.ui.components.GroupItem
 import app.cliptiffin.ui.components.LiveText
 import app.cliptiffin.ui.components.PictureUi
 import app.cliptiffin.ui.components.PlainButton
@@ -54,7 +58,10 @@ import app.cliptiffin.ui.components.rememberPercentText
 import app.cliptiffin.ui.components.siteName
 import app.cliptiffin.ui.theme.Corners
 import app.cliptiffin.ui.theme.ErrorAction
+import app.cliptiffin.ui.theme.LargeText
+import app.cliptiffin.ui.theme.Sizes
 import app.cliptiffin.ui.theme.Spacing
+import app.cliptiffin.ui.theme.clipColors
 import app.cliptiffin.ui.theme.errorBody
 import app.cliptiffin.ui.theme.errorTitle
 import app.cliptiffin.ui.theme.text
@@ -95,19 +102,18 @@ fun DownloadsScreen(
     modifier: Modifier = Modifier,
 ) {
     val groups = state.groups ?: return
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
-        ScreenTitle(stringResource(R.string.nav_downloads), Modifier.padding(start = Spacing.sheetEdge, top = Spacing.item))
-        if (!mayNotify && !state.hintClosed) NotificationHint(actions)
-        if (groups.isEmpty()) EmptyState(stringResource(R.string.dl_empty_title), body = stringResource(R.string.dl_empty_body))
+    // Lazy: a long queue composes only what is on the screen.
+    LazyColumn(modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(horizontal = Spacing.screenEdge)) {
+        item { ScreenTitle(stringResource(R.string.nav_downloads), Modifier.padding(start = Spacing.inset, top = Spacing.item)) }
+        if (!mayNotify && !state.hintClosed) item { NotificationHint(actions) }
+        if (groups.isEmpty()) item { EmptyState(stringResource(R.string.dl_empty_title), body = stringResource(R.string.dl_empty_body)) }
         groups.forEach { (group, rows) ->
-            GroupHeading(stringResource(group.heading))
-            Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.screenEdge), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                rows.forEach { row ->
-                    JobRow(group, row, progress, details, checking, actions)
-                }
+            item(key = group) { GroupHeading(stringResource(group.heading)) }
+            itemsIndexed(rows, key = { _, row -> row.item.jobId }) { index, row ->
+                JobRow(group, row, index, rows.size, progress, details, checking, actions, Modifier.padding(top = if (index == 0) 0.dp else Sizes.choiceGap))
             }
         }
-        Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+        item { Spacer(Modifier.padding(top = Spacing.listEnd).windowInsetsBottomHeight(WindowInsets.navigationBars)) }
     }
 }
 
@@ -129,95 +135,109 @@ private val DownloadGroup.heading: Int
         DownloadGroup.DONE_TODAY -> R.string.dl_done_today
     }
 
-/** Notifications are off: one row to say so, and to close it. It is shown until closed. */
+/** Notifications are off: one card to say so, and to close it. It is shown until closed. With large text "Settings" goes below. */
 @Composable
 private fun NotificationHint(actions: DownloadsActions) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = Spacing.screenEdge, top = Spacing.item, end = Spacing.small, bottom = Spacing.small)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.large)
-            .padding(start = Spacing.item, top = Spacing.small, bottom = Spacing.small),
-        verticalAlignment = Alignment.CenterVertically,
+    val stacked = LargeText.stacks
+    val settings = @Composable { modifier: Modifier -> SmallTonalButton(stringResource(R.string.dl_notif_settings), actions.onNotificationSettings, modifier) }
+    Column(
+        Modifier.fillMaxWidth().padding(top = Spacing.item)
+            .background(MaterialTheme.clipColors.raised, MaterialTheme.shapes.largeIncreased)
+            .padding(start = Spacing.large, top = Spacing.small, bottom = Spacing.small, end = Spacing.inset),
     ) {
-        Text(stringResource(R.string.dl_notif_off), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        PlainButton(stringResource(R.string.dl_notif_settings), actions.onNotificationSettings)
-        ClipIconButton(R.drawable.ic_close, stringResource(R.string.action_close), actions.onCloseHint)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.dl_notif_off), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (!stacked) settings(Modifier.padding(start = Spacing.small))
+            ClipIconButton(R.drawable.ic_close, stringResource(R.string.action_close), actions.onCloseHint)
+        }
+        if (stacked) settings(Modifier)
     }
 }
 
 /**
- * One job. The picture and the words open the clip (S-03); the cancel button only where a job can still be stopped.
- * A download's percentage is drawn by [LiveText] and [ClipProgress]: nothing is composed again for it.
+ * One job, a card in its group. The picture and the words open the clip (S-03); the cancel button only where a job can
+ * still be stopped. A download's percentage is drawn by [LiveText] and [ClipProgress]: nothing is composed again for it.
  */
 @Composable
-private fun JobRow(group: DownloadGroup, row: DownloadRow, progress: (Long) -> Int?, details: Map<Long, String>, checking: Boolean, actions: DownloadsActions) {
+private fun JobRow(
+    group: DownloadGroup, row: DownloadRow, index: Int, count: Int, progress: (Long) -> Int?, details: Map<Long, String>,
+    checking: Boolean, actions: DownloadsActions, modifier: Modifier,
+) {
     val item = row.item
     val context = LocalContext.current
     val kind = kindName(item.type)
     val site = siteName(item.platform)
     val title = item.clipTitle.ifBlank { site }
     val picture = remember(item.thumbPath, item.platform) { PictureUi(item.thumbPath, item.platform, false, null, null, false, null) }
+    val showSite = LocalDensity.current.fontScale <= LargeTextScale
     val cancellable = group == DownloadGroup.NOW || (group == DownloadGroup.NEXT && !waitsForUpdate(item))
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, Corners.row)
-            .clickable(role = Role.Button) { actions.onOpen(item.clipId) }
-            .padding(start = Spacing.item, top = Spacing.item, bottom = Spacing.item, end = Spacing.small),
-        verticalAlignment = Alignment.Top,
+    GroupItem(
+        title = title,
+        index = index,
+        count = count,
+        modifier = modifier,
+        oneLine = true,
+        onClick = { actions.onOpen(item.clipId) },
+        leading = { ClipPicture(picture, Modifier.size(Sizes.listPicture), shape = Corners.row, showLength = false, showDisc = false, showPlayed = false, showSite = showSite) },
+        endButton = if (cancellable) {
+            { ClipIconButton(R.drawable.ic_close, stringResource(R.string.a11y_cancel_job, kind), { actions.onCancel(item.jobId) }) }
+        } else {
+            null
+        },
     ) {
-        ClipPicture(picture, Modifier.size(PictureSize), shape = Corners.row, showLength = false, showDisc = false, showPlayed = false, showSite = LocalDensity.current.fontScale <= LargeTextScale)
-        Column(Modifier.weight(1f).padding(horizontal = Spacing.item)) {
-            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-            when (group) {
-                DownloadGroup.NOW -> {
-                    val starting = stringResource(if (item.stage == JobStage.FINISHING) R.string.slot_finishing else R.string.slot_starting)
-                    val percent = rememberPercentText()
-                    // The line is formatted here; only the percentage is put in while drawing.
-                    val startingLine = stringResource(R.string.dl_line_working, kind, starting)
-                    val percentLine = stringResource(R.string.dl_line_working, kind, PercentSlot)
-                    LiveText(
-                        text = { progress(item.jobId)?.let { percentLine.replace(PercentSlot, percent(it)) } ?: startingLine },
-                        widest = percentLine.replace(PercentSlot, percent(100)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = Spacing.inset),
-                    )
-                    ClipProgress({ progress(item.jobId) }, Modifier.padding(top = Spacing.small))
-                    if (row.isSlow) SlowLine(site)
+        when (group) {
+            DownloadGroup.NOW -> {
+                WorkingLine(item, kind, progress)
+                ClipProgress({ progress(item.jobId) }, Modifier.padding(top = Spacing.small))
+                if (row.isSlow) SlowLine(site)
+            }
+            DownloadGroup.NEXT -> {
+                val line = when {
+                    waitsForUpdate(item) -> stringResource(R.string.dl_waiting_update, kind)
+                    row.waitingFor == WaitingFor.WIFI -> stringResource(R.string.dl_waiting_wifi, kind)
+                    row.waitingFor == WaitingFor.INTERNET -> stringResource(R.string.dl_waiting_internet, kind)
+                    else -> stringResource(R.string.dl_waiting_turn, kind)
                 }
-                DownloadGroup.NEXT -> {
-                    val line = when {
-                        waitsForUpdate(item) -> stringResource(R.string.dl_waiting_update, kind)
-                        row.waitingFor == WaitingFor.WIFI -> stringResource(R.string.dl_waiting_wifi, kind)
-                        row.waitingFor == WaitingFor.INTERNET -> stringResource(R.string.dl_waiting_internet, kind)
-                        else -> stringResource(R.string.dl_waiting_turn, kind)
-                    }
-                    StatusLine(line)
-                    if (row.isSlow) SlowLine(site)
-                    if (waitsForUpdate(item)) {
-                        SmallTonalButton(stringResource(R.string.action_check_now), actions.onCheckNow, Modifier.padding(top = Spacing.small), enabled = !checking)
-                    } else if (row.waitingFor == WaitingFor.WIFI) {
-                        SmallTonalButton(stringResource(R.string.action_use_mobile_data), { actions.onMobileData(item.jobId) }, Modifier.padding(top = Spacing.small))
-                    }
-                }
-                DownloadGroup.NEEDS_YOU -> {
-                    val error = item.error
-                    if (error != null) {
-                        val time = clockTime(context, error.retryAtMs)
-                        Text(errorTitle(error.code, site), Modifier.padding(top = Spacing.inset), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                        errorBody(error.code, site, time)?.let { StatusLine(it) }
-                        RowAction(error.code, item, row, details, checking, actions, site)
-                    }
-                }
-                DownloadGroup.DONE_TODAY -> {
-                    StatusLine(doneLine(item, kind))
+                StatusLine(line)
+                if (row.isSlow) SlowLine(site)
+                if (waitsForUpdate(item)) {
+                    SmallTonalButton(stringResource(R.string.action_check_now), actions.onCheckNow, Modifier.padding(top = Spacing.small), enabled = !checking)
+                } else if (row.waitingFor == WaitingFor.WIFI) {
+                    SmallTonalButton(stringResource(R.string.action_use_mobile_data), { actions.onMobileData(item.jobId) }, Modifier.padding(top = Spacing.small))
                 }
             }
-        }
-        if (cancellable) {
-            ClipIconButton(R.drawable.ic_close, stringResource(R.string.a11y_cancel_job, kind), { actions.onCancel(item.jobId) })
+            DownloadGroup.NEEDS_YOU -> {
+                val error = item.error
+                if (error != null) {
+                    val time = clockTime(context, error.retryAtMs)
+                    Text(errorTitle(error.code, site), Modifier.padding(top = Spacing.inset), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                    errorBody(error.code, site, time)?.let { StatusLine(it) }
+                    RowAction(error.code, item, row, details, checking, actions, site)
+                }
+            }
+            DownloadGroup.DONE_TODAY -> StatusLine(doneLine(row, kind))
         }
     }
+}
+
+/** "Video, 62%". TalkBack gets words, and new ones only at 25, 50, 75 percent and the end (brief section 11.1). */
+@Composable
+private fun WorkingLine(item: DownloadItem, kind: String, progress: (Long) -> Int?) {
+    val starting = stringResource(if (item.stage == JobStage.FINISHING) R.string.slot_finishing else R.string.slot_starting)
+    val percent = rememberPercentText()
+    // The line is formatted here; only the percentage is put in while drawing.
+    val startingLine = stringResource(R.string.dl_line_working, kind, starting)
+    val percentLine = stringResource(R.string.dl_line_working, kind, PercentSlot)
+    val current by rememberUpdatedState(progress)
+    val step by remember(item.jobId) { derivedStateOf { current(item.jobId)?.let { it / 25 * 25 } } }
+    val spoken = step?.let { stringResource(R.string.a11y_working, kind, it) } ?: startingLine
+    LiveText(
+        text = { progress(item.jobId)?.let { percentLine.replace(PercentSlot, percent(it)) } ?: startingLine },
+        widest = percentLine.replace(PercentSlot, percent(100)),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = Spacing.inset).semantics { text = AnnotatedString(spoken) },
+    )
 }
 
 /** The one button of a row that needs you: the first of the error's actions this page can do. Off while it waits. */
@@ -249,10 +269,11 @@ private fun SlowLine(site: String) {
     Text(stringResource(R.string.clip_slow, site), Modifier.padding(top = Spacing.inset), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/** "Video, 720p" for a finished video. A finished audio has no size in the list, so it shows its kind alone. */
+/** "Video, 188 MB". Without the file (removed since), a video still says its quality. */
 @Composable
-private fun doneLine(item: DownloadItem, kind: String): String {
-    val quality = item.quality ?: return kind
+private fun doneLine(row: DownloadRow, kind: String): String {
+    row.sizeBytes?.let { return stringResource(R.string.dl_line_done, kind, Formatter.formatShortFileSize(LocalContext.current, it)) }
+    val quality = row.item.quality ?: return kind
     val label = when (quality) {
         VideoQuality.BEST -> R.string.quality_short_1080
         VideoQuality.P720 -> R.string.quality_720
@@ -261,8 +282,6 @@ private fun doneLine(item: DownloadItem, kind: String): String {
     }
     return stringResource(R.string.dl_line_done, kind, stringResource(label))
 }
-
-private val PictureSize = 56.dp
 
 /** Above this text scale the site name does not fit in the 56 dp picture: the row then shows the icon only. */
 private const val LargeTextScale = 1.3f

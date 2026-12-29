@@ -180,7 +180,7 @@ open class AppContainer(private val context: Context) {
         )
     }
 
-    fun downloadsViewModel() = DownloadsViewModel(jobRepository, jobRunner.progress, jobRunner.details, engineUpdater, settingsRepository, network, messages, clock, appScope)
+    fun downloadsViewModel() = DownloadsViewModel(jobRepository, mediaRepository, jobRunner.progress, jobRunner.details, engineUpdater, settingsRepository, network, messages, clock, appScope)
 
     val downloadQueue: DownloadQueue by lazy {
         val recovery = StartupRecovery(database, clipRepository, mediaRepository, workDirs, gallery, privateFiles, context.filesDir, context.cacheDir, dispatchers, clock)

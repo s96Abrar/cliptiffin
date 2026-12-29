@@ -4,7 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.cliptiffin.R
 import app.cliptiffin.core.Clock
+import app.cliptiffin.core.JobType
+import app.cliptiffin.core.MediaKind
 import app.cliptiffin.core.NetworkMonitor
+import app.cliptiffin.data.MediaRepository
 import app.cliptiffin.data.SettingsRepository
 import app.cliptiffin.engine.EngineProgress
 import app.cliptiffin.engine.EngineUpdateResult
@@ -24,18 +27,24 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** [canTryAgain] is false while the site asked for a pause. [isSlow] adds `clip_slow`. */
-data class DownloadRow(val item: DownloadItem, val waitingFor: WaitingFor?, val isSlow: Boolean, val canTryAgain: Boolean)
+data class DownloadRow(
+    val item: DownloadItem, val waitingFor: WaitingFor?, val isSlow: Boolean, val canTryAgain: Boolean,
+    /** The stored file this job made, if it is still there. */
+    val sizeBytes: Long? = null,
+)
 
 /** [groups] has only groups with rows, in the order of the screen. Null until the first list is there. */
 data class DownloadsUiState(val groups: List<Pair<DownloadGroup, List<DownloadRow>>>?, val hintClosed: Boolean = true)
 
-/** S-06. The percent isn't in [state]: only the bar of the running row reads [progress] (TRD section 7.7). */
+/** S-06. [media] only for the sizes of finished files. The percent isn't in [state]: only the bar of the running row reads [progress] (TRD section 7.7). */
 class DownloadsViewModel(
     private val jobs: JobRepository,
+    media: MediaRepository,
     val progress: StateFlow<Map<Long, EngineProgress>>,
     /** What "Copy details" copies. A failed job without an entry has none. */
     val details: StateFlow<Map<Long, String>>,
@@ -61,12 +70,16 @@ class DownloadsViewModel(
         }
     }
 
-    val state: StateFlow<DownloadsUiState> = combine(jobs.observe(), network.state, settings.settings, progress.slowJobs(), minutes) { items, net, saved, slow, _ ->
+    private val sizes = media.files().map { files -> files.associate { (it.clipId to it.kind) to it.sizeBytes } }
+
+    private val listed = jobs.observe().combine(sizes) { items, stored -> items to stored }
+
+    val state: StateFlow<DownloadsUiState> = combine(listed, network.state, settings.settings, progress.slowJobs(), minutes) { (items, stored), net, saved, slow, _ ->
         val now = clock.now()
         val groups = items.groupBy { downloadGroup(it, now, zone()) }
         val shown = DownloadGroup.entries.mapNotNull { group ->
             val rows = groups[group]?.map {
-                DownloadRow(it, waitingFor(it, net, saved.wifiOnly), it.jobId in slow, canTryAgain = (it.error?.retryAtMs ?: 0) <= now)
+                DownloadRow(it, waitingFor(it, net, saved.wifiOnly), it.jobId in slow, canTryAgain = (it.error?.retryAtMs ?: 0) <= now, sizeBytes = kindOf(it.type)?.let { kind -> stored[it.clipId to kind] })
             }
             // The newest first where it is about the past.
             rows?.let { group to if (group == DownloadGroup.DONE_TODAY) it.sortedByDescending { row -> row.item.updatedAt } else it }
@@ -107,6 +120,12 @@ class DownloadsViewModel(
 
     fun closeHint() {
         appScope.launch { settings.update { it.copy(notificationHintClosed = true) } }
+    }
+
+    private fun kindOf(type: JobType): MediaKind? = when (type) {
+        JobType.VIDEO -> MediaKind.VIDEO
+        JobType.AUDIO -> MediaKind.AUDIO
+        JobType.TRANSCRIPT -> null
     }
 
     private companion object {

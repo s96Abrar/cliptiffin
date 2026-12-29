@@ -118,7 +118,7 @@ class DownloadsViewModelTest {
         Dispatchers.setMain(dispatchers.main)
         clock.isStopped = true
         val messages = Messages(clock, scope) { it }
-        return DownloadsViewModel(jobs, runner.progress, runner.details, updater, settings, network, messages, clock, scope, { dhaka }).also { page ->
+        return DownloadsViewModel(jobs, media, runner.progress, runner.details, updater, settings, network, messages, clock, scope, { dhaka }).also { page ->
             pages += page
             test.backgroundScope.launch(dispatchers.main) { page.state.collect {} }
         } to messages
@@ -149,6 +149,7 @@ class DownloadsViewModelTest {
         assertThat(groups.keys).containsExactly(NOW, NEXT, NEEDS_YOU, DONE_TODAY).inOrder()
         assertThat(groups.values.map { rows -> rows.single().item.jobId }).containsExactly(running, next, bad, done).inOrder()
         assertThat(groups[NEEDS_YOU]!!.single().canTryAgain).isFalse()
+        assertThat(groups[DONE_TODAY]!!.single().sizeBytes).isEqualTo(rig.db.media().allOfClip(groups[DONE_TODAY]!!.single().item.clipId).single().sizeBytes)
         rig.clock.ahead += 3_600_000                                    // and then by itself
         page.until { it[NEEDS_YOU]!!.single().canTryAgain }
     }

@@ -121,7 +121,7 @@ class Phase6PicturesTest {
     @Test
     fun `TC-UI-1 box stored and protected`() = clip(
         "box-stored",
-        ready(row(video = SlotStatus.STORED), video = MediaFileEntity(clipId = 1, kind = MediaKind.VIDEO, uri = "content://sample/1", inGallery = true, mime = "video/mp4", sizeBytes = 188_000_000, lastUsedAt = 0, createdAt = 0, isProtected = true)),
+        ready(row(video = SlotStatus.STORED).let { it.copy(slots = it.slots.map { slot -> if (slot.status == SlotStatus.STORED) slot.copy(sizeBytes = 188_000_000) else slot }) }, video = MediaFileEntity(clipId = 1, kind = MediaKind.VIDEO, uri = "content://sample/1", inGallery = true, mime = "video/mp4", sizeBytes = 188_000_000, lastUsedAt = 0, createdAt = 0, isProtected = true)),
     )
 
     @Test
@@ -214,7 +214,7 @@ class Phase6PicturesTest {
                 DownloadRow(dl(8, JobType.VIDEO, JobState.FAILED, quality = VideoQuality.P480, error = AppError(ErrorCode.FORMAT_UNAVAILABLE)), null, isSlow = false, canTryAgain = true),
             ),
             DownloadGroup.DONE_TODAY to listOf(
-                DownloadRow(dl(9, JobType.VIDEO, JobState.DONE, quality = VideoQuality.BEST), null, isSlow = false, canTryAgain = true),
+                DownloadRow(dl(9, JobType.VIDEO, JobState.DONE, quality = VideoQuality.BEST), null, isSlow = false, canTryAgain = true, sizeBytes = 188_000_000),
                 DownloadRow(dl(10, JobType.AUDIO, JobState.DONE, quality = null), null, isSlow = false, canTryAgain = true),
             ),
         ),

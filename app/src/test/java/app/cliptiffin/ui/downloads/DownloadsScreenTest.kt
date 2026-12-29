@@ -49,10 +49,11 @@ class DownloadsScreenTest {
 
     private fun show(
         state: DownloadsUiState, mayNotify: Boolean = true, details: Map<Long, String> = emptyMap(), actions: DownloadsActions = actions(),
+        percent: Int? = null,
     ) {
         compose.setContent {
             ClipTiffinTheme(darkTheme = false, reducedMotion = true) {
-                DownloadsScreen(state, { null }, details, checking = false, mayNotify = mayNotify, actions = actions, padding = PaddingValues())
+                DownloadsScreen(state, { percent }, details, checking = false, mayNotify = mayNotify, actions = actions, padding = PaddingValues())
             }
         }
         compose.waitForIdle()
@@ -118,6 +119,19 @@ class DownloadsScreenTest {
         show(DownloadsUiState(listOf(DownloadGroup.DONE_TODAY to listOf(row(item(6, JobState.DONE, quality = VideoQuality.P720))))))
         compose.onNodeWithText("Video, 720p").assertIsDisplayed()
         compose.onAllNodesWithContentDescription("Cancel Video").assertCountEquals(0)
+    }
+
+    @Test
+    fun `a finished file says its size`() {
+        val done = row(item(6, JobState.DONE, type = JobType.AUDIO, quality = null)).copy(sizeBytes = 17_000_000)
+        show(DownloadsUiState(listOf(DownloadGroup.DONE_TODAY to listOf(done))))
+        compose.onNodeWithText("Audio, 17 MB").assertIsDisplayed()
+    }
+
+    @Test
+    fun `TalkBack hears the percentage in words, in steps of a quarter`() {
+        show(DownloadsUiState(listOf(DownloadGroup.NOW to listOf(row(item(5, JobState.RUNNING, stage = JobStage.DOWNLOADING))))), percent = 62)
+        compose.onNodeWithText("Video, 50 percent", substring = true).assertExists()
     }
 
     @Test

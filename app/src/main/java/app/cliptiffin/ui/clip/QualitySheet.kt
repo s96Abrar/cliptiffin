@@ -18,7 +18,7 @@ import app.cliptiffin.data.Settings
 import app.cliptiffin.jobs.qualityFor
 import app.cliptiffin.ui.components.ClipSheet
 import app.cliptiffin.ui.components.GroupSwitch
-import app.cliptiffin.ui.components.InkButton
+import app.cliptiffin.ui.components.MainButton
 import app.cliptiffin.ui.components.RadioRow
 import app.cliptiffin.ui.components.SheetBody
 import app.cliptiffin.ui.theme.Spacing
@@ -41,7 +41,7 @@ internal fun QualityBody(platform: Platform, sizes: Map<VideoQuality, Long>, sav
     var keep by remember { mutableStateOf(true) }
     val context = LocalContext.current
     SheetBody(stringResource(R.string.quality_title), buttons = {
-        InkButton(stringResource(R.string.action_get_video), { onGet(selected, keep) })
+        MainButton(stringResource(R.string.action_get_video), { onGet(selected, keep) })
     }) {
         rows.forEach { quality ->
             RadioRow(
