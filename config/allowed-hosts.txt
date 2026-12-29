@@ -1,0 +1,21 @@
+# Every host the app may talk to, as in TRD section 4. Used by scripts/live_report.py and TC-SEC-5.
+# A new host needs the owner's agreement and a change in both places.
+NET-1 www.youtube.com
+NET-1 i.ytimg.com
+NET-2 www.facebook.com
+NET-2 m.facebook.com
+NET-2 web.facebook.com
+NET-2 facebook.com
+NET-2 fb.watch
+NET-2 *.fbcdn.net
+NET-3 *.youtube.com
+NET-3 *.googlevideo.com
+NET-3 *.ytimg.com
+NET-3 youtubei.googleapis.com
+NET-3 *.facebook.com
+NET-3 *.fbcdn.net
+NET-4 api.github.com
+NET-4 github.com
+NET-4 release-assets.githubusercontent.com
+NET-4 objects.githubusercontent.com
+NET-5 api.groq.com

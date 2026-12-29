@@ -1,0 +1,20 @@
+{
+  "hosts": "# comment\nNET-1 i.ytimg.com\nNET-3 *.youtube.com\nNET-3 *.googlevideo.com\n",
+  "secrets": ["Secret", "watch?v", "secret"],
+  "reports": [
+    {
+      "lines": ["engine OK 2026.12.12", "update OK", "details short OK sizes=4 seconds=5", "captions youtube OK found=0", "download short OK video=3394629 audio=1028987 seconds=9", "host *.googlevideo.com", "host www.youtube.com"],
+      "expect": null
+    },
+    { "lines": ["engine OK 2026.12.12", "update RATE_LIMITED", "details facebook LOGIN_REQUIRED", "download short BOT_CHECK"], "expect": null },
+    { "lines": ["engine ENGINE_NOT_READY"], "expect": "engine: ENGINE_NOT_READY" },
+    { "lines": ["update OK"], "expect": "didn't start" },
+    { "lines": [], "expect": "didn't start" },
+    { "lines": ["engine OK 2026.12.12", "details short EXTRACTOR_OUTDATED"], "expect": "details, short: EXTRACTOR_OUTDATED" },
+    { "lines": ["engine OK 2026.12.12", "host www.example.invalid"], "expect": "not in config/allowed-hosts.txt" },
+    { "lines": ["engine OK 2026.12.12", "host youtube.com.example.invalid"], "expect": "not in config/allowed-hosts.txt" },
+    { "lines": ["engine OK 2026.12.12", "details short OK Secret title"], "expect": "line 2 has a form" },
+    { "lines": ["engine OK 2026.12.12", "https://www.youtube.com/watch?v=secret"], "expect": "line 2 has a form" },
+    { "lines": ["engine OK 2026.12.12", "host secret/path"], "expect": "line 2 has a form" }
+  ]
+}

@@ -323,15 +323,15 @@ Traces: NFR-UX-1, NFR-SIZE-1
 
 ### P5.1 Commands, errors, sizes, redaction
 Traces: FR-08, FR-09, FR-10, NFR-SEC-1, NFR-PRIV-1
-- **Files:** `engine/YtDlpCommands.kt`, `YtDlpErrorMapper.kt`, `FormatSizes.kt`, `Redactor.kt`.
+- **Files:** `engine/YtDlpCommands.kt`, `YtDlpErrorMapper.kt`, `FormatSizes.kt`, `Redactor.kt`, `EngineDetails.kt` (reads the details JSON), `DownloadOutput.kt` (reads the lines of a download).
 - **Tasks:** TRD §8.2 and §8.5. Pure Kotlin.
 - **Tests:** TC-CMD-1, TC-CMD-2, TC-ERR-1, TC-SEC-2, TC-SEC-10.
 - **Done when:** all pass, including all 33 error rows and 16 format rows.
 
 ### P5.2 Signature check
 Traces: FR-19, NFR-SEC-1
-- **Files:** `engine/ReleaseVerifier.kt`, `app/src/main/assets/ytdlp-signing-key.bin`.
-- **Tasks:** TRD §8.3, the paragraph on `ReleaseVerifier`, byte for byte. The preparer makes the key file from yt-dlp's `public.key` and compares the fingerprint. The phase file holds a small real sums file and signature as test data.
+- **Files:** `engine/ReleaseVerifier.kt` with the key as a constant, `docs/testing/fixtures/engine-releases/`; test: `fakes/TestSigner.kt`.
+- **Tasks:** TRD §8.3, the paragraph on `ReleaseVerifier`, byte for byte. The key was taken from yt-dlp's `public.key` and its fingerprint compared. The sums files and signatures of four real releases are fixtures.
 - **Tests:** TC-ENG-9.
 - **Done when:** TC-ENG-9 passes, including a changed bit at each part of the packet.
 
@@ -344,21 +344,21 @@ Traces: NFR-SEC-1
 
 ### P5.4 Engine gate and wrapper
 Traces: FR-05, NFR-REL-1, NFR-SEC-1
-- **Files:** `engine/EngineGate.kt`, `engine/VideoEngine.kt`, `engine/YtDlpEngine.kt`; test: `fakes/FakeVideoEngine.kt`.
+- **Files:** `engine/EngineGate.kt`, `engine/EngineProgram.kt`, `engine/YtDlpEngine.kt`, `AppContainer.kt`; test: `fakes/FakeVideoEngine.kt`, `fakes/FakeEngineProgram.kt`; `androidTest`: `engine/RealEngineTest.kt`.
 - **Tasks:** TRD §7.5 for calls and cancelling, §8.3 `ensureReady`. Every exception becomes an `AppError`; `CancellationException` is rethrown.
 - **Tests:** TC-ENG-10, TC-SEC-7, TC-CMD-3.
 - **Done when:** the real engine prints its version on the emulator, and TC-CMD-3 passes without network.
 
 ### P5.5 Engine updater
 Traces: FR-19, NFR-SEC-1, NFR-REL-1
-- **Files:** `engine/EngineUpdater.kt`; test: `fakes/FakeEngineUpdater.kt`.
+- **Files:** `engine/EngineReleases.kt`, `engine/EngineUpdater.kt`; test: `fakes/FakeEngineUpdater.kt`, `fakes/FakeGitHub.kt`.
 - **Tasks:** TRD §8.3 `update(force)`, in that order.
 - **Tests:** TC-ENG-1, TC-ENG-2, TC-ENG-4, TC-ENG-6, TC-ENG-7, TC-ENG-8.
 - **Done when:** all pass against the test server.
 
 ### P5.6 Details from the engine
 Traces: FR-04, FR-05
-- **Files:** `jobs/DetailsWorker.kt`, `ui/clip/ClipScreen.kt`.
+- **Files:** `jobs/EngineDetailsStep.kt`, `jobs/DetailsWorker.kt`, `ui/clip/ClipScreen.kt`.
 - **Tasks:** TRD §7.6 step 3 and `retryDetails()` with all its triggers.
 - **Tests:** TC-META-1, TC-META-6, TC-META-7, TC-RES-4.
 - **Done when:** all pass.
@@ -372,8 +372,8 @@ Traces: FR-04, NFR-SEC-1
 
 ### P5.8 Live spike SP-1
 Traces: FR-08, FR-19
-- **Files:** `.github/workflows/live-spike.yml`, `app/src/androidTest/.../LiveSpikeTest.kt` (runs only with an argument), `config/live-links.txt`, `config/allowed-hosts.txt`.
-- **Tasks:** Started by hand. Updates the real engine, fetches details and downloads one small video per site, one of them a Short. Links: public clips under a Creative Commons licence, chosen by the preparer. Output: counts, error codes, sizes and host names only. Raw engine output stays on the emulator. Write results in the phase report, without links. If a site refuses the address, write "refused" and move the case to the owner.
+- **Files:** `.github/workflows/live-spike.yml`, `app/src/androidTest/.../LiveSpikeTest.kt` (runs only with an argument), `app/src/androidTest/assets/live-links.txt`, `config/allowed-hosts.txt`, `scripts/run_live_spike.sh`, `scripts/live_report.py`.
+- **Tasks:** Started by hand. Updates the real engine, fetches details and downloads one small video per site, one of them a Short. Links: public clips under a Creative Commons licence or free of copyright (a government agency's), chosen by the preparer. Output: counts, error codes, sizes and host names only. Raw engine output stays on the emulator; `scripts/live_report.py` refuses any line of another form. Write results in the phase report, without links. If a site refuses the address, write "refused" and move the case to the owner.
 - **Tests:** TC-LIVE-5.
 - **Done when:** the workflow has run once on this branch and its outcome is in the report; `config/allowed-hosts.txt` equals TRD §4.
 

@@ -38,6 +38,7 @@ What an emulator must do, because Robolectric can't: Android Keystore, real Medi
 | `oembed-cases.json` | 5 answers from YouTube's oEmbed |
 | `title-cases.json` | 10 site titles → clean titles |
 | `error-cases.json` | 33 engine messages → code and retry policy |
+| `engine-releases/<version>.sums`, `.sig` | The hash list and signature of four real yt-dlp releases, 2023 to 2026, byte for byte |
 | `formats-*.info.json`, `format-cases.json` | Four invented format lists; 16 expected choices and sizes |
 | `captions-rolling.vtt`, `captions-manual.srt`, `captions-auto.json3`, `captions-repeated.srt` + `.expected.json` | Repeated lines, Bangla, tags, append events; the same words said twice in a row |
 | `captions-corrupt.vtt` | Must give an empty list |
@@ -46,7 +47,7 @@ What an emulator must do, because Robolectric can't: Android Keystore, real Medi
 | `library-import.json` + `.expected.json` | A library file with good, repeated, hostile and unknown entries; 4 bad files |
 | `fts-tokenchars.txt` | The one line behind `FTS_TOKENCHARS` |
 
-All are hand-written to match real formats. None is a capture from a live site. Two video samples, `sample-video.mp4` (H.264, 3 s) and `sample-audio.m4a` (AAC, 3 s), are made by `scripts/make-samples.sh` in step P6.1.
+All but the yt-dlp releases are hand-written to match real formats. None is a capture from a video site. Two video samples, `sample-video.mp4` (H.264, 3 s) and `sample-audio.m4a` (AAC, 3 s), are made by `scripts/make-samples.sh` in step P6.1.
 
 A real capture may be added only after cleaning it as in TRD §11.2, from a public-domain or Creative Commons video.
 

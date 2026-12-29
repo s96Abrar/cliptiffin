@@ -94,7 +94,8 @@ app/src/main/java/app/cliptiffin/
   data/db/                  entities, DAOs, ClipTiffinDatabase
   data/                     repositories, Settings, LibraryTransfer
   engine/                   VideoEngine, YtDlpEngine, YtDlpCommands, YtDlpErrorMapper, FormatSizes, Redactor,
-                            EngineGate, EngineUpdater, ReleaseVerifier, CaBundle
+                            EngineGate, EngineProgram, EngineDetails, DownloadOutput,
+                            EngineReleases, EngineUpdater, ReleaseVerifier, CaBundle
   files/                    MediaJoiner, MediaPublisher, MediaTarget, FileNames, WorkDirs, CleanupPolicy,
                             CleanupWorker, StartupRecovery, Thumbnails, AppWiper
   jobs/                     JobRepository, QueueScheduler, QueueWorker, QueueWakeWorker, JobRunner, DetailsWorker, QueueNotifier
@@ -105,7 +106,7 @@ app/src/main/java/app/cliptiffin/
   ui/downloads/  ui/player/  ui/search/  ui/settings/  ui/storage/  ui/firstrun/  ui/shareout/
 app/src/test/               JVM tests (JUnit, Robolectric, Roborazzi)
 app/src/androidTest/        emulator tests
-app/src/main/assets/cacert.pem, ytdlp-signing-key.bin
+app/src/main/assets/cacert.pem
 app/schemas/                exported Room schema, committed
 ```
 
@@ -302,7 +303,7 @@ The app talks to these hosts only. Every address is HTTPS. `usesCleartextTraffic
 | NET-4 | App (OkHttp) | `api.github.com`, `github.com`, `release-assets.githubusercontent.com`, `objects.githubusercontent.com` | Engine update | Nothing personal |
 | NET-5 | App (OkHttp) | `api.groq.com` | Key check after the owner taps Paste; transcript after consent | The key, in the `Authorization` header only; the sound of that clip, always named `audio.m4a`; the language |
 
-Every host sees the phone's IP address. The engine's list is confirmed in SP-1 (step P5.8); adding a host needs the owner's agreement and a change here. `config/allowed-hosts.txt` repeats this list for TC-SEC-5.
+Every host sees the phone's IP address. The engine's list is confirmed in SP-1 (step P5.8), which must also look for `www.google.com`: the engine tried it once in the lab, probably because YouTube sends unusual traffic there; adding a host needs the owner's agreement and a change here. `config/allowed-hosts.txt` repeats this list for TC-SEC-5.
 
 The engine is a separate program. It ignores Android's proxy, trust store and cleartext setting **[checked]**. That is why it gets its own certificates (§8.3), and why TC-SEC-5 captures packets instead of using a proxy.
 
@@ -404,15 +405,24 @@ object YtDlpCommands {
 enum class CaptionPass { HUMAN, AUTOMATIC, HUMAN_ANY }                 // tried in this order, see §8.2
 object YtDlpErrorMapper { fun map(stderr: String): ErrorCode }
 data class FormatInfo(val id: String, val ext: String, val vcodec: String?, val acodec: String?,
-                      val width: Int?, val height: Int?, val bytes: Long?)
+                      val width: Int?, val height: Int?, val bytes: Long?, val channels: Int? = null)
 object FormatSizes { fun estimate(platform: Platform, formats: List<FormatInfo>): Map<VideoQuality, Long> }
 object Redactor { fun redact(text: String): String }
+
+// engine/EngineProgram.kt: the only file that touches the library. All functions block; on failure they throw EngineFailure
+interface EngineProgram {
+    val folder: File                                                    // holds the engine file yt-dlp
+    fun prepare()
+    fun restoreBundled()
+    fun forgetUnpacked()
+    fun run(options: List<String>, url: String? = null, onLine: ((String) -> Unit)? = null): String
+}
 
 // engine/EngineGate.kt, EngineUpdater.kt, ReleaseVerifier.kt, CaBundle.kt
 class EngineGate {
     suspend fun <T> details(block: suspend () -> T): T                  // one details or captions call at a time
     suspend fun <T> download(block: suspend () -> T): T                 // one download at a time
-    suspend fun <T> exclusive(block: suspend () -> T): T                // takes both, details first
+    suspend fun <T> exclusive(block: suspend () -> T): T                // takes both, download first
     suspend fun <T> exclusiveOrSkip(block: suspend () -> T): T?         // null when either is busy
 }
 data class EngineStatus(val version: String?, val lastCheckedAt: Long?, val lastCheckOk: Boolean, val updating: Boolean)
@@ -857,7 +867,7 @@ stateDiagram-v2
 
 ### 7.5 Cancelling
 - `JobRepository.cancel(id)`: `UPDATE … SET state='CANCELLED' WHERE id=? AND state IN ('QUEUED','RUNNING')`, then `JobRunner.cancel(id)`, which cancels that job's coroutine and not the worker.
-- Every engine call is `runInterruptible(dispatchers.io) { YoutubeDL.execute(request, processId, false, callback) }`. The library destroys its process when its thread is interrupted **[checked]**. Do not use `destroyProcessById`: it can miss the child process **[checked]**.
+- Every engine call is `runInterruptible(dispatchers.io) { YoutubeDL.execute(request, null, false, callback) }`. No process id: one that is left over blocks the next call. The library destroys its process when its thread is interrupted **[checked]**. Do not use `destroyProcessById`: it can miss the child process **[checked]**.
 - Joining and copying call `ensureActive()` for every sample or 256 KB. OkHttp calls are cancelled with the coroutine.
 - Clean-up runs in `withContext(NonCancellable)`.
 - After cancellation, any engine exception means "cancelled", never a mapped error.
@@ -868,11 +878,12 @@ stateDiagram-v2
 - Until phase 5 there is no engine: step 3 is skipped and nothing is counted as failed.
 - After an error worth another try, the unique work `details-again` runs after 60 s (`REPLACE`), so a new clip never waits behind it. One lock keeps to one run at a time.
 - An error with policy `AUTO` or `UPDATE_ENGINE`, or `UNKNOWN`: `meta_attempts + 1`; at 3, `FAILED`. Any other error: `FAILED` at once. `meta_error` holds the code.
+- A live video keeps its title and picture and gets `LIVE_NOT_SUPPORTED`, so it is asked for again later.
 - `retryDetails()` sets clips back to `PENDING` (or `BASIC` if they have the site's title) with `meta_attempts = 0`. It runs when the app comes to the front while online, for `FAILED` clips whose policy is not `NEVER` and whose `meta_checked_at` is over an hour old; on pull-to-refresh and after an engine update, without the hour (`atOnce = true`); and for one clip from "Check again", whatever its code.
 - Details never overwrite an edited title, and never bring back a deleted clip: every update has `WHERE id=? AND deleted_at IS NULL`.
 
 ### 7.7 Progress
-Percent lives in `JobRunner.progress`, in memory. Only the component that shows it reads it. The database gets state and stage changes only, so a running download never redraws the library. With two files, the percent is weighted by size when sizes are known, else video 0 to 90 and sound 90 to 100. It never goes backwards. Update it at most twice a second.
+Percent lives in `JobRunner.progress`, in memory. Only the component that shows it reads it. The database gets state and stage changes only, so a running download never redraws the library. With two files, the video counts 0 to 90 and the sound 90 to 100. It never goes backwards. Update it at most twice a second.
 
 ### 7.8 `StartupRecovery`
 Runs once per process, inside the queue mutex, on IO. Never in `Application.onCreate`. When no queue work is due, `ClipTiffinApp` starts it 5 s after the first screen is shown.
@@ -916,54 +927,57 @@ Common, always first:
 | Task | Options after the common ones |
 |---|---|
 | Details | `--dump-single-json --skip-download` |
-| YouTube video | `-f bv[vcodec^=avc1][ext=mp4],ba[ext=m4a] -S res:H --continue -o <work>/media.%(format_id)s.%(ext)s` |
-| Facebook video, BEST and P720 | `-f hd/sd/b[ext=mp4] --continue -o <work>/media.%(format_id)s.%(ext)s` |
+| YouTube video | `-f bv[vcodec^=avc1][ext=mp4],<A> -S res:H --match-filters !is_live --continue -o <work>/media.%(format_id)s.%(ext)s` |
+| Facebook video, BEST and P720 | `-f hd/sd/b[ext=mp4] --match-filters !is_live --continue -o <work>/media.%(format_id)s.%(ext)s` |
 | Facebook video, P480 and DATA_SAVER | `-f sd/hd/b[ext=mp4]`, rest the same |
-| Audio | `-f ba[ext=m4a]/sd/hd/b[ext=mp4] --continue -o <work>/audio.%(format_id)s.%(ext)s` |
-| Sound for a transcript | `-f ba[ext=m4a]/sd/hd/b[ext=mp4] --continue -o <work>/speech.%(format_id)s.%(ext)s` |
+| Audio | `-f <A>/sd/hd/b[ext=mp4] --match-filters !is_live --continue -o <work>/audio.%(format_id)s.%(ext)s` |
+| Sound for a transcript | `-f <A>/sd/hd/b[ext=mp4] --match-filters !is_live --continue -o <work>/speech.%(format_id)s.%(ext)s` |
 | Captions, HUMAN | `--skip-download --write-subs --sub-langs <L> --sub-format json3/vtt/srt/best -o <work>/subs` |
 | Captions, AUTOMATIC | `--skip-download --write-auto-subs --sub-langs .*-orig,<L> --sub-format json3/vtt/srt/best --extractor-args youtube:skip=translated_subs -o <work>/subs` |
 | Captions, HUMAN_ANY | As HUMAN with `--sub-langs all,-live_chat` |
 
 - **`res` is the shorter side.** `-S res:H` takes the largest H.264 picture not above H, else the smallest above it. Checked with `formats-*.info.json` in yt-dlp 2025.11.12 and 2026.12.12 **[checked]**. A plain `height<=720` would give 360p for a Short.
+- `<A>` is `ba[ext=m4a][acodec^=mp4a][audio_channels<=?2]`: AAC in stereo. Without the last two conditions yt-dlp takes surround sound where a film has it, three times as big or in a format that many phones can't play **[checked]**.
+- `!is_live` stops a download that would never end. yt-dlp then ends without an error and prints `does not pass filter` → `LIVE_NOT_SUPPORTED` **[checked]**.
 - YouTube gives **two files**. One is H.264 and one is AAC, so they play on every phone and in WhatsApp. That is why BEST is 1080.
 - Facebook reports no heights **[checked]**; it has only `hd` and `sd`. The app offers "Better" (BEST) and "Smaller" (DATA_SAVER).
 - `--use-extractors` stops yt-dlp from opening any other site. A share link then fails at once **[checked]**.
 - `<L>` is each wanted language as `xx.*`, joined with commas. Wanted: the chosen language; on Auto, the phone's language, then `en`.
-- `captions()` tries HUMAN, AUTOMATIC, HUMAN_ANY and stops at the first file. `automatic` is true only for the second. With several files, prefer the wanted order, then `*-orig`, then the first by name.
-- **After a VIDEO download:** no video file in the work folder → `FORMAT_UNAVAILABLE`, never success. A missing sound file is allowed only if the clip has none.
+- `captions()` tries HUMAN, AUTOMATIC, HUMAN_ANY and stops at the first file. `automatic` is true only for the second. With several files, prefer the wanted order, then `*-orig`, then the first by name. YouTube often answers the second language with 429 after giving the first **[checked]**: a file that arrived before an error is used.
+- **After a VIDEO download:** no video file in the work folder → `FORMAT_UNAVAILABLE`, never success. A missing sound file is allowed only if the clip has none; for YouTube one more details call finds that out.
 - `FormatSizes.estimate` applies the same rules to the details JSON and adds the sizes (`filesize`, else `filesize_approx`). Ground truth: `format-cases.json`, 16 cases. An unknown size is left out of the map.
 - Read JSON with kotlinx.serialization and `ignoreUnknownKeys = true`. Don't use the library's `getInfo`.
 
 ### 8.3 Starting, certificates and updates
-**`EngineGate`** has a details lock and a download lock. Details and captions take the first, downloads the second, an update takes both, always details first. So at most two engine processes run, and none during an update.
+**`EngineGate`** has a details lock and a download lock. Details and captions take the first, downloads the second, an update takes both, always the download lock first: it may wait an hour for a download, and details go on meanwhile. So at most two engine processes run, and none during an update.
 
 **`ensureReady()`** is called before every engine call:
-1. Once per process, inside `exclusive`: if `yt-dlp` is missing and `yt-dlp.prev` exists, rename it back. If `yt-dlp` is still missing, create the empty file `yt-dlp.unverified` first. Call `YoutubeDL.init()`. This unpacks files and can take many seconds.
-2. `CaBundle.install()` after **every** `init()`: overwrite `packages/python/usr/etc/tls/cert.pem` in the engine folder with `assets/cacert.pem`, then compare its SHA-256 with the asset's. Not equal → `ENGINE_NOT_READY`; the engine doesn't run.
-3. If `yt-dlp.unverified` exists, run `--version`. It works → delete the mark. It fails → restore `yt-dlp.prev`; if there is none, delete `yt-dlp` and call `YoutubeDL.init_ytdlp()`. Still failing → `ENGINE_NOT_READY`.
-4. Never checked before → `update(force = true)`. It fails → carry on with the engine that came with the app.
-5. Last answer over 24 h ago and "Update automatically" is on → `update(force = false)` through `exclusiveOrSkip`. If the engine is busy, skip it this time. After a failed check, wait an hour before the next.
+1. Once per process, inside `exclusive`: delete `yt-dlp.new`. If `yt-dlp` is missing and `yt-dlp.prev` exists, rename it back. If `yt-dlp` is still missing, create the empty file `yt-dlp.unverified` first. Call `YoutubeDL.init()`. This unpacks files and can take many seconds.
+2. `CaBundle.install()` after `init()` **and before every engine call**: if the file isn't ours, overwrite `packages/python/usr/etc/tls/cert.pem` in the engine folder with `assets/cacert.pem`, then compare its SHA-256 with the asset's. Not equal → `ENGINE_NOT_READY`; the engine doesn't run.
+3. If `yt-dlp.unverified` exists, run `--version`. It works → `requeueOutdated()` and `retryDetails(atOnce = true)`, then delete the mark. It fails → restore `yt-dlp.prev`; if there is none, delete `yt-dlp` and call `YoutubeDL.init_ytdlp()`. Still failing → delete the unpacked `packages` folder, so that the next start of the app unpacks it again, and `ENGINE_NOT_READY`.
+4. Never checked before and "Update automatically" is on → `update(force = true)`. It fails → carry on with the engine that came with the app.
+5. Last answer over 24 h ago and "Update automatically" is on → `update(force = false)` through `exclusiveOrSkip`. If the engine is busy, skip it this time. After a check without an answer, wait an hour before the next. A clock that was set back counts as due.
 
 **`update(force)`**
-1. `GET https://api.github.com/repos/yt-dlp/yt-dlp/releases?per_page=10`. Ignore drafts and pre-releases. `force = false` takes the newest release that is **at least 3 days old**; `force = true` takes the newest.
+1. `GET https://api.github.com/repos/yt-dlp/yt-dlp/releases?per_page=10`. Ignore drafts and pre-releases. `force = false` takes the newest release that is **at least 3 days old**; `force = true` takes the newest. Newest means the highest version. If GitHub answers 403 or 429 (60 questions an hour for each address, and a mobile network shares one), `force = true` reads the version from where `https://github.com/yt-dlp/yt-dlp/releases/latest` sends on to. A forced answer "nothing newer" holds for 5 minutes, so ten downloads that fail together ask once.
 2. Not higher than the running version → `UpToDate`. A lower version is never installed. Compare the numbers between the dots.
-3. Download the assets `yt-dlp` (at most 20 MB), `SHA2-256SUMS` and `SHA2-256SUMS.sig` to `cacheDir/engine/`.
-4. `ReleaseVerifier.verify(sums, sig)`, then compare the SHA-256 of `yt-dlp` with its line in the sums. Anything wrong or missing → `Failed`, the old engine stays.
-5. Inside `exclusive`: create `yt-dlp.unverified`; copy the file next to the engine as `yt-dlp.new` and sync it; rename `yt-dlp` to `yt-dlp.prev`; rename `yt-dlp.new` to `yt-dlp`; run `--version`. It must print the release's name. If not, rename `yt-dlp.prev` back and return `Failed`. Then delete the mark.
-6. Save `engineCheckedAt` only when GitHub answered. A new version → `requeueOutdated()` and `retryDetails()`.
+3. Download `SHA2-256SUMS` and `SHA2-256SUMS.sig` (at most 64 KB each) and check them with `ReleaseVerifier.verify`. Only then download `yt-dlp` (at most 20 MB) to `yt-dlp.new` in the engine's folder and sync it. Addresses are built from the version, never taken from the answer. Redirects are followed by hand, to the hosts of NET-4 only.
+4. Read the file back and compare its SHA-256 with its line in the sums. Anything wrong or missing → `Failed`, the old engine stays.
+5. Inside `exclusive`: create `yt-dlp.unverified`; rename `yt-dlp` to `yt-dlp.prev`; rename `yt-dlp.new` to `yt-dlp`; run `--version`. It must print the release's name. If not, rename `yt-dlp.prev` back and return `Failed`. A new version → `requeueOutdated()` and `retryDetails(atOnce = true)`. Delete the mark last.
+6. Save `engineCheckedAt` when there was an answer: a new version, nothing newer, or a release that was refused. No connection or a busy GitHub is no answer.
 
 There is no button to go back to an older engine: going back happens by itself.
 
 **`ReleaseVerifier`: the exact signature check.** It was run on the real files of release 2026.12.12 and matched **[checked]**. No library is needed.
-- Key: `assets/ytdlp-signing-key.bin`, the modulus (512 bytes) of the 4096-bit RSA key with fingerprint `AC0C BBE6 848D 6A87 3464 AF4E 57CF 6593 3B5A 7581`; exponent 65537. Taken from yt-dlp's `public.key`. A unit test rebuilds the fingerprint.
-- The `.sig` file is one binary OpenPGP signature packet (tag 2). Body: version `4`, type `0x00`, algorithm `1` (RSA), hash `10` (SHA-512) or `8` (SHA-256), 2-byte length *n* and *n* bytes of hashed subpackets, 2-byte length and bytes of unhashed subpackets, 2 check bytes, then the signature number (2-byte bit length and bytes). Anything else, or bytes left over → false.
+- Key: the constant `YT_DLP_KEY` in `ReleaseVerifier.kt`, the modulus (512 bytes) of the 4096-bit RSA key with fingerprint `AC0C BBE6 848D 6A87 3464 AF4E 57CF 6593 3B5A 7581`; exponent 65537. Taken from yt-dlp's `public.key`. A unit test rebuilds the fingerprint.
+- The `.sig` file is one binary OpenPGP signature packet (tag 2). Body: version `4`, type `0x00`, algorithm `1` (RSA), hash `10` (SHA-512) or `8` (SHA-256), 2-byte length *n* and *n* bytes of hashed subpackets, 2-byte length and bytes of unhashed subpackets, 2 check bytes, then the signature number (2-byte bit length and bytes). The hashed subpackets hold exactly one fingerprint (type 33, must be this key) and one time (type 2); an expiry (type 3) or an unknown one marked critical → false. The unhashed ones hold nothing but the key number (type 16, must be this key). Anything else, or bytes left over → false.
+- **No expiry.** The key has no end date. The app trusts this one key and looks at no date, so a wrong clock on the phone can't stop updates. When yt-dlp changes its key, updates stop with `Failed` and the old engine stays, until an app release brings the new key.
 - Digest = hash of: the sums file, then the packet body from the version byte to the end of the hashed subpackets (`6 + n` bytes), then `0x04 0xFF`, then `6 + n` as 4 bytes.
 - The first two digest bytes must equal the check bytes. Then PKCS#1 v1.5 with `BigInteger.modPow`: signature^65537 mod modulus must equal `00 01 FF…FF 00 <DigestInfo> <digest>`, compared as whole 512-byte arrays.
 
 **Limit.** This stops tampering on the way and swapped files. It does not stop someone who takes over yt-dlp's own build. The 3-day wait and the "Update automatically" switch are the only help there. Accepted (ADR-13).
 
-**`cacert.pem`** is Mozilla's list, taken from the `certifi` project's `cacert.pem`. `scripts/check_cacert.py` fails if `emSign ECC Root CA - G3` is in it, or, for a release, if the file is over 90 days old. Its date is in `config/cacert-date.txt`.
+**`cacert.pem`** is Mozilla's list, taken from the `certifi` project's `cacert.pem`, unchanged. `scripts/check_cacert.py` fails if `emSign ECC Root CA - G3` is in it, or, for a release, if the file is over 90 days old. Its date and SHA-256 are in `config/cacert-date.txt`.
 
 ### 8.4 No ffmpeg (ADR-12)
 `MediaJoiner` uses `MediaExtractor` and `MediaMuxer` to copy one picture track and one sound track, or sound only, into an MP4 container without re-encoding. It takes the picture from `video`, and the sound from `audio` if given, else from `video`.
@@ -988,22 +1002,23 @@ Why not the library's ffmpeg **[checked]**: parts of it are aligned to 4 KB, so 
 | 0 | warning `n challenge solving failed` **and** error `requested format` | EXTRACTOR_OUTDATED |
 | 1 | `no space left on device`, `errno 28` | STORAGE_FULL |
 | 2 | `cannot link executable`, `ffmpeg exited`, `ffmpeg is not installed`, `postprocessing:` | MERGE_FAILED |
-| 3 | `not a bot` | BOT_CHECK |
+| 3 | `not a bot`, `captcha challenge` | BOT_CHECK |
+| 3a | `rate-limited` (YouTube's text also says "this content isn't available") | RATE_LIMITED |
 | 4 | `confirm your age`, `age-restricted` | AGE_RESTRICTED |
-| 5 | `not made this video available in your country`, `not available in your (country\|location\|region)`, `geo.?restrict` | GEO_BLOCKED |
+| 5 | `not made this video available in your country`, `not available (in\|from) your (country\|location\|region)`, `geo.?restrict` | GEO_BLOCKED |
 | 6 | `live event will begin`, `premieres in`, `live stream recording is not available` | LIVE_NOT_SUPPORTED |
-| 7 | `private video`, `video unavailable`, `has been removed`, `facebook said:`, `content isn.t available`, `no longer available` | PRIVATE_OR_REMOVED |
-| 8 | `registered users`, `without being logged-in`, `login required`, `log in to`, `requires authentication` | LOGIN_REQUIRED |
+| 7 | `private video`, `video is private`, `video unavailable`, `has been removed`, `facebook said:`, `content isn.t available`, `no longer available` | PRIVATE_OR_REMOVED |
+| 8 | `registered users`, `without being logged-in`, `login required`, `log in to`, `requires authentication`, `members-only` | LOGIN_REQUIRED |
 | 9 | `http error 429`, `too many requests` | RATE_LIMITED |
-| 10 | `no address associated`, `name resolution`, `timed out`, `network is unreachable`, `connection (reset\|refused\|aborted)`, `errno (7\|101\|104\|110\|111)\b` | OFFLINE |
+| 10 | `no address associated`, `name resolution`, `timed out`, `network is unreachable`, `no route to host`, `connection (reset\|refused\|aborted)`, `closed connection without response`, `[0-9]+ bytes read`, `errno (7\|101\|104\|110\|111\|113)\b` | OFFLINE |
 | 11 | `http error 403`, `please report this issue`, `confirm you are on the latest version` | EXTRACTOR_OUTDATED |
 | 12 | `requested format is not available` | FORMAT_UNAVAILABLE |
 | 13 | `zipimport`, `can't find '__main__'`, `bad magic number` | EXTRACTOR_OUTDATED |
 | 14 | anything else | UNKNOWN |
 
-- `is_live = true` in the details → `LIVE_NOT_SUPPORTED`, before any download.
+- `is_live = true`, or an announced live video, in the details → `LIVE_NOT_SUPPORTED`, before any download.
 - `YtDlpEngine` catches `YoutubeDLException` and returns an `AppError`. The exception is **never** rethrown, set as a cause or logged, in any build.
-- `AppError.detail` is `Redactor.redact(last 2,000 characters)`: every web address, 11-character YouTube id after `[youtube]`, number of 8 or more digits, and file path becomes `<…>`. It stays in memory.
+- `AppError.detail` is the last 2,000 characters **after** `Redactor.redact`, so that a link cut in two can't stay: every web address, 11-character YouTube id after `[youtube]`, number of 8 or more digits, and file path becomes `<…>`. It stays in memory.
 - "Copy details" copies: app version, engine version, Android version, error code and `detail`.
 
 ### 8.6 Publishing files
