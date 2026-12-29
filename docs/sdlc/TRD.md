@@ -1000,6 +1000,7 @@ Why not the library's ffmpeg **[checked]**: parts of it are aligned to 4 KB, so 
 | # | Lower-case text contains (regex) | Code |
 |---|---|---|
 | 0 | warning `n challenge solving failed` **and** error `requested format` | EXTRACTOR_OUTDATED |
+| 0 | warning `http error 429` **and** a row below gives PRIVATE_OR_REMOVED | RATE_LIMITED |
 | 1 | `no space left on device`, `errno 28` | STORAGE_FULL |
 | 2 | `cannot link executable`, `ffmpeg exited`, `ffmpeg is not installed`, `postprocessing:` | MERGE_FAILED |
 | 3 | `not a bot`, `captcha challenge` | BOT_CHECK |

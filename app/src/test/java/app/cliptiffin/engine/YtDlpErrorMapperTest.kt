@@ -41,6 +41,10 @@ class YtDlpErrorMapperTest {
             "WARNING: ffmpeg-location /x/libffmpeg.so does not exist! Continuing without ffmpeg\nERROR: [youtube] AAAAAAAAAAA: Video unavailable" to
                 ErrorCode.PRIVATE_OR_REMOVED,
             "WARNING: [youtube] HTTP Error 429: Too Many Requests\nERROR: something else" to ErrorCode.UNKNOWN,
+            // Seen in the live check: YouTube refuses the machine and calls a public video unavailable.
+            "WARNING: [youtube] Unable to download webpage: HTTP Error 429: Too Many Requests\nERROR: [youtube] AAAAAAAAAAA: Video unavailable" to
+                ErrorCode.RATE_LIMITED,
+            "WARNING: [youtube] HTTP Error 429: Too Many Requests\nERROR: [youtube] AAAAAAAAAAA: Private video. Sign in" to ErrorCode.RATE_LIMITED,
         )
         for ((stderr, code) in cases) assertWithMessage(stderr).that(YtDlpErrorMapper.map(stderr)).isEqualTo(code)
     }

@@ -31,6 +31,9 @@ object YtDlpErrorMapper {
         val (warnings, errors) = stderr.lowercase().lines().partition { it.startsWith("warning") }
         val text = errors.joinToString("\n")
         if (warnings.any { "n challenge solving failed" in it } && "requested format" in text) return ErrorCode.EXTRACTOR_OUTDATED
-        return rules.firstOrNull { (pattern, _) -> pattern.containsMatchIn(text) }?.second ?: ErrorCode.UNKNOWN
+        val code = rules.firstOrNull { (pattern, _) -> pattern.containsMatchIn(text) }?.second ?: ErrorCode.UNKNOWN
+        // A site that limits this phone calls public videos unavailable too. One that is really gone says so again later.
+        val isLimited = warnings.any { "http error 429" in it }
+        return if (code == ErrorCode.PRIVATE_OR_REMOVED && isLimited) ErrorCode.RATE_LIMITED else code
     }
 }
