@@ -463,6 +463,12 @@ class EngineUpdaterTest {
     }
 
     @Test
+    fun `TC-ENG-6 TC-ENG-8 killed anywhere, an old engine under a new name never stays`() = runTest {
+        site.release("2026.12.31", ageMs = 0, prints = BUNDLED)     // a signed file that is older than the one in use
+        killEverywhere(setOf(OLD), { install(OLD); checkedAt(clock.time) }) { it.update(force = true) }
+    }
+
+    @Test
     fun `TC-ENG-6 a half-written engine file`() = runTest {
         checkedAt(clock.time)
         for (previous in listOf(OLD, null)) {

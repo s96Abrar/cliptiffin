@@ -50,6 +50,13 @@ class AssetCaBundleTest {
     }
 
     @Test
+    fun `TC-SEC-7 false when what was written isn't the app's list`() {
+        var reads = 0
+        val bundle = AssetCaBundle(target()) { if (reads++ == 0) asset.inputStream() else "cut short".byteInputStream() }
+        assertThat(bundle.install()).isFalse()
+    }
+
+    @Test
     fun `TC-SEC-7 the shipped list can be read and does not trust the stolen authority`() {
         val certificates = asset.inputStream().use { CertificateFactory.getInstance("X.509").generateCertificates(it) }
         assertThat(certificates.size).isAtLeast(100)

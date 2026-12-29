@@ -954,7 +954,7 @@ Common, always first:
 **`ensureReady()`** is called before every engine call:
 1. Once per process, inside `exclusive`: delete `yt-dlp.new`. If `yt-dlp` is missing and `yt-dlp.prev` exists, rename it back. If `yt-dlp` is still missing, create the empty file `yt-dlp.unverified` first. Call `YoutubeDL.init()`. This unpacks files and can take many seconds.
 2. `CaBundle.install()` after `init()` **and before every engine call**: if the file isn't ours, overwrite `packages/python/usr/etc/tls/cert.pem` in the engine folder with `assets/cacert.pem`, then compare its SHA-256 with the asset's. Not equal → `ENGINE_NOT_READY`; the engine doesn't run.
-3. If `yt-dlp.unverified` exists, run `--version`. It works → `requeueOutdated()` and `retryDetails(atOnce = true)`, then delete the mark. It fails → restore `yt-dlp.prev`; if there is none, delete `yt-dlp` and call `YoutubeDL.init_ytdlp()`. Still failing → delete the unpacked `packages` folder, so that the next start of the app unpacks it again, and `ENGINE_NOT_READY`.
+3. If `yt-dlp.unverified` exists, run `--version`. It works (and is not lower than the version written in the mark, if `yt-dlp.prev` exists) → `requeueOutdated()` and `retryDetails(atOnce = true)`, then delete the mark. It fails → restore `yt-dlp.prev`; if there is none, delete `yt-dlp` and call `YoutubeDL.init_ytdlp()`. Still failing → delete the unpacked `packages` folder, so that the next start of the app unpacks it again, and `ENGINE_NOT_READY`.
 4. Never checked before and "Update automatically" is on → `update(force = true)`. It fails → carry on with the engine that came with the app.
 5. Last answer over 24 h ago and "Update automatically" is on → `update(force = false)` through `exclusiveOrSkip`. If the engine is busy, skip it this time. After a check without an answer, wait an hour before the next. A clock that was set back counts as due.
 
@@ -963,7 +963,7 @@ Common, always first:
 2. Not higher than the running version → `UpToDate`. A lower version is never installed. Compare the numbers between the dots.
 3. Download `SHA2-256SUMS` and `SHA2-256SUMS.sig` (at most 64 KB each) and check them with `ReleaseVerifier.verify`. Only then download `yt-dlp` (at most 20 MB) to `yt-dlp.new` in the engine's folder and sync it. Addresses are built from the version, never taken from the answer. Redirects are followed by hand, to the hosts of NET-4 only.
 4. Read the file back and compare its SHA-256 with its line in the sums. Anything wrong or missing → `Failed`, the old engine stays.
-5. Inside `exclusive`: create `yt-dlp.unverified`; rename `yt-dlp` to `yt-dlp.prev`; rename `yt-dlp.new` to `yt-dlp`; run `--version`. It must print the release's name. If not, rename `yt-dlp.prev` back and return `Failed`. A new version → `requeueOutdated()` and `retryDetails(atOnce = true)`. Delete the mark last.
+5. Inside `exclusive`: create `yt-dlp.unverified` and write the version now in use into it; rename `yt-dlp` to `yt-dlp.prev`; rename `yt-dlp.new` to `yt-dlp`; run `--version`. It must print the release's name. If not, rename `yt-dlp.prev` back and return `Failed`. A new version → `requeueOutdated()` and `retryDetails(atOnce = true)`. Delete the mark last.
 6. Save `engineCheckedAt` when there was an answer: a new version, nothing newer, or a release that was refused. No connection or a busy GitHub is no answer.
 
 There is no button to go back to an older engine: going back happens by itself.

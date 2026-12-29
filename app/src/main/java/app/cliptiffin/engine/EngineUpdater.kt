@@ -44,8 +44,9 @@ interface EngineUpdater {
  *
  * The files in `program.folder`:
  * - `yt-dlp`, the engine; `yt-dlp.prev`, the one before it; `yt-dlp.new`, a download that isn't in use yet
- * - `yt-dlp.unverified`, an empty mark: nobody has seen the engine start yet. It is written before the engine changes and
- *   deleted last, so after a crash at any moment the next start tries the engine and repairs it.
+ * - `yt-dlp.unverified`, a mark: nobody has seen the engine start yet. It is written before the engine changes and
+ *   deleted last, so after a crash at any moment the next start tries the engine and repairs it. In an update it holds the
+ *   version that is being replaced, so that the repair never keeps a lower one.
  *
  * [onNewEngine] queues what waited for a new engine. It runs while no engine call can, so it must not call the engine.
  */
@@ -127,8 +128,11 @@ class YtDlpUpdater(
         if (!certificates.install()) return AppError(ErrorCode.ENGINE_NOT_READY)
         if (!mark.exists()) return null
 
+        val replaced = mark.readText()                                  // empty at the first start
         var version = printedVersion()
-        if (version == null && previous.exists()) {
+        // A genuine but older engine under a new name starts too.
+        val isOlder = version != null && replaced.isNotEmpty() && ReleaseVerifier.compareVersions(version, replaced) < 0
+        if ((version == null || isOlder) && previous.exists()) {
             move(previous, engine)
             version = printedVersion()
         }
@@ -208,6 +212,7 @@ class YtDlpUpdater(
     private suspend fun swap(version: String): EngineUpdateResult {
         try {
             create(mark)
+            mark.writeText(state.value.version.orEmpty())
             if (engine.exists()) move(engine, previous)
             move(fresh, engine)
             if (printedVersion() != version) {
