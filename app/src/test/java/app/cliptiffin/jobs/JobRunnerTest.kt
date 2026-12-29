@@ -24,6 +24,7 @@ import com.google.common.truth.Truth.assertWithMessage
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -282,10 +283,10 @@ class JobRunnerTest {
         rig.runner.runEligible()
         val id = rig.job(clip)
         rig.ended.clear()
-        lateinit var run: kotlinx.coroutines.Job
+        // Started only below: otherwise it can get to the deleting before this test knows what to cancel.
+        val run = launch(rig.dispatchers.io, CoroutineStart.LAZY) { rig.runner.runEligible() }
         // Nothing can be cancelled between the row and the file: the old file is deleted all the same.
         rig.gallery.onStep = { if (it == "before delete") run.cancel() }
-        run = launch(rig.dispatchers.io) { rig.runner.runEligible() }
         run.join()
 
         assertThat(rig.row(id)!!.state).isEqualTo(JobState.DONE)
