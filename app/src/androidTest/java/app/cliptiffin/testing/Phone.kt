@@ -38,7 +38,8 @@ class CleanApp : ExternalResource() {
         listOf("clip", "clip_fts", "file_trash").forEach { database.execSQL("DELETE FROM $it") }
     }
 
-    suspend fun firstRun(done: Boolean) = app.container.settingsRepository.update { Settings(firstRunDone = done) }
+    /** Updating the engine stays off: Settings asks for its version, and no test of the screens should fetch a new one for that. */
+    suspend fun firstRun(done: Boolean) = app.container.settingsRepository.update { Settings(firstRunDone = done, engineAutoUpdate = false) }
 
     /** Six invented clips with drawn pictures; two are being watched. */
     suspend fun fill(): List<Long> {
