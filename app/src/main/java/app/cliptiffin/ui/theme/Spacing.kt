@@ -67,6 +67,8 @@ object Sizes {
     /** S-12: the two tiles and the number circles of the steps. */
     val textTile = 56.dp
     val stepNumber = 32.dp
+    /** S-12, Add text: the field is at least this tall. */
+    val addTextMin = 160.dp
 
     val sheetHandleWidth = 32.dp
     val sheetHandleHeight = 4.dp
