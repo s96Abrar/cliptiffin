@@ -30,6 +30,11 @@ status=0
 rm -rf app/build/outputs/androidTest-results/connected
 ./gradlew :app:connectedDebugAndroidTest || status=1
 count app/build/outputs/androidTest-results/connected || status=1
+if [ "$status" -ne 0 ]; then
+  # When Android ends the whole test run, no test can say why.
+  adb logcat -d -v time ActivityManager:I ActivityTaskManager:I lowmemorykiller:I AndroidRuntime:E DEBUG:F libc:F '*:S' \
+    | grep -E 'app\.cliptiffin|AndroidRuntime|DEBUG|libc' | cut -c1-300 | tail -80 || true
+fi
 find app/build/outputs/connected_android_test_additional_output \( -name '*.png' -o -name '*.txt' \) \
   -exec cp {} "$out/ui-screens/" \; 2>/dev/null || true
 

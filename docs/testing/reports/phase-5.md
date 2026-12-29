@@ -10,8 +10,8 @@ Date: 2026-12-29. Branch `phase-5-engine`: the Phase 5 commit plus the fix below
 | Code broken on purpose, one place at a time | See below |
 | Read for security and privacy: updater, release check, command building, engine wrapper, details runner, app wiring, live check | Findings below |
 | Changed pictures (save sheet, library, rows), looked at | A waiting Facebook clip now says "Getting the title…"; nothing else differs |
-| GitHub jobs | |
-| Live check | |
+| GitHub jobs | All green on `597f092`; 16 emulator tests, the real engine started on its first run |
+| Live check | Engine 2026.12.12 and its update OK. **Facebook OK:** details in 2 s, a 5.4 MB reel in 2 s, only allowed hosts. **YouTube refused GitHub's machines** (HTTP 429, no sign of a certificate, runtime or puzzle problem), so YouTube is unproven until the owner tries it at home. It showed one bug: such a refusal was read as "private or removed"; now it is RATE_LIMITED |
 
 Broken on purpose and seen red: the signature check, the host check, the engine's hash, "never an older version", removing a half download at start, the swap waiting for running calls, `--ignore-config`, the language filter, refusing share links, redaction of error details, a try counted twice, a live video not marked, a certificate list that was not written right (stayed green at first, now has a test).
 

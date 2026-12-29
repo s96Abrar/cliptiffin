@@ -26,8 +26,10 @@ def on_screen() -> str:
     return adb("shell", "cat", "/sdcard/smoke.xml", check=False)
 
 
-def wait_for(what: str, seconds: int = 30) -> re.Match:
-    """`what` has to begin a text or a description: the headline of the save sheet is only a description."""
+def wait_for(what: str, seconds: int = 90) -> re.Match:
+    """Waits long: the 16 KB emulator can need over half a minute for the app's first start.
+
+    `what` has to begin a text or a description: the headline of the save sheet is only a description."""
     pattern = re.compile(r'<node[^>]*(?:text|content-desc)="' + what + r'[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
     end = time.monotonic() + seconds
     while time.monotonic() < end:
@@ -43,6 +45,12 @@ def tap(found: re.Match) -> None:
     adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
 
 
+def why_it_ended(package: str) -> str:
+    """What Android itself wrote about starting, killing and removing the app. No line of the app's own."""
+    log = adb("logcat", "-d", "-v", "time", "ActivityManager:I", "ActivityTaskManager:I", "lowmemorykiller:I", "*:S", check=False)
+    return "\n".join([line[:300] for line in log.splitlines() if package in line][-30:])
+
+
 def picture(folder: pathlib.Path, name: str) -> None:
     done = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60)
     (folder / f"{name}.png").write_bytes(done.stdout)
@@ -56,6 +64,10 @@ def main() -> None:
         adb("install", "-r", apk)
         adb("shell", "pm", "clear", package)
         adb("logcat", "-c")
+        # The save sheet closes itself after a few seconds, and a slow emulator needs longer than that to be read once.
+        # This is Android's own "time to take action", which the sheet respects.
+        for kind in ("interactive", "non_interactive"):
+            adb("shell", "settings", "put", "secure", f"accessibility_{kind}_ui_timeout_ms", "120000")
         adb(
             "shell", "am", "start", "-W", "-a", "android.intent.action.SEND", "-t", "text/plain",
             "--es", "android.intent.extra.TEXT", LINK, "-n", f"{package}/app.cliptiffin.share.ShareReceiverActivity",
@@ -76,7 +88,17 @@ def main() -> None:
         if package in crash or not adb("shell", "pidof", package, check=False).strip():
             raise SystemExit("FAIL: the minified app crashed\n" + crash[-4000:])
         print("Smoke test passed")
+    except BaseException:
+        # What the phone shows and why the app stopped, if it did. The link above is the only one in it.
+        picture(folder, "minified-failed")
+        crash = adb("logcat", "-d", "-b", "crash", check=False)
+        print("The app runs:", bool(adb("shell", "pidof", package, check=False).strip()))
+        print("Crash log:", crash[-3000:].strip() or "empty")
+        print(why_it_ended(package))
+        raise
     finally:
+        for kind in ("interactive", "non_interactive"):
+            adb("shell", "settings", "delete", "secure", f"accessibility_{kind}_ui_timeout_ms", check=False)
         adb("shell", "cmd", "connectivity", "airplane-mode", "disable", check=False)
 
 
