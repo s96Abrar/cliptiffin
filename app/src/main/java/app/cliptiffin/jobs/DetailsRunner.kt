@@ -23,8 +23,8 @@ import kotlinx.coroutines.sync.withLock
  * Finds the real address, title and picture of clips that have none yet. One clip at a time, the newest first,
  * each at most once per run. TRD section 7.6.
  *
- * [engine] is null until phase 5. Its step is then left out, and nothing counts as failed. It only ever gets the
- * canonical address of a clip whose real address is known.
+ * [engine] is null only in tests that have none. Then its step is left out, and nothing counts as failed. It only
+ * ever gets the canonical address of a clip whose real address is known.
  */
 class DetailsRunner(
     private val clips: ClipRepository,
@@ -45,64 +45,76 @@ class DetailsRunner(
             // Asked again after every clip: one that is saved meanwhile comes first.
             val clip = waiting.waitingForDetails().firstOrNull { it.id !in seen } ?: break
             seen += clip.id
-            val error = try {
+            val attempt = try {
                 details(clip, seen)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                ErrorCode.UNKNOWN
-            } ?: continue
-            clips.applyDetailsError(moved.current(clip.id), error)
-            if (error.isWorthAnotherTry) tryAgain = true
+                Attempt.Failed(ErrorCode.UNKNOWN)
+            }
+            when (attempt) {
+                Attempt.Done -> Unit
+                is Attempt.Failed -> {
+                    clips.applyDetailsError(moved.current(clip.id), attempt.code)
+                    if (attempt.code.isWorthAnotherTry) tryAgain = true
+                }
+                // The engine step has stored its failure already; storing it again would count a try twice.
+                is Attempt.Recorded -> if (attempt.worthAnotherTry) tryAgain = true
+            }
         }
         tryAgain
     }
 
-    /** What went wrong, or null. */
-    private suspend fun details(found: ClipEntity, seen: MutableSet<Long>): ErrorCode? {
+    private sealed interface Attempt {
+        /** Nothing went wrong. */
+        data object Done : Attempt
+
+        /** Something went wrong before the engine; the runner stores it. */
+        data class Failed(val code: ErrorCode) : Attempt
+
+        /** The engine step stored the failure on the clip; [worthAnotherTry] says whether to try again soon. */
+        data class Recorded(val worthAnotherTry: Boolean) : Attempt
+    }
+
+    private suspend fun details(found: ClipEntity, seen: MutableSet<Long>): Attempt {
         var clip = found
         if (clip.needsResolve) {
             val asked = ParsedLink(clip.platform, clip.mediaKey, clip.canonicalUrl, clip.originalUrl, needsResolve = true)
             val link = when (val answer = resolver.resolve(asked)) {
-                is Outcome.Err -> return answer.error.code
+                is Outcome.Err -> return Attempt.Failed(answer.error.code)
                 is Outcome.Ok -> answer.value
             }
             val remaining = clips.applyResolved(clip.id, link)
             moved.moved(clip.id, remaining)
             seen += remaining
-            clip = waiting.byId(remaining)?.takeIf { it.deletedAt == null } ?: return null
+            clip = waiting.byId(remaining)?.takeIf { it.deletedAt == null } ?: return Attempt.Done
         }
         if (clip.platform == Platform.YOUTUBE && clip.metaState == MetaState.PENDING) {
             val basic = try {
                 oembed.details(clip.canonicalUrl)
             } catch (_: IOException) {
-                return ErrorCode.OFFLINE
+                return Attempt.Failed(ErrorCode.OFFLINE)
             }
             if (basic != null) {
                 clips.applyBasic(clip.id, basic)
-                keepPicture(clip, OEmbedClient.pictures(clip.canonicalUrl))
+                keepPicture(clip.id, OEmbedClient.pictures(clip.canonicalUrl))
             }
         }
-        if (engine == null) return null
-        return when (val answer = engine.details(clip.canonicalUrl)) {
-            is Outcome.Err -> answer.error.code
-            is Outcome.Ok -> {
-                clips.applyDetails(clip.id, answer.value)
-                // The first picture stays when this one can't be had.
-                answer.value.thumbnailUrl?.let { keepPicture(clip, listOf(it)) }
-                null
-            }
-        }
+        val video = engine ?: return Attempt.Done
+        // Step 3 of TRD §7.6. Its address is the canonical one of a clip whose real address is known.
+        val step = EngineDetailsStep(video, clips) { id, address -> keepPicture(id, listOf(address)) }
+        if (step.run(clip.id, clip.canonicalUrl)) return Attempt.Done
+        return Attempt.Recorded(waiting.byId(clip.id)?.metaError?.isWorthAnotherTry == true)
     }
 
     /** A clip without a picture is fine; the site's tile stays. */
-    private suspend fun keepPicture(clip: ClipEntity, addresses: List<String>) {
-        val picture = thumbnails.fetch(clip.id, addresses) ?: return
+    private suspend fun keepPicture(clipId: Long, addresses: List<String>) {
+        val picture = thumbnails.fetch(clipId, addresses) ?: return
         // Read again: the quick lookup may have stored one a moment ago.
-        val before = waiting.byId(clip.id)?.thumbPath
-        clips.applyThumbnail(clip.id, picture.path, picture.width, picture.height, picture.averageColor)
+        val before = waiting.byId(clipId)?.thumbPath
+        clips.applyThumbnail(clipId, picture.path, picture.width, picture.height, picture.averageColor)
         // The clip may have been deleted meanwhile. Then nothing was changed, and nobody would ever remove the new file.
-        val now = waiting.byId(clip.id)?.thumbPath
+        val now = waiting.byId(clipId)?.thumbPath
         if (now != picture.path) thumbnails.delete(picture.path)
         if (before != null && before != now) thumbnails.delete(before)
     }

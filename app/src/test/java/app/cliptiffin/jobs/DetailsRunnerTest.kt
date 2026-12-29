@@ -5,6 +5,7 @@ import app.cliptiffin.core.AppError
 import app.cliptiffin.core.ErrorCode
 import app.cliptiffin.core.MetaState
 import app.cliptiffin.core.Outcome
+import app.cliptiffin.core.VideoQuality
 import app.cliptiffin.data.SaveResult
 import app.cliptiffin.data.db.ClipEntity
 import app.cliptiffin.engine.CaptionFile
@@ -14,6 +15,7 @@ import app.cliptiffin.engine.DownloadedMedia
 import app.cliptiffin.engine.EngineProgress
 import app.cliptiffin.engine.VideoEngine
 import app.cliptiffin.fakes.RouteToMockServer
+import app.cliptiffin.fakes.FakeVideoEngine
 import app.cliptiffin.files.Thumbnails
 import app.cliptiffin.link.LinkResolver
 import app.cliptiffin.link.OEmbedClient
@@ -211,6 +213,125 @@ class DetailsRunnerTest {
         assertThat(engine.asked).containsExactly("https://www.facebook.com/reel/1195289147628387", "https://www.youtube.com/watch?v=dQw4w9WgXcQ").inOrder()
     }
 
-    private fun details(title: String?, durationMs: Long?) =
-        ClipDetails("id", title, author = null, description = null, durationMs = durationMs, thumbnailUrl = null, isLive = false, sizes = emptyMap())
+    @Test
+    fun `TC-META-1 oEmbed, then the engine`() = sitesTest { rig, sites ->
+        val id = rig.saved("https://youtu.be/dQw4w9WgXcQ")
+        val before = mutableListOf<MetaState>()
+        val engine = FakeVideoEngine()
+        engine.onDetails = {
+            // The title and picture came first, so the clip shows them while the engine works.
+            before += rig.entity(id).metaState
+            Outcome.Ok(details(title = "How to soak rice", durationMs = 213_000, sizes = mapOf(VideoQuality.P720 to 7_000_000L)))
+        }
+        rig.runner(sites, engine).run()
+        assertThat(before).containsExactly(MetaState.BASIC)
+        val clip = rig.entity(id)
+        assertThat(clip.metaState).isEqualTo(MetaState.OK)
+        assertThat(clip.title).isEqualTo("How to soak rice")
+        assertThat(clip.thumbWidth to clip.thumbHeight).isEqualTo(320 to 180)
+        assertThat(clip.durationMs).isEqualTo(213_000)
+        assertThat(engine.urls).containsExactly("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+    }
+
+    @Test
+    fun `TC-META-6 fifteen clips, one engine call at a time, each address once`() = sitesTest { rig, sites ->
+        val ids = (1..15).map { rig.saved("https://youtu.be/AAAAAAAAA%02d".format(it)) }
+        val engine = FakeVideoEngine()
+        var running = 0
+        var most = 0
+        engine.onDetails = {
+            running++
+            most = maxOf(most, running)
+            try {
+                Outcome.Ok(details(title = "A clip", durationMs = 1_000))
+            } finally {
+                running--
+            }
+        }
+        assertThat(rig.runner(sites, engine).run()).isFalse()
+        assertThat(most).isEqualTo(1)
+        assertThat(engine.urls).hasSize(15)
+        assertThat(engine.urls.toSet()).hasSize(15)
+        assertThat(ids.map { rig.entity(it).metaState }.toSet()).containsExactly(MetaState.OK)
+    }
+
+    @Test
+    fun `TC-META-7 offline is asked again, three times in a row, then FAILED`() = sitesTest { rig, sites ->
+        val id = rig.saved("https://youtu.be/dQw4w9WgXcQ")
+        val engine = FakeVideoEngine()
+        engine.onDetails = { FakeVideoEngine.failed(ErrorCode.OFFLINE) }
+        val runner = rig.runner(sites, engine)
+        assertThat(runner.run()).isTrue()
+        assertThat(runner.run()).isTrue()
+        assertThat(runner.run()).isTrue()
+        assertThat(rig.entity(id).metaState).isEqualTo(MetaState.FAILED)
+        // The worker schedules one more run; that run finds nothing and ends the tries.
+        assertThat(runner.run()).isFalse()
+        assertThat(engine.urls).hasSize(3)
+    }
+
+    @Test
+    fun `TC-META-7 rate limited is not asked again by the next run`() = sitesTest { rig, sites ->
+        val id = rig.saved("https://youtu.be/dQw4w9WgXcQ")
+        val engine = FakeVideoEngine()
+        engine.onDetails = { FakeVideoEngine.failed(ErrorCode.RATE_LIMITED) }
+        val runner = rig.runner(sites, engine)
+        assertThat(runner.run()).isFalse()
+        assertThat(runner.run()).isFalse()
+        assertThat(engine.urls).hasSize(1)
+        assertThat(rig.entity(id).metaError).isEqualTo(ErrorCode.RATE_LIMITED)
+    }
+
+    @Test
+    fun `TC-SEC-8 a link that can't be resolved never reaches the engine`() = sitesTest { rig, sites ->
+        sites.location = "https://www.facebook.com/login/"
+        val id = rig.saved("https://www.facebook.com/share/r/1AbCdEfGhI/")
+        val engine = FakeVideoEngine()
+        rig.runner(sites, engine).run()
+        assertThat(rig.entity(id).metaError).isEqualTo(ErrorCode.LOGIN_REQUIRED)
+        assertThat(engine.urls).isEmpty()
+    }
+
+    @Test
+    fun `TC-SEC-8 every kind of link reaches the engine as its canonical address`() = sitesTest { rig, sites ->
+        rig.saved("https://youtu.be/dQw4w9WgXcQ")
+        rig.saved("https://www.youtube.com/watch?v=AAAAAAAAAAA")
+        rig.saved("https://www.youtube.com/shorts/BBBBBBBBBBB")
+        rig.saved("https://www.facebook.com/reel/1195289147628387")
+        rig.saved("https://www.facebook.com/share/r/1AbCdEfGhI/")
+        rig.saved("https://fb.watch/abcdefgh/")
+        val engine = FakeVideoEngine()
+        engine.onDetails = { Outcome.Ok(details(title = "A clip", durationMs = 1_000)) }
+        rig.runner(sites, engine).run()
+        assertThat(engine.urls).isNotEmpty()
+        assertThat(engine.urls.filter { "/share/" in it || "fb.watch" in it }).isEmpty()
+        assertThat(engine.urls.filterNot { it.startsWith("https://www.youtube.com/watch?v=") || it.startsWith("https://www.facebook.com/reel/") }).isEmpty()
+    }
+
+    @Test
+    fun `TC-META-1 a merged clip gets the details on the clip that stays`() = sitesTest { rig, sites ->
+        val old = rig.saved("https://www.facebook.com/reel/1195289147628387")
+        val new = rig.saved("https://www.facebook.com/share/r/1AbCdEfGhI/")
+        val engine = FakeVideoEngine()
+        engine.onDetails = { Outcome.Ok(details(title = "A reel", durationMs = 5_000)) }
+        rig.runner(sites, engine).run()
+        assertThat(rig.db.clips().byId(new)).isNull()
+        assertThat(rig.entity(old).metaState).isEqualTo(MetaState.OK)
+        assertThat(engine.urls).containsExactly(rig.entity(old).canonicalUrl)
+    }
+
+    @Test
+    fun `a clip that waited without an engine gets the details once there is one`() = sitesTest { rig, sites ->
+        val id = rig.saved("https://youtu.be/dQw4w9WgXcQ")
+        assertThat(rig.runner(sites).run()).isFalse()
+        assertThat(rig.entity(id).metaState).isEqualTo(MetaState.BASIC)
+        val engine = FakeVideoEngine()
+        engine.onDetails = { Outcome.Ok(details(title = "How to soak rice", durationMs = 213_000)) }
+        rig.runner(sites, engine).run()
+        assertThat(rig.entity(id).metaState).isEqualTo(MetaState.OK)
+        assertThat(engine.urls).hasSize(1)
+    }
+
+    private fun details(title: String?, durationMs: Long?, sizes: Map<VideoQuality, Long> = emptyMap()) =
+        ClipDetails("id", title, author = null, description = null, durationMs = durationMs, thumbnailUrl = null, isLive = false, sizes = sizes)
 }

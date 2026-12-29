@@ -1,0 +1,54 @@
+name: Live check of the engine
+
+# Asks the real sites, so it only ever starts by hand and never decides about a pull request.
+# The clips are in app/src/androidTest/assets/live-links.txt. The summary shows codes, numbers and host names, nothing else.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-spike
+  cancel-in-progress: true
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/gradle-setup
+
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build the test apps
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+
+      - name: Ask the sites
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          emulator-boot-timeout: 300
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: scripts/run_live_spike.sh
+
+      # No upload: the test results also hold the phone's log.
+      - name: Show the result
+        if: always()
+        run: |
+          report=$(find app/build/outputs/connected_android_test_additional_output -name live-spike.txt -print -quit)
+          python3 -B scripts/live_report.py "${report:-/dev/null}" >> "$GITHUB_STEP_SUMMARY"

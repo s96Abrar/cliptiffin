@@ -1,0 +1,5 @@
+# Public clips for the live check (docs/phases/phase-5.md, P5.8): name, address, what to do.
+# youtube: Blender Foundation, Creative Commons Attribution. short, facebook: NASA, not under copyright in the United States.
+youtube https://www.youtube.com/watch?v=aqz-KE-bpKQ details,captions
+short https://www.youtube.com/watch?v=k5Z7sFwFF7Q details,download
+facebook https://www.facebook.com/reel/2410752316408415 details,download

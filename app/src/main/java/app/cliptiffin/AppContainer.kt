@@ -19,7 +19,14 @@ import app.cliptiffin.data.SettingsRepository
 import app.cliptiffin.data.TranscriptRepository
 import app.cliptiffin.data.db.ClipTiffinDatabase
 import app.cliptiffin.data.settingsStore
+import app.cliptiffin.engine.AssetCaBundle
+import app.cliptiffin.engine.EngineGate
+import app.cliptiffin.engine.EngineReleases
+import app.cliptiffin.engine.EngineUpdater
+import app.cliptiffin.engine.LibraryProgram
 import app.cliptiffin.engine.VideoEngine
+import app.cliptiffin.engine.YtDlpEngine
+import app.cliptiffin.engine.YtDlpUpdater
 import app.cliptiffin.files.GalleryTarget
 import app.cliptiffin.files.PhoneFreeSpace
 import app.cliptiffin.files.PrivateTarget
@@ -99,8 +106,6 @@ class AppContainer(private val context: Context) {
     val workDetails: WorkDetailsScheduler by lazy { WorkDetailsScheduler({ WorkManager.getInstance(context) }, appScope) }
     val movedClips = MovedClips()
 
-    /** Phase 5 puts the engine here. */
-    private val engine: VideoEngine? = null
     val detailsRunner: DetailsRunner by lazy {
         DetailsRunner(clipRepository, database.clips(), resolver, OEmbedClient(http, dispatchers), Thumbnails(context, http, dispatchers), movedClips, engine)
     }
@@ -115,4 +120,28 @@ class AppContainer(private val context: Context) {
     fun libraryViewModel(saved: SavedStateHandle) = LibraryViewModel(clipRepository, jobRepository, finishedPrompt, deletedClips, messages, network, workDetails, appScope, saved)
     fun clipViewModel(clipId: Long) = ClipViewModel(clipId, clipRepository, finishedPrompt, deletedClips, messages, movedClips, network, appScope)
     fun settingsViewModel() = SettingsViewModel(transfer, context.contentResolver, messages, clock, dispatchers, appScope)
+
+    // --- Engine. Nothing here runs before the first engine call: opening the app must not touch it. ---
+
+    private val engineGate = EngineGate()
+    private val engineProgram by lazy { LibraryProgram(context) }
+
+    val engineUpdater: EngineUpdater by lazy {
+        YtDlpUpdater(
+            program = engineProgram,
+            certificates = AssetCaBundle(engineProgram.certificates) { context.assets.open("cacert.pem") },
+            releases = EngineReleases(http, clock),
+            gate = engineGate,
+            settings = settingsRepository,
+            dispatchers = dispatchers,
+            clock = clock,
+            // Runs while the engine is locked, so only ever queue work here.
+            onNewEngine = {
+                jobRepository.requeueOutdated()
+                clipRepository.retryDetails(atOnce = true)
+            },
+        )
+    }
+
+    val engine: VideoEngine by lazy { YtDlpEngine(engineProgram, engineUpdater, engineGate, dispatchers) }
 }

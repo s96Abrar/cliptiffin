@@ -239,7 +239,10 @@ fun repoCheck(name: String, script: String, what: String) = tasks.register<Exec>
 val checkForbidden = repoCheck("checkForbidden", "check_forbidden.py", "Fails on code the rules forbid.")
 val checkFixtures = repoCheck("checkFixtures", "check_fixtures.py", "Checks the test fixtures.")
 val checkWorkflows = repoCheck("checkWorkflows", "check_workflows.py", "Checks the GitHub workflows.")
+val checkLiveReport = repoCheck("checkLiveReport", "live_report.py", "Tests the filter of the live check on its examples.")
+checkLiveReport.configure { args("--self-test") }
 val checkManifest = repoCheck("checkManifest", "check_manifest.py", "Checks the merged release manifest.")
+val checkCacert = repoCheck("checkCacert", "check_cacert.py", "Checks the list of certificate authorities.")
 
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
@@ -254,7 +257,7 @@ androidComponents {
 val repoChecks = tasks.register("repoChecks") {
     group = "verification"
     description = "Runs every check in scripts/. Each one tests itself on its bad examples first."
-    dependsOn(checkForbidden, checkFixtures, checkWorkflows, checkManifest)
+    dependsOn(checkForbidden, checkFixtures, checkWorkflows, checkCacert, checkLiveReport, checkManifest)
 }
 tasks.named("check") { dependsOn(repoChecks) }
 
@@ -269,6 +272,7 @@ android {
         getByName("test").resources.directories += rootProject.file("docs/testing").path
         // The same fakes work on the emulator.
         getByName("androidTest").kotlin.directories += file("src/test/java/app/cliptiffin/fakes").path
+        getByName("androidTest").assets.directories += rootProject.file("docs/testing/fixtures").path
     }
 }
 

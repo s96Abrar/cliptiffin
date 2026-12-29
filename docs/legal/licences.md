@@ -29,7 +29,7 @@ The download library, `youtubedl-android`, is GPL-3.0, so an app that contains i
 | Schibsted Grotesk font | SIL OFL 1.1 | Yes, bundled with its licence file |
 | Material Symbols icons | Apache-2.0 | Yes |
 | `cacert.pem`, Mozilla's certificate list, taken from the `certifi` project | MPL-2.0 | Yes. The file stays unchanged and keeps its notice |
-| `ytdlp-signing-key.bin`, the public number of yt-dlp's signing key | A public key, from yt-dlp (Unlicense) | Yes |
+| The public number of yt-dlp's signing key, in `ReleaseVerifier.kt` | A public key, from yt-dlp (Unlicense) | Yes |
 
 Checked in each project's licence file or package data, except the individual libraries inside the Python bundle, which step P9.5 must list one by one. The engine is updated on the phone; a newer yt-dlp keeps the same licence, which P10.4 checks again.
 
