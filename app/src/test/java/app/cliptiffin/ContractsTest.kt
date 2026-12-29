@@ -15,7 +15,6 @@ import app.cliptiffin.core.NetworkMonitor
 import app.cliptiffin.core.NetworkState
 import app.cliptiffin.core.Outcome
 import app.cliptiffin.core.Platform
-import app.cliptiffin.core.Ready
 import app.cliptiffin.core.RetryPolicy
 import app.cliptiffin.core.ServiceId
 import app.cliptiffin.core.ThemeChoice
@@ -96,12 +95,6 @@ class ContractsTest {
         assertThat(clock.now()).isEqualTo(1_500)
         assertThat(monitor.state.value).isEqualTo(NetworkState.OFFLINE)
         assertThat(setOf(dispatchers.main, dispatchers.io, dispatchers.default)).containsExactly(main)
-    }
-
-    @Test
-    fun `TC-CON-1 unfinished parts are hidden`() {
-        assertThat(listOf(Ready.DOWNLOADS, Ready.WATCH_AND_SHARE, Ready.TEXT, Ready.STORAGE))
-            .containsExactly(true, true, true, true)
     }
 
     @Test

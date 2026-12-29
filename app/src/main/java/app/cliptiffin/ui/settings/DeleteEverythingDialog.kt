@@ -79,9 +79,9 @@ fun DeleteEverythingDialog(
  * in the app where something is typed: it stays above the keyboard, and its buttons stay in view when the text is large.
  */
 @Composable
-internal fun AskWordBody(onExport: () -> Unit, onDelete: () -> Unit, onClose: () -> Unit) {
+internal fun AskWordBody(onExport: () -> Unit, onDelete: () -> Unit, onClose: () -> Unit, typedAtStart: String = "") {
     val word = stringResource(R.string.dlg_wipe_word)
-    var typed by rememberSaveable { mutableStateOf("") }
+    var typed by rememberSaveable { mutableStateOf(typedAtStart) }
     SheetBody(stringResource(R.string.dlg_wipe_title), buttons = {
         // The word has to be exact, capitals included; spaces at its ends don't count.
         MainButton(stringResource(R.string.dlg_wipe_button), onDelete, enabled = typed.trim() == word, danger = true)

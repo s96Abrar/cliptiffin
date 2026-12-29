@@ -46,7 +46,6 @@ import app.cliptiffin.R
 import app.cliptiffin.core.JobState
 import app.cliptiffin.core.NetworkState
 import app.cliptiffin.core.Platform
-import app.cliptiffin.core.Ready
 import app.cliptiffin.data.ClipRow
 import app.cliptiffin.data.ClipView
 import app.cliptiffin.share.ShareKind
@@ -158,7 +157,7 @@ fun ClipTiffinRoot(container: AppContainer, toOpen: Opening?, onOpened: () -> Un
             is Opening.Read -> {
                 container.queueNotifier.opened(toOpen.clipId)
                 nav.open(Route.Clip(toOpen.clipId))
-                if (Ready.TEXT) nav.open(Route.Transcript(toOpen.clipId))
+                nav.open(Route.Transcript(toOpen.clipId))
             }
             is Opening.Share -> {
                 container.queueNotifier.opened(toOpen.clipId)
@@ -372,7 +371,7 @@ private fun Library(
             onAdd = { nav.open(Sheet.AddLink) },
             onRefresh = model::refresh,
             // A stored video or audio plays; otherwise the site opens. Also the Continue card and TalkBack.
-            onWatch = { row -> if (Ready.WATCH_AND_SHARE && row.playable) outside.play(row.id, soundOnly = false) else outside.watch(row.id) },
+            onWatch = { row -> if (row.playable) outside.play(row.id, soundOnly = false) else outside.watch(row.id) },
             onOpen = onOpen,
             onSelect = model::toggle,
             onSelectAll = model::selectAll,

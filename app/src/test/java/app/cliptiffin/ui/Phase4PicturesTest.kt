@@ -129,10 +129,10 @@ class Phase4PicturesTest {
         library("library-no-match", ready(LibraryFilter(platform = Platform.FACEBOOK), emptyList(), emptyList(), LibraryEmpty.NO_MATCH), listOf(Look.LIGHT))
 
     @Test
-    fun `TC-UI-1 settings`() = compose.matchesLooks("settings", Look.everywhere) {
+    fun `TC-UI-1 settings`() = compose.matchesLooks("settings-tab", Look.everywhere) {
         val state = rememberAppNavState()
         if (state.tab != Tab.SETTINGS) state.openTab(Tab.SETTINGS)
-        AppNav(state, { _, padding -> SettingsScreen(padding, "0.4.0 (42)", null, LibraryFileUiState(), emptyList(), SettingsActions()) }, {}) {}
+        AppNav(state, { _, padding -> SettingsScreen(padding, "0.4.0 (42)", Samples.settings, LibraryFileUiState(), listOf("en", "bn"), SettingsActions()) }, {}) {}
     }
 
     // --- Clip ---

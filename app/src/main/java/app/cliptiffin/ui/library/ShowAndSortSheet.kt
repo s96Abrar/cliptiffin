@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import app.cliptiffin.R
 import app.cliptiffin.core.JobType
 import app.cliptiffin.core.Platform
-import app.cliptiffin.core.Ready
 import app.cliptiffin.data.LibraryFilter
 import app.cliptiffin.data.LibrarySort
 import app.cliptiffin.ui.components.ClipSheet
@@ -89,15 +88,12 @@ internal fun ShowAndSortBody(choice: LibraryFilter, onChoice: (LibraryFilter) ->
             StatusPill(stringResource(R.string.filter_any), choice.platform == null, { onChoice(choice.copy(platform = null)) })
             Platform.entries.forEach { site -> StatusPill(siteName(site), site == choice.platform, { onChoice(choice.copy(platform = site)) }) }
         }
-        // Nothing can be on the phone before downloads work.
-        if (Ready.DOWNLOADS) {
-            Group(stringResource(R.string.filter_stored_heading)) {
-                JobType.entries.forEach { kind ->
-                    val on = kind in choice.stored
-                    TogglePill(kindName(kind), on, { onChoice(choice.copy(stored = if (on) choice.stored - kind else choice.stored + kind, nothingStored = false)) })
-                }
-                TogglePill(stringResource(R.string.filter_nothing_stored), choice.nothingStored, { onChoice(choice.copy(stored = emptySet(), nothingStored = !choice.nothingStored)) })
+        Group(stringResource(R.string.filter_stored_heading)) {
+            JobType.entries.forEach { kind ->
+                val on = kind in choice.stored
+                TogglePill(kindName(kind), on, { onChoice(choice.copy(stored = if (on) choice.stored - kind else choice.stored + kind, nothingStored = false)) })
             }
+            TogglePill(stringResource(R.string.filter_nothing_stored), choice.nothingStored, { onChoice(choice.copy(stored = emptySet(), nothingStored = !choice.nothingStored)) })
         }
         Group(stringResource(R.string.filter_length_heading)) {
             TogglePill(stringResource(R.string.filter_short), choice.underThreeMinutes, { onChoice(choice.copy(underThreeMinutes = !choice.underThreeMinutes)) })

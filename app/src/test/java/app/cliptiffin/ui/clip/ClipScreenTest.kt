@@ -260,7 +260,7 @@ class ClipScreenTest {
         compose.onNodeWithContentDescription("Audio, 50 percent").assertExists()
     }
 
-    // --- Text (phase 8, step E) ---
+    // --- Text ---
 
     private val said = mutableListOf<String>()
     private val textActions = ClipActions(
@@ -366,7 +366,7 @@ class ClipScreenTest {
         compose.runOnIdle { assertThat(said).containsExactly("help") }
     }
 
-    // --- Protected files (phase 9, step B) ---
+    // --- Protected files ---
 
     private val removed = mutableListOf<MediaKind>()
     private val fileActions = ClipActions(onRemove = { removed += it })

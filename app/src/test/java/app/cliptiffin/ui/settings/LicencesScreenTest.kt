@@ -18,7 +18,7 @@ import app.cliptiffin.ui.Samples
 import app.cliptiffin.ui.theme.ClipTiffinTheme
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -35,7 +35,14 @@ class LicencesScreenTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val licences = Licences(context.assets, AppDispatchers(Dispatchers.Unconfined, Dispatchers.Unconfined, Dispatchers.Unconfined))
-    private val parts: List<LicencePart> by lazy { runBlocking { licences.parts() } }
+    private val parts: List<LicencePart> by lazy { read { licences.parts() } }
+
+    /** Reads a suspending value for a test's set-up: the value is kept, the test scheduler runs the read to its end. */
+    private fun <T> read(block: suspend () -> T): T {
+        var value: T? = null
+        runTest { value = block() }
+        return checkNotNull(value)
+    }
 
     @Before
     fun pictures() = Samples.loadPicturesAtOnce()
@@ -60,11 +67,11 @@ class LicencesScreenTest {
     @Test
     fun `TC-SET-6 a part shows its licence, its first line of text, and the button gives its address`() {
         val part = parts.first { it.name == "ClipTiffin" }
-        val firstLine = runBlocking { licences.lines(part) }.first { it.isNotBlank() }
+        val firstLine = read { licences.lines(part) }.first { it.isNotBlank() }
         var projectTaps = 0
         compose.setContent {
             ClipTiffinTheme(darkTheme = false, reducedMotion = true) {
-                LicenceScreen(part, runBlocking { licences.lines(part) }, onProject = { projectTaps++ }, onBack = {})
+                LicenceScreen(part, read { licences.lines(part) }, onProject = { projectTaps++ }, onBack = {})
             }
         }
         compose.onNodeWithText(part.licence, substring = false).assertIsDisplayed()

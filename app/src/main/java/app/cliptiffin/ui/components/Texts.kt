@@ -16,7 +16,6 @@ import app.cliptiffin.core.JobType
 import app.cliptiffin.core.MetaState
 import app.cliptiffin.core.Platform
 import app.cliptiffin.core.VideoQuality
-import app.cliptiffin.core.Ready
 import app.cliptiffin.data.ClipRow
 import java.time.Instant
 import java.time.ZoneId
@@ -70,8 +69,8 @@ fun clipTitle(row: ClipRow): String {
     return stringResource(R.string.title_fallback, kind, saved)
 }
 
-/** Title and picture are on their way. Without the engine nobody looks for those of a Facebook video. */
-val ClipRow.detailsExpected: Boolean get() = metaState == MetaState.PENDING && (platform == Platform.YOUTUBE || Ready.ENGINE)
+/** Title and picture are on their way. */
+val ClipRow.detailsExpected: Boolean get() = metaState == MetaState.PENDING
 
 /** There is nothing to show as a title yet. */
 val ClipRow.detailsPending: Boolean get() = title == null && detailsExpected

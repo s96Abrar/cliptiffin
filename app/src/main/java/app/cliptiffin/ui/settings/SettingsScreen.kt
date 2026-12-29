@@ -262,7 +262,7 @@ private enum class Asked { EXPORT, IMPORT }
 /** The row of the engine. Its words say what the last check gave; "Check now" is there when it is useful. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun EngineRow(engine: EngineUiState, onCheckNow: () -> Unit, index: Int, count: Int) {
+internal fun EngineRow(engine: EngineUiState, onCheckNow: () -> Unit, index: Int, count: Int) {
     val context = LocalContext.current
     val (line, button, busy) = when {
         engine.check == EngineCheck.CHECKING -> Triple(stringResource(R.string.set_engine_checking), false, true)

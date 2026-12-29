@@ -39,7 +39,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import app.cliptiffin.R
-import app.cliptiffin.core.Ready
 import app.cliptiffin.data.ClipView
 import app.cliptiffin.share.ShareKind
 import app.cliptiffin.share.ShareTarget
@@ -119,7 +118,7 @@ private const val MOST_COLUMNS = 5
 /** Two by two, or rows when the text is large. */
 @Composable
 private fun Kinds(state: ShareUiState, onKind: (ShareKind) -> Unit) {
-    val kinds = ShareKind.entries.filter { it != ShareKind.TEXT || Ready.TEXT }
+    val kinds = ShareKind.entries
     if (LocalDensity.current.fontScale >= LargeText.CHOICES_STACK) {
         Column(Modifier.fillMaxWidth().selectableGroup()) {
             kinds.forEach { RadioRow(kindName(it), it == state.kind, { onKind(it) }, support = below(state.clip, it)) }

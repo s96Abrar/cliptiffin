@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.cliptiffin.core.ErrorCode
 import app.cliptiffin.core.JobType
+import app.cliptiffin.core.MediaKind
 import app.cliptiffin.core.MetaState
 import app.cliptiffin.core.Platform
 import app.cliptiffin.core.WatchState
@@ -61,4 +62,26 @@ object Samples {
     val pending get() = row(9, null, false, null, null, null, Platform.FACEBOOK, meta = MetaState.PENDING)
     val arabic get() = row(10, "train", false, "رحلة القطار الليلي عبر الجبال", "مقعد النافذة", 3_900, Platform.YOUTUBE)
     val long get() = row(11, "ridge", false, "Donaudampfschifffahrtsgesellschaftskapitänsmütze: everything that nobody ever told you about very long names", "The Association of People With Extremely Long Channel Names", 36_125, Platform.YOUTUBE, slots(SlotStatus.STORED, SlotStatus.STORED, SlotStatus.STORED))
+
+    /** S-09 with a quality chosen for YouTube and the default for Facebook; the engine last checked at the epoch. */
+    val settings get() = app.cliptiffin.ui.settings.SettingsUiState(
+        app.cliptiffin.data.Settings(qualityYouTube = app.cliptiffin.core.VideoQuality.P720),
+        app.cliptiffin.ui.settings.EngineUiState("2026.12.12", 0),
+        groqOn = false,
+        app.cliptiffin.files.StorageUsage(1_800_000_000, 240_000_000, 21_000_000_000),
+    )
+
+    /** S-14: five stored files, one of them protected, one with a Bangla title, all from watched clips. */
+    val storedFiles get() = listOf(
+        storedFile(1, "Ridge walk in the morning", 412_000_000, MediaKind.VIDEO),
+        storedFile(2, "Ridge walk in the morning", 38_000_000, MediaKind.AUDIO, protected = true),
+        storedFile(3, "পাহাড়ের পথে সূর্যোদয়", 211_000_000, MediaKind.VIDEO),
+        storedFile(4, "Repotting basil the easy way", 96_000_000, MediaKind.VIDEO),
+        storedFile(5, "Night train, window seat", 18_000_000, MediaKind.AUDIO),
+    )
+
+    private fun storedFile(id: Long, title: String, size: Long, kind: MediaKind, protected: Boolean = false) = app.cliptiffin.data.StoredFileRow(
+        mediaId = id, clipId = id, clipTitle = title, platform = Platform.YOUTUBE, savedAt = 0, thumbPath = null, kind = kind,
+        sizeBytes = size, isProtected = protected, watchState = WatchState.WATCHED,
+    )
 }

@@ -7,7 +7,6 @@ import androidx.compose.ui.res.stringResource
 import app.cliptiffin.R
 import app.cliptiffin.core.ErrorCode
 import app.cliptiffin.core.JobType
-import app.cliptiffin.core.Ready
 
 /** What a button under an error does. The screen decides how. */
 enum class ErrorAction(@param:StringRes val label: Int) {
@@ -74,12 +73,9 @@ fun ErrorCode.texts(): ErrorTexts = when (this) {
     ErrorCode.UNKNOWN -> texts(R.string.err_unknown_title, R.string.err_unknown_body, R.string.err_unknown_short, ErrorAction.TRY_AGAIN, ErrorAction.COPY_DETAILS)
 }
 
-/**
- * The actions for a job that failed. Audio has no quality to choose, and until the storage page is there (phase 9)
- * nothing can be freed: "Try again" stands in for both.
- */
+/** The actions for a job that failed. Audio has no quality to choose: "Try again" stands in for it. */
 fun ErrorCode.jobActions(type: JobType): List<ErrorAction> = texts().actions.map { action ->
-    val cannot = action == ErrorAction.CHOOSE_QUALITY && type != JobType.VIDEO || action == ErrorAction.FREE_UP_SPACE && !Ready.STORAGE
+    val cannot = action == ErrorAction.CHOOSE_QUALITY && type != JobType.VIDEO
     if (cannot) ErrorAction.TRY_AGAIN else action
 }.distinct()
 

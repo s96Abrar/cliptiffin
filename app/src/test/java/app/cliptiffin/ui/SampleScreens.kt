@@ -61,7 +61,7 @@ import app.cliptiffin.ui.components.siteName
 import app.cliptiffin.ui.theme.Corners
 import app.cliptiffin.ui.theme.Spacing
 
-// The building blocks put together the way the mockups do it, for looking at. The real screens come in later phases.
+// The building blocks put together the way the mockups do it, for looking at. The real screens are in the app.
 
 private val meta = mapOf(1L to "Facebook, saved just now", 2L to "YouTube, saved yesterday", 3L to "Facebook, saved Friday", 4L to "Opened in another app", 5L to "Facebook, saved Monday", 7L to "Opened in YouTube")
 

@@ -78,7 +78,6 @@ import app.cliptiffin.core.JobType
 import app.cliptiffin.core.MediaKind
 import androidx.compose.runtime.saveable.rememberSaveable
 import app.cliptiffin.core.MetaState
-import app.cliptiffin.core.Ready
 import app.cliptiffin.core.WatchState
 import app.cliptiffin.data.ClipRow
 import app.cliptiffin.data.ClipView
@@ -225,8 +224,8 @@ private fun Wide(row: ClipRow, ready: ClipUiState.Ready?, now: Long, actions: Cl
     }
 }
 
-/** The boxes of the page: text only once it is switched on (Ready.TEXT). */
-private val kinds get() = if (Ready.TEXT) JobType.entries else listOf(JobType.VIDEO, JobType.AUDIO)
+/** The boxes of the page: video, audio and text. */
+private val kinds = JobType.entries
 
 /** The picture: it plays a clip whose video or audio is stored, and otherwise opens the site. */
 @Composable
@@ -246,21 +245,19 @@ private fun TopButtons(clip: ClipView?, actions: ClipActions, modifier: Modifier
     Row(modifier.fillMaxWidth().padding(Spacing.inset), verticalAlignment = Alignment.CenterVertically) {
         PictureButton(R.drawable.ic_arrow_back, stringResource(R.string.a11y_back), actions.onBack)
         Spacer(Modifier.weight(1f))
-        if (Ready.WATCH_AND_SHARE) {
-            PictureButton(R.drawable.ic_share, stringResource(R.string.action_share), { if (clip != null) actions.onShare(null) })
-            Spacer(Modifier.width(Spacing.small))
-        }
+        PictureButton(R.drawable.ic_share, stringResource(R.string.action_share), { if (clip != null) actions.onShare(null) })
+        Spacer(Modifier.width(Spacing.small))
         Box {
             var open by remember { mutableStateOf(false) }
             PictureButton(R.drawable.ic_more_vert, stringResource(R.string.a11y_menu), { open = clip != null })
             DropdownMenu(open, { open = false }, shape = MaterialTheme.shapes.large, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                 MenuLine(R.string.action_rename, R.drawable.ic_edit) { open = false; actions.onRename() }
                 MenuLine(R.string.action_copy_link, R.drawable.ic_link) { open = false; actions.onCopyLink() }
-                if (Ready.TEXT && clip != null) {
+                if (clip != null) {
                     MenuLine(if (clip.hasTranscript) R.string.clip_replace_text else R.string.clip_add_text, R.drawable.ic_content_paste) { open = false; actions.onAddText() }
                     if (clip.hasTranscript) MenuLine(R.string.clip_remove_text, R.drawable.ic_delete) { open = false; askRemoveText = true }
                 }
-                if (Ready.DOWNLOADS && clip != null) {
+                if (clip != null) {
                     clip.video?.let { file ->
                         MenuText(stringResource(R.string.clip_remove_video, fileSize(file.sizeBytes)), R.drawable.ic_delete) {
                             open = false
@@ -318,14 +315,12 @@ private fun ColumnScope.Details(row: ClipRow, ready: ClipUiState.Ready?, now: Lo
     // One notice at a time: the details' one comes first, and only the four codes that show.
     if (error != null && row.metaState == MetaState.FAILED && error in SHOWN_ERRORS) {
         DetailsNotice(error, siteName(row.platform), actions, Modifier.padding(top = Spacing.large))
-    } else if (Ready.DOWNLOADS) {
+    } else {
         val failed = kinds.firstNotNullOfOrNull { type -> ready.jobs[type]?.takeIf { it.state == JobState.FAILED && it.error != null } }
         if (failed != null) JobNotice(failed, ready, now, actions, live, Modifier.padding(top = Spacing.large))
     }
-    if (Ready.DOWNLOADS) {
-        Spacer(Modifier.height(Spacing.section))
-        ClipBox(row, ready, now, actions, live)
-    }
+    Spacer(Modifier.height(Spacing.section))
+    ClipBox(row, ready, now, actions, live)
     Spacer(Modifier.height(Spacing.section))
     if (ready.askFinished) {
         // On a page with files it would stand half behind the navigation bar, and it is what the owner came back to.
@@ -365,7 +360,7 @@ private fun DetailsNotice(error: ErrorCode, site: String, actions: ClipActions, 
 private fun watchText(row: ClipRow) = stringResource(R.string.action_watch_in, siteName(row.platform))
 
 /** The video or audio is stored: the page offers to play it. */
-internal val ClipRow.plays get() = Ready.WATCH_AND_SHARE && playable
+internal val ClipRow.plays get() = playable
 
 /** The picture's own colour, very light, fading into the page. */
 private fun Modifier.tint(row: ClipRow): Modifier {
@@ -443,7 +438,7 @@ private fun ColumnScope.ClipBox(row: ClipRow, ready: ClipUiState.Ready, now: Lon
             stage = job?.stage,
             retryAt = clockTime(context, job?.error?.retryAtMs),
             unavailable = blocked,
-            playable = if (type == JobType.TRANSCRIPT) Ready.TEXT else Ready.WATCH_AND_SHARE,
+            playable = true,
             finishSetup = ready.finishSetup,
         )
     }
@@ -461,8 +456,7 @@ private fun ColumnScope.ClipBox(row: ClipRow, ready: ClipUiState.Ready, now: Lon
                 status == SlotStatus.FAILED -> buttons[type]?.firstOrNull()?.takeIf { it.enabled }?.onClick?.invoke()
                 status == SlotStatus.STORED -> when {
                     type == JobType.TRANSCRIPT -> actions.onRead()
-                    Ready.WATCH_AND_SHARE -> actions.onPlay(type == JobType.AUDIO)
-                    else -> menuFor = type
+                    else -> actions.onPlay(type == JobType.AUDIO)
                 }
                 else -> menuFor = type
             }
@@ -485,10 +479,8 @@ private fun ColumnScope.ClipBox(row: ClipRow, ready: ClipUiState.Ready, now: Lon
                         MenuLine(R.string.action_share, R.drawable.ic_share) { menuFor = null; actions.onShare(shareKindOf(type)) }
                         MenuLine(R.string.clip_remove_text, R.drawable.ic_delete, danger = true) { menuFor = null; askRemoveText = true }
                     } else if (status == SlotStatus.STORED) {
-                        if (Ready.WATCH_AND_SHARE) {
-                            MenuLine(R.string.action_play, R.drawable.ic_play_arrow_filled) { menuFor = null; actions.onPlay(type == JobType.AUDIO) }
-                            MenuLine(R.string.action_share, R.drawable.ic_share) { menuFor = null; actions.onShare(shareKindOf(type)) }
-                        }
+                        MenuLine(R.string.action_play, R.drawable.ic_play_arrow_filled) { menuFor = null; actions.onPlay(type == JobType.AUDIO) }
+                        MenuLine(R.string.action_share, R.drawable.ic_share) { menuFor = null; actions.onShare(shareKindOf(type)) }
                         MenuLine(R.string.action_remove_file, R.drawable.ic_delete, danger = true) {
                             menuFor = null
                             val file = if (type == JobType.VIDEO) clip.video else clip.audio

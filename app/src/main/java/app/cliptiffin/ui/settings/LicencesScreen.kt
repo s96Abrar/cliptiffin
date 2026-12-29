@@ -79,7 +79,7 @@ fun LicenceScreen(part: LicencePart?, lines: List<String>?, onProject: () -> Uni
                             part.note?.let {
                                 Text(it, Modifier.padding(top = Spacing.item), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            PlainButton(stringResource(R.string.licence_open_project), onProject, Modifier.padding(top = Spacing.item))
+                            PlainButton(stringResource(R.string.licence_open_project), onProject, Modifier.padding(top = Spacing.item), flushStart = true)
                         }
                     }
                 }

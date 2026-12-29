@@ -14,10 +14,12 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cliptiffin.core.ErrorCode
+import app.cliptiffin.core.MediaKind
 import app.cliptiffin.core.JobState
 import app.cliptiffin.core.JobType
 import app.cliptiffin.core.VideoQuality
 import app.cliptiffin.data.db.JobEntity
+import app.cliptiffin.data.db.MediaFileEntity
 import app.cliptiffin.testing.CleanApp
 import app.cliptiffin.testing.assertBelowClock
 import app.cliptiffin.testing.goBack
@@ -43,6 +45,8 @@ class UiWalkTest {
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
     private fun tapIcon(name: String) = compose.onNode(hasContentDescription(name) and hasClickAction()).performClick()
+    /** A row of the settings page may be below the fold on a small phone: the page scrolls to it first. */
+    private fun tapScrolled(text: String) = compose.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
 
     @Test
     fun TC_UI_2_walk_through_every_screen() = runTest {
@@ -123,6 +127,8 @@ class UiWalkTest {
             jobs.insert(JobEntity(clipId = ids[1], type = JobType.VIDEO, state = JobState.FAILED, quality = VideoQuality.P720, errorCode = ErrorCode.EXTRACTOR_OUTDATED, createdAt = now, updatedAt = now))
             jobs.insert(JobEntity(clipId = ids[2], type = JobType.VIDEO, state = JobState.FAILED, quality = VideoQuality.P720, errorCode = ErrorCode.RATE_LIMITED, retryAt = now + 3_600_000, createdAt = now, updatedAt = now))
             jobs.insert(JobEntity(clipId = ids[3], type = JobType.VIDEO, state = JobState.DONE, quality = VideoQuality.P720, createdAt = now, updatedAt = now))
+            // A stored video for the storage page: an invented private address, nothing that is really there.
+            clean.app.container.database.media().insert(MediaFileEntity(clipId = ids[3], kind = MediaKind.VIDEO, uri = "file:///data/user/0/app.cliptiffin/files/media/walk.mp4", inGallery = false, mime = "video/mp4", sizeBytes = 188_000_000, lastUsedAt = 0, createdAt = 0))
             tap("Downloads")
             compose.wait(hasText(clean.app.getString(R.string.dl_needs_you)))
             savePhoneScreenshot("walk-10-downloads")
@@ -130,7 +136,41 @@ class UiWalkTest {
             compose.onNode(hasText("Settings") and isSelectable()).performClick()
             compose.wait(hasText("Export library"))
             savePhoneScreenshot("walk-11-settings")
-            tap("How to save a clip")
+            // Storage, the theme, the licences and the danger row: each opens, is looked at, and goes back.
+            tapScrolled(clean.app.getString(R.string.store_title))
+            compose.wait(hasText(clean.app.getString(R.string.store_largest)))
+            compose.assertBelowClock(hasContentDescription(clean.app.getString(R.string.a11y_back)))
+            savePhoneScreenshot("walk-12-storage")
+            goBack()
+            compose.wait(hasText(clean.app.getString(R.string.set_export)))
+
+            tapScrolled(clean.app.getString(R.string.set_theme))
+            compose.wait(hasText(clean.app.getString(R.string.theme_light)) and isSelectable())
+            savePhoneScreenshot("walk-13-theme")
+            goBack()
+            compose.waitGone(hasText(clean.app.getString(R.string.theme_light)) and isSelectable())
+
+            tapScrolled(clean.app.getString(R.string.set_licences))
+            // "Licences" is also the settings row; a line only the list has tells the page is there.
+            compose.wait(hasText("youtubedl-android", substring = true))
+            compose.assertBelowClock(hasContentDescription(clean.app.getString(R.string.a11y_back)))
+            savePhoneScreenshot("walk-14-licences")
+            tap("ClipTiffin")
+            compose.wait(hasText(clean.app.getString(R.string.licence_open_project)))
+            compose.assertBelowClock(hasContentDescription(clean.app.getString(R.string.a11y_back)))
+            savePhoneScreenshot("walk-15-licence")
+            goBack()
+            compose.wait(hasText("youtubedl-android", substring = true))
+            goBack()
+            compose.wait(hasText(clean.app.getString(R.string.set_wipe)))
+
+            // The danger row opens a sheet. Its word is never typed here: that would end this test's own process.
+            tapScrolled(clean.app.getString(R.string.set_wipe))
+            compose.wait(hasText(clean.app.getString(R.string.dlg_wipe_stays)))
+            savePhoneScreenshot("walk-16-delete-everything")
+            compose.goBackPastKeyboard(hasText(clean.app.getString(R.string.dlg_wipe_stays)))
+
+            tapScrolled("How to save a clip")
             compose.wait(hasText("Pack it now", substring = true))
         }
     }
@@ -143,14 +183,14 @@ class UiWalkTest {
             compose.wait(hasText("Settings"))
             tap("Settings")
             compose.wait(hasText("Export library"))
-            tap("Export library")
+            tapScrolled(clean.app.getString(R.string.set_export))
             compose.wait(hasText(clean.app.getString(R.string.dlg_export_button)) and hasClickAction())
             tap(clean.app.getString(R.string.dlg_export_button))
             tapInOtherApp("Save") { it.isEnabled && it.text?.toString().equals("Save", ignoreCase = true) }
             compose.wait(hasText(clean.app.resources.getQuantityString(R.plurals.snack_exported, 6, 6)))
 
             clean.app.container.database.openHelper.writableDatabase.execSQL("DELETE FROM clip")
-            tap("Import library")
+            tapScrolled(clean.app.getString(R.string.set_import))
             compose.wait(hasText(clean.app.getString(R.string.dlg_import_button)) and hasClickAction())
             tap(clean.app.getString(R.string.dlg_import_button))
             tapInOtherApp("the exported file") { it.text?.startsWith("cliptiffin-library-") == true }

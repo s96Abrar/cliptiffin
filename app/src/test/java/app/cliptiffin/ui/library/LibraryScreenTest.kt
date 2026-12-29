@@ -223,7 +223,7 @@ class LibraryScreenTest {
         compose.runOnIdle { assertThat(asked).containsExactly("finished 7 false", "finished 7 true").inOrder() }
     }
 
-    // --- The offer of the clean-up (phase 9, step B) ---
+    // --- The offer of the clean-up ---
 
     @Test
     fun `the offer answers Turn on and No thanks`() {
