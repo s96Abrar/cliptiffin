@@ -5,9 +5,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.drawable.Drawable
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.core.content.FileProvider
+import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toFile
 import androidx.core.net.toUri
 import app.cliptiffin.R
@@ -46,10 +47,10 @@ class ShareOut(context: Context, private val media: MediaRepository, private val
         }
     }
 
-    /** The app's own picture, or null when it has gone meanwhile. */
-    suspend fun icon(target: ShareTarget): Drawable? = withContext(dispatchers.io) {
+    /** The app's own picture, [size] pixels wide, or null when it has gone meanwhile. */
+    suspend fun icon(target: ShareTarget, size: Int): Bitmap? = withContext(dispatchers.io) {
         try {
-            packages.getApplicationIcon(target.packageName)
+            packages.getApplicationIcon(target.packageName).toBitmap(size, size)
         } catch (_: PackageManager.NameNotFoundException) {
             null
         }

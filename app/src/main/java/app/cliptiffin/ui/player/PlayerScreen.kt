@@ -76,6 +76,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -262,7 +263,10 @@ private fun BottomLines(state: PlayerUiState.Ready, player: Player, actions: Pla
         // Wraps at 200 % text instead of squeezing the times.
         FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
             // The slider says the same in words.
-            Text("${clockText(at)} / ${clockText(length)}", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)
+            Row(Modifier.clearAndSetSemantics {}, Arrangement.spacedBy(Spacing.item)) {
+                Text(clockText(at), style = MaterialTheme.typography.labelLarge)
+                Text(clockText(length), color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelLarge)
+            }
             Row {
                 Speed(player, actions.onSpeed, onBusy)
                 if (state.hasTranscript && actions.onText != null) {
@@ -282,7 +286,7 @@ private fun Speed(player: Player, onSpeed: (Float) -> Unit, onBusy: (Boolean) ->
     val value = speedText(now)
     fun show(on: Boolean) { open = on; onBusy(on) }
     Box {
-        PlainButton(value, { show(true) }, Modifier.semantics { contentDescription = "$title, $value" }, icon = R.drawable.ic_speed)
+        PlainButton(value, { show(true) }, Modifier.semantics { contentDescription = title; stateDescription = value }, icon = R.drawable.ic_speed)
         DropdownMenu(open, { show(false) }, shape = MaterialTheme.shapes.large, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
             SPEEDS.forEach { speed ->
                 DropdownMenuItem(

@@ -48,7 +48,7 @@ sealed interface PlayerUiState {
 
 /**
  * Plays the copy on this phone. [start] when the screen can be seen, [stop] when it can't: only between the two there is a
- * player. Turning the phone calls neither, so the sound doesn't even stop. TRD sections 9A and 10A.
+ * player. Turning the phone calls neither, so the sound doesn't even stop. TRD section 9A.1.
  */
 class PlayerViewModel(
     private val asked: Long,

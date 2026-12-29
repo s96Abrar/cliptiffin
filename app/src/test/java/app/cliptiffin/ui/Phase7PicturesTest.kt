@@ -1,13 +1,23 @@
 package app.cliptiffin.ui
 
+import android.graphics.Color
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.core.graphics.createBitmap
 import app.cliptiffin.Look
+import app.cliptiffin.core.MediaKind
 import app.cliptiffin.core.Platform
+import app.cliptiffin.data.ClipView
+import app.cliptiffin.data.db.MediaFileEntity
 import app.cliptiffin.fakes.FakePlayer
 import app.cliptiffin.matchesLooks
+import app.cliptiffin.share.ShareKind
+import app.cliptiffin.share.ShareTarget
 import app.cliptiffin.ui.player.PlayerActions
 import app.cliptiffin.ui.player.PlayerScreen
 import app.cliptiffin.ui.player.PlayerUiState
+import app.cliptiffin.ui.shareout.ShareActions
+import app.cliptiffin.ui.shareout.ShareBody
+import app.cliptiffin.ui.shareout.stateOf
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -47,4 +57,27 @@ class Phase7PicturesTest {
 
     @Test
     fun `TC-UI-1 player, the file is damaged`() = player("player-damaged", PlayerUiState.CantPlay(row.copy(platform = Platform.FACEBOOK)), listOf(Look.LIGHT, Look.LARGE_TEXT))
+
+    // --- S-11 ---
+
+    private fun file(kind: MediaKind, bytes: Long) =
+        MediaFileEntity(clipId = row.id, kind = kind, uri = "", inGallery = true, mime = "", sizeBytes = bytes, lastUsedAt = 0, createdAt = 0)
+
+    private fun share(name: String, kind: ShareKind, video: Long? = null, looks: List<Look> = Look.everywhere) {
+        val clip = ClipView(row, "https://example.com/", "https://example.com/", null, emptyMap(), video?.let { file(MediaKind.VIDEO, it) }, null, false)
+        val apps = listOf(ShareTarget("a", "WhatsApp"), ShareTarget("b", "WhatsApp Business"), ShareTarget("c", "Facebook"))
+        compose.matchesLooks(name, looks, sheet = true) {
+            // Not the real apps' pictures: they aren't ours to put into the repository.
+            ShareBody(stateOf(clip, kind, apps), ShareActions(), icon = { app, size -> createBitmap(size, size).apply { eraseColor(if (app.packageName == "c") Color.BLUE else Color.GRAY) } })
+        }
+    }
+
+    @Test
+    fun `TC-UI-1 share the link`() = share("share-link", ShareKind.LINK, video = 188_000_000)
+
+    @Test
+    fun `TC-UI-1 share a large video`() = share("share-video", ShareKind.VIDEO, video = 188_000_000, looks = listOf(Look.LIGHT, Look.DARK))
+
+    @Test
+    fun `TC-UI-1 share a video that isn't here`() = share("share-missing", ShareKind.VIDEO, looks = listOf(Look.LIGHT, Look.LARGE_TEXT))
 }

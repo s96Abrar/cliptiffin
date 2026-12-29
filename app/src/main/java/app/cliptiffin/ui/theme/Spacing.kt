@@ -56,6 +56,9 @@ object Sizes {
     val playerButton = 72.dp
     val playerSkip = 56.dp
     val playerIcon = 40.dp
+    val shareKind = 68.dp
+    val shareCircle = 56.dp
+    val shareWay = 72.dp
     val pictureInset = 6.dp
     val playbackBar = 4.dp
     val wavyStroke = 4.dp

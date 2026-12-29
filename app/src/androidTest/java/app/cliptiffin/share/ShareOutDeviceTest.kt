@@ -8,15 +8,25 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Messenger
 import android.os.Process
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.cliptiffin.MainActivity
+import app.cliptiffin.core.JobType
 import app.cliptiffin.core.MediaKind
 import app.cliptiffin.core.Outcome
 import app.cliptiffin.testing.CleanApp
 import app.cliptiffin.testing.sampleBytes
+import app.cliptiffin.testing.savePhoneScreenshot
 import app.cliptiffin.testing.stored
+import app.cliptiffin.testing.wait
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import java.util.concurrent.ArrayBlockingQueue
@@ -31,8 +41,11 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ShareOutDeviceTest {
 
-    @get:Rule
+    @get:Rule(order = 0)
     val clean = CleanApp()
+
+    @get:Rule(order = 1)
+    val compose = createEmptyComposeRule()
 
     private val testApp = InstrumentationRegistry.getInstrumentation().context.packageName
 
@@ -98,5 +111,17 @@ class ShareOutDeviceTest {
         assertThat(got.getString("text")).isEqualTo("How to soak rice\nhttps://www.youtube.com/watch?v=aaaaaaaaaaa")
         assertThat(got.getString("read")).isNull()
         assertThat(got.getString("readOther")).isEqualTo("refused")
+    }
+
+    /** What "Share" in a notification opens, also after the process was killed: everything it needs is in the intent. */
+    @Test
+    fun TC_SHR_5_share_from_a_notification_opens_with_that_kind() = runTest {
+        val clip = clean.stored(clean.sampleBytes("sample-whole.mp4"))
+        ActivityScenario.launch<MainActivity>(MainActivity.sharing(clean.app, clip, JobType.VIDEO)).use {
+            compose.wait(hasText("Sends the video file", substring = true))
+            compose.onNode(hasText("Video") and isSelectable()).assertIsSelected()
+            compose.wait(hasText("More") and hasClickAction())
+            savePhoneScreenshot("share-6-video")
+        }
     }
 }

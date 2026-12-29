@@ -44,4 +44,12 @@ object Corners {
             bottomEnd = CornerSize(if (last) outer else inner),
             bottomStart = CornerSize(if (if (vertical) last else first) outer else inner),
         )
+
+    /** One piece of a connected grid. */
+    fun cell(top: Boolean, bottom: Boolean, start: Boolean, end: Boolean): CornerBasedShape = RoundedCornerShape(
+        topStart = CornerSize(if (top && start) groupOuter else groupInner),
+        topEnd = CornerSize(if (top && end) groupOuter else groupInner),
+        bottomEnd = CornerSize(if (bottom && end) groupOuter else groupInner),
+        bottomStart = CornerSize(if (bottom && start) groupOuter else groupInner),
+    )
 }

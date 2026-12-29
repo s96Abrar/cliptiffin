@@ -83,6 +83,9 @@ import app.cliptiffin.ui.save.SaveActions
 import app.cliptiffin.ui.save.SaveViewModel
 import app.cliptiffin.ui.settings.SettingsScreen
 import app.cliptiffin.ui.settings.SettingsViewModel
+import app.cliptiffin.ui.shareout.ShareActions
+import app.cliptiffin.ui.shareout.ShareSheet
+import app.cliptiffin.ui.shareout.ShareViewModel
 import app.cliptiffin.ui.shareout.shareKindOf
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -420,8 +423,27 @@ private fun Sheets(container: AppContainer, nav: AppNavState, library: LibraryVi
                 )
             }
         }
+        is Sheet.Share -> {
+            val owner = rememberViewModelStoreOwner()
+            val model = viewModel<ShareViewModel>(owner, factory = viewModelFactory { app, _ -> app.shareViewModel(sheet.clipId, sheet.first) })
+            val sharing by model.state.collectAsStateWithLifecycle()
+            val context = LocalContext.current
+            sharing?.let { now ->
+                ShareSheet(
+                    now,
+                    ShareActions(
+                        onKind = model::choose,
+                        onSend = { target -> model.send(target, context::startSafely, nav::closeSheet) },
+                        onCopy = { outside.copyLink(now.clip); nav.closeSheet() },
+                        onGet = { nav.closeSheet(); model.getThenShare() },
+                    ),
+                    container.shareOut::icon,
+                    onClose = nav::closeSheet,
+                )
+            }
+        }
         // Their phases add them here.
-        is Sheet.Share, is Sheet.TextHelp, is Sheet.AddText -> Unit
+        is Sheet.TextHelp, is Sheet.AddText -> Unit
     }
 }
 

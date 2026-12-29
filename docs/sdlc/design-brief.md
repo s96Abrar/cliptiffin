@@ -392,7 +392,7 @@ Curly apostrophes (’) need no escaping in XML. `%1$s` and `%1$d` are filled in
 | `app_name` | ClipTiffin |
 | `site_youtube`, `site_facebook` | YouTube, Facebook |
 | `nav_library`, `nav_downloads`, `nav_settings` | Library, Downloads, Settings |
-| `kind_video`, `kind_audio`, `kind_text` | Video, Audio, Text |
+| `kind_link`, `kind_video`, `kind_audio`, `kind_text` | Link, Video, Audio, Text |
 | `status_not_watched`, `status_watching`, `status_watched` | Not watched, Watching, Watched |
 | `action_open`, `action_done`, `action_close`, `action_cancel`, `action_undo` | Open, Done, Close, Cancel, Undo |
 | `action_not_now`, `action_no_thanks`, `action_turn_on` | Not now, No thanks, Turn on |
@@ -808,7 +808,7 @@ Title; the four kinds in a 2 × 2 `ChoiceGroup` (min height 68 dp, 3 dp apart, o
 - Selected: `primary`, fully round, `check` instead of the kind icon.
 - **Kind not on the phone:** the apps are replaced by one ink button, "Get video, then share". It closes the sheet and starts the download. When ready: snackbar "Video ready", **Share**, or a notification if the app isn't on screen.
 - Video over 100 MB: add `share_large`. TC-LIVE-3 may change the limit.
-- WhatsApp Business has its own circle, with the name Android gives it. Text can go to WhatsApp, Copy and More. Facebook is hidden for text. WhatsApp and Facebook are hidden when not installed.
+- WhatsApp Business has its own circle, with the name Android gives it. Copy is there for the link and the text only; a file can't be copied. Without `Ready.TEXT` there are three kinds, and the third fills its row. Text can go to WhatsApp, Copy and More. Facebook is hidden for text. WhatsApp and Facebook are hidden when not installed.
 
 ### S-12 Text help
 **Step A** and **Step B** as drawn; §8.7 has every text. If the owner leaves during step B, the sheet opens at step B next time, also after a restart, and the Text compartment says "Finish setup".

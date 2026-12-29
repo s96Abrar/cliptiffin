@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
@@ -101,10 +102,10 @@ class PlayerScreenTest {
         compose.onNode(hasContentDescription("50 seconds", substring = true)).performSemanticsAction(SemanticsActions.SetProgress) { it(80_000f) }
         compose.runOnIdle { assertThat(player.currentPosition).isEqualTo(80_000) }
 
-        compose.onNode(hasContentDescription("Speed, 1×")).performClick()
-        compose.onNode(hasText("1×") and hasContentDescription("Speed, 1×").not()).assertIsSelected()
+        compose.onNode(hasContentDescription("Speed") and hasStateDescription("1×")).performClick()
+        compose.onNode(hasText("1×") and hasContentDescription("Speed").not()).assertIsSelected()
         compose.onNode(hasText("1.5×")).performClick()
         compose.runOnIdle { assertThat(player.playbackParameters.speed).isEqualTo(1.5f) }
-        compose.onNode(hasContentDescription("Speed, 1.5×")).assertIsDisplayed()
+        compose.onNode(hasContentDescription("Speed") and hasStateDescription("1.5×")).assertIsDisplayed()
     }
 }

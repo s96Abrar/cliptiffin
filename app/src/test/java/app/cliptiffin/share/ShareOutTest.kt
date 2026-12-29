@@ -143,7 +143,7 @@ class ShareOutTest {
         assertThat(rig.shareOut.targets(ShareKind.VIDEO).map { it.label }).containsExactly("WhatsApp", "WA Business", "Facebook").inOrder()
         assertThat(rig.shareOut.targets(ShareKind.TEXT).map { it.packageName }).containsExactly("com.whatsapp", "com.whatsapp.w4b").inOrder()
         // Not installed: no picture, no crash.
-        assertThat(rig.shareOut.icon(ShareTarget("not.there", "x"))).isNull()
+        assertThat(rig.shareOut.icon(ShareTarget("not.there", "x"), 56)).isNull()
         assertThat(ComponentName(rig.context, ShareReceiverActivity::class.java).className).isEqualTo("app.cliptiffin.share.ShareReceiverActivity")
     }
 }
