@@ -7,7 +7,7 @@ import app.cliptiffin.core.MediaKind
 import app.cliptiffin.data.SaveResult
 import app.cliptiffin.data.db.MediaFileEntity
 import java.io.File
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -81,16 +81,20 @@ class MainActivityTest {
         wait(hasText("Start"))
         val activity = compose.activity
         val container = (activity.application as ClipTiffinApp).container
-        fun clip(n: Int, bytes: Long): Long = runBlocking {
+        suspend fun clip(n: Int, bytes: Long): Long {
             val id = (container.clipRepository.save("https://youtu.be/aaaaaaaaaa$n") as SaveResult.Saved).clipId
             val file = File(activity.filesDir, "media/$n.mp4").apply { parentFile!!.mkdirs(); writeText("x") }
             container.database.media().insert(
                 MediaFileEntity(clipId = id, kind = MediaKind.VIDEO, uri = Uri.fromFile(file).toString(), inGallery = false, mime = "video/mp4", sizeBytes = bytes, lastUsedAt = 0, createdAt = 0),
             )
-            id
+            return id
         }
-        val first = clip(1, 111_000_000)
-        val second = clip(2, 222_000_000)
+        var first = 0L
+        var second = 0L
+        runTest {
+            first = clip(1, 111_000_000)
+            second = clip(2, 222_000_000)
+        }
         val started = activity.intent
         fun tapShare(id: Long) = compose.runOnUiThread {
             InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(activity, MainActivity.sharing(activity, id, JobType.VIDEO))

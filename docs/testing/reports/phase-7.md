@@ -1,0 +1,42 @@
+# Phase 7 test report: Watch and share
+
+Date: 2026-12-29. Branch `phase-7-watch-share`.
+
+## What ran
+| Run | Result |
+|---|---|
+| `check assembleRelease assembleDebugAndroidTest` at the end | Passed. 652 JVM tests, 0 failed (650 before). Device tests compiled, not run here |
+| Share sheet pictures, recorded again and looked at | One row of equal columns (light, dark, RTL); two columns with whole names at 200 % text |
+| Code broken on purpose, one place at a time | See below |
+| GitHub jobs | |
+
+## Defects
+| # | Severity | Defect | State |
+|---|---|---|---|
+| 1 | High | With a share sheet open, "Share" in a second clip's notification kept the first clip's sheet: the wrong file could be sent | Fixed: a sheet that takes another's place starts afresh (`AppNav`) |
+| 2 | Low | Share sheet: targets unevenly spaced, "More" alone on a second row | Fixed |
+| 3 | Low | A title with line breaks went into the shared text as several lines | Fixed |
+| 4 | Test | `TC-JOB-2` failed now and then | Fixed, see below |
+| 5 | Test | The Downloads "groups" test took the first list with all groups, before the file sizes had arrived | Fixed: waits for the size |
+| 6 | Test | Device player tests: controls can hide before a slow phone looks; the last assertion of `TC-PLY-1` allowed only a few seconds for pausing | Fixed; not run |
+| 7 | Test | `TC-SHR-1`: the gallery may answer "no such file" instead of "refused" for another file | Both accepted for gallery files only; not run |
+| 8 | Low | A clip of a few seconds, or one played fast, can end between two looks of the player and so not become Watched | Open (by reading; not reproduced) |
+
+## The two tests that failed now and then
+Both were races in the tests, not in the queue. In a loop of 60 runs with 8 busy processes beside it, `TC-JOB-2` failed 16 times and the Downloads test once; after the fix, 0 of 100 each.
+
+`TC-JOB-2`: after a real wait, the fake engine went on on a database thread while the test's clock moved on the test thread. The listener noted the time when it got a value, not when it was sent, so it saw gaps under 500 ms and too few values. Engine loop and listener now both run on the test thread.
+
+## Broken on purpose
+Seen red: paused on return; player released; damaged told from gone; no write permission; the tidied address and not the shared one; immutable intents; play and share only through the door that isn't exported; "then share" on a running job; the two FileProvider folders; screen on only while playing; a vanished file forgotten; "then share" passed on. One stayed green (the phone's menu could offer ClipTiffin itself) and has an assertion now.
+
+## Checked, nothing found
+By reading, with the tests that exist: no title or link in logs; a locked screen shows neither title nor buttons; the shared link of an unresolved Facebook link has no marks of who shared it; the player is single on two quick taps (`launchSingleTop`); the Continue card's label and action use the same row, also after the file is removed. The "Text" button on the recorded player picture is the sample's: the app passes `onText = null`.
+
+## Not tested
+- All device tests, including the second app, the network switched off and the walk: no emulator here.
+- A damaged or zero-length file, audio focus and a start position beyond the end with the real player.
+- The real sites: not contacted on purpose.
+
+## Owner checks
+Those of `docs/phases/phase-7.md`, none ticked.
