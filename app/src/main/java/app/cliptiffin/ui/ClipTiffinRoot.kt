@@ -6,7 +6,9 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.OpenableColumns
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.core.net.toUri
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -76,6 +80,7 @@ import app.cliptiffin.ui.nav.Sheet
 import app.cliptiffin.ui.nav.Tab
 import app.cliptiffin.ui.nav.rememberAppNavState
 import app.cliptiffin.ui.save.AddLinkSheet
+import app.cliptiffin.ui.save.pastedText
 import app.cliptiffin.ui.save.SaveActions
 import app.cliptiffin.ui.save.SaveViewModel
 import app.cliptiffin.ui.settings.SettingsScreen
@@ -84,10 +89,17 @@ import app.cliptiffin.ui.shareout.ShareActions
 import app.cliptiffin.ui.shareout.ShareSheet
 import app.cliptiffin.ui.shareout.ShareViewModel
 import app.cliptiffin.ui.shareout.shareKindOf
+import app.cliptiffin.ui.transcript.AddTextSheet
+import app.cliptiffin.ui.transcript.AddTextViewModel
+import app.cliptiffin.ui.transcript.ServiceUiState
+import app.cliptiffin.ui.transcript.ServiceViewModel
+import app.cliptiffin.ui.transcript.TextHelpActions
+import app.cliptiffin.ui.transcript.TextHelpSheet
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Puts the screens together: gives each its ViewModel, and does what needs an Activity (starting other apps, the
@@ -420,10 +432,78 @@ private fun Sheets(container: AppContainer, nav: AppNavState, library: LibraryVi
                 )
             }
         }
-        // Their phases add them here.
-        is Sheet.TextHelp, is Sheet.AddText -> Unit
+        is Sheet.TextHelp -> TextHelp(container, nav, sheet.clipId)
+        is Sheet.AddText -> AddText(container, nav, sheet.clipId)
     }
 }
+
+/** S-12, steps A and B. Opened from a clip ([clipId]) or from Settings (null). It closes once the text is asked for. */
+@Composable
+private fun TextHelp(container: AppContainer, nav: AppNavState, clipId: Long?) {
+    val owner = rememberViewModelStoreOwner()
+    val model = viewModel<ServiceViewModel>(owner, factory = viewModelFactory { app, saved -> app.serviceViewModel(clipId, saved) })
+    val state by model.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val clipboard = remember(context) { context.getSystemService(ClipboardManager::class.java) }
+    val focused = LocalWindowInfo.current.isWindowFocused
+    // Whether there is a text on the clipboard, read from its description only: the text itself is read by Paste alone.
+    LifecycleResumeEffect(Unit) {
+        model.clipboard(clipboard.primaryClipDescription?.hasMimeType("text/*") == true)
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(focused) {
+        if (focused) model.clipboard(clipboard.primaryClipDescription?.hasMimeType("text/*") == true)
+    }
+    LaunchedEffect(state) { if (state == ServiceUiState.Done) nav.closeSheet() }
+    state?.let { now ->
+        TextHelpSheet(
+            now,
+            fromSettings = clipId == null,
+            TextHelpActions(
+                onSetUp = model::setUp,
+                onPasteText = clipId?.let { id -> { nav.open(Sheet.AddText(id)) } },
+                onOpenGroq = { model.opened(); context.startSafely(Intent(Intent.ACTION_VIEW, GROQ_KEYS.toUri())) },
+                onTerms = { context.startSafely(Intent(Intent.ACTION_VIEW, GROQ_TERMS.toUri())) },
+                onPasteCode = { pastedText(context)?.let(model::paste) },
+                onAgree = model::agree,
+                onClose = nav::closeSheet,
+            ),
+        )
+    }
+}
+
+/** "Add text" in S-12, or over a clip's page. Its own model: the next text starts with an empty field. */
+@Composable
+private fun AddText(container: AppContainer, nav: AppNavState, clipId: Long) {
+    val owner = rememberViewModelStoreOwner()
+    val model = viewModel<AddTextViewModel>(owner, factory = viewModelFactory { app, _ -> app.addTextViewModel(clipId) })
+    val state by model.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val name = withContext(container.dispatchers.io) { fileName(context, uri) }
+            model.pick(uri, name, nav::closeSheet)
+        }
+    }
+    AddTextSheet(
+        field = model.field,
+        state = state,
+        onPaste = { pastedText(context, AddTextViewModel.MOST_TYPED + 1)?.let(model::paste) },
+        onPick = { picker.launch(arrayOf("text/*", "application/x-subrip", "application/octet-stream")) },
+        onSave = { model.save(nav::closeSheet) },
+        onEdited = model::edited,
+        onReplace = { model.answerReplace(it, nav::closeSheet) },
+        onClose = nav::closeSheet,
+    )
+}
+
+/** The name the other app gives its file, or null. Read off the main thread by the caller. */
+private fun fileName(context: Context, uri: Uri): String? = runCatching {
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
+    }
+}.getOrNull()
 
 @Composable
 private fun FirstRun(outside: Outside, onDone: (pasting: Boolean) -> Unit) {
@@ -501,3 +581,7 @@ private fun rememberOutside(container: AppContainer): Outside {
 private fun fileSize(bytes: Long): String = Formatter.formatShortFileSize(LocalContext.current, bytes)
 
 private const val JSON = "application/json"
+
+/** Groq's pages for the code and for the data terms. Both are opened only by a tap of the owner. */
+private const val GROQ_KEYS = "https://console.groq.com/keys"
+private const val GROQ_TERMS = "https://console.groq.com/docs/your-data"
