@@ -71,9 +71,12 @@ class CleanApp : ExternalResource() {
 
 fun ComposeTestRule.wait(what: SemanticsMatcher) = waitUntil(15_000) { onAllNodes(what).fetchSemanticsNodes().isNotEmpty() }
 
+fun ComposeTestRule.waitGone(what: SemanticsMatcher) = waitUntil(15_000) { onAllNodes(what).fetchSemanticsNodes().isEmpty() }
+
 /** The whole screen with every window on it, also other apps', for ui-screens. */
 fun savePhoneScreenshot(name: String) {
     val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: return
+    SystemClock.sleep(700) // Compose knows a screen before the phone has drawn it
     val picture = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
     File(folder).mkdirs()
     File(folder, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }

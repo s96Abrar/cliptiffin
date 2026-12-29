@@ -16,6 +16,7 @@ import app.cliptiffin.testing.goBack
 import app.cliptiffin.testing.savePhoneScreenshot
 import app.cliptiffin.testing.tapInOtherApp
 import app.cliptiffin.testing.wait
+import app.cliptiffin.testing.waitGone
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -45,6 +46,7 @@ class UiWalkTest {
             compose.wait(hasText("Add a link"))
             savePhoneScreenshot("walk-02-add-link")
             goBack()
+            compose.waitGone(hasText("Add a link"))
             compose.wait(hasText("Nothing saved yet"))
             savePhoneScreenshot("walk-03-empty-library")
 
@@ -52,14 +54,16 @@ class UiWalkTest {
             compose.wait(hasContentDescription("One-pot chicken", substring = true))
             savePhoneScreenshot("walk-04-library")
             tapIcon("Show and sort")
-            compose.wait(hasText("Newest first"))
+            compose.wait(hasContentDescription("Newest first"))
             savePhoneScreenshot("walk-05-show-and-sort")
             goBack()
+            compose.waitGone(hasContentDescription("Newest first"))
 
             compose.onNode(hasContentDescription("One-pot chicken", substring = true) and hasClickAction()).performTouchInput { longClick(center) }
             compose.wait(hasText("1 selected"))
             savePhoneScreenshot("walk-06-selecting")
             goBack()
+            compose.waitGone(hasText("1 selected"))
 
             // The middle of a row is its text, so the clip opens.
             compose.onNode(hasContentDescription("One-pot chicken", substring = true) and hasClickAction()).performClick()
@@ -70,6 +74,7 @@ class UiWalkTest {
             compose.wait(hasText("Use the original name"))
             savePhoneScreenshot("walk-08-rename")
             goBack()
+            compose.waitGone(hasText("Use the original name"))
             tapIcon("More options")
             tap("Delete clip")
             compose.wait(hasText("Undo"))
