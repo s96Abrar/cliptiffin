@@ -13,6 +13,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cliptiffin.testing.CleanApp
 import app.cliptiffin.testing.goBack
+import app.cliptiffin.testing.goBackPastKeyboard
 import app.cliptiffin.testing.savePhoneScreenshot
 import app.cliptiffin.testing.tapInOtherApp
 import app.cliptiffin.testing.wait
@@ -73,8 +74,7 @@ class UiWalkTest {
             tap("Rename")
             compose.wait(hasText("Use the original name"))
             savePhoneScreenshot("walk-08-rename")
-            goBack()
-            compose.waitGone(hasText("Use the original name"))
+            compose.goBackPastKeyboard(hasText("Use the original name"))
             tapIcon("More options")
             tap("Delete clip")
             compose.wait(hasText("Undo"))

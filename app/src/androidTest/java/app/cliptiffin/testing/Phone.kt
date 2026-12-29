@@ -73,6 +73,14 @@ fun ComposeTestRule.wait(what: SemanticsMatcher) = waitUntil(15_000) { onAllNode
 
 fun ComposeTestRule.waitGone(what: SemanticsMatcher) = waitUntil(15_000) { onAllNodes(what).fetchSemanticsNodes().isEmpty() }
 
+/** Leaves a sheet with a text field: the phone's Back closes an open keyboard first and the sheet only then. */
+fun ComposeTestRule.goBackPastKeyboard(what: SemanticsMatcher) {
+    goBack()
+    val closed = runCatching { waitUntil(3_000) { onAllNodes(what).fetchSemanticsNodes().isEmpty() } }.isSuccess
+    if (!closed) goBack()
+    waitGone(what)
+}
+
 /** The whole screen with every window on it, also other apps', for ui-screens. */
 fun savePhoneScreenshot(name: String) {
     val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: return
