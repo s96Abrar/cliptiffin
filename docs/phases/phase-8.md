@@ -20,7 +20,7 @@ Branch `phase-8-transcripts`. Needs phases 1 to 7. Read `CLAUDE.md`, then this f
 | Read and Share in a notification | `AndroidQueueNotifier`, `MainActivity`, `ClipTiffinRoot` (`Opening.Read`) |
 | Clip page | `ClipViewModel`: `finishSetup`, `removeText` |
 | Test doubles | `FakeCipher`, `FakeTranscriptService`; `Rig.reader`, `Rig.serviceSheet`, `Rig.addText`, `Rig.searchPage` |
-| Device tests | `KeystoreCipherTest` (3), `MediaJoinerTest` (one more), `TextFlowTest` (2, **they need your screens**). `config/min-device-tests.txt` is 37 |
+| Device tests | `KeystoreCipherTest` (3), `MediaJoinerTest` (one more), `TextFlowTest` (2, **they need your screens**). `config/min-device-tests.txt` is 35 |
 
 **Not proven:** nothing ran on an emulator, and nobody has asked the real Groq. Its limits, and whether it takes `bn`, are owner check SP-3.
 
