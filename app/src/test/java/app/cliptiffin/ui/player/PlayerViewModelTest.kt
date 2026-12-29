@@ -46,7 +46,7 @@ class PlayerViewModelTest {
         val model = PlayerViewModel(
             clipId, atMs, soundOnly, rig.clips, rig.media, rig.jobs, rig.finished, rig.messages, rig.moved, saved,
             { FakePlayer().also { players += it } }, rig.appScope, { ticks.receive() },
-        ).also { store.put("player", it) }
+        ).also { store.put("player", rig.page(it)) }
 
         suspend fun ready(): FakePlayer {
             model.start()

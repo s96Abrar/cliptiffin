@@ -45,10 +45,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -171,9 +172,11 @@ class QueueRig(test: TestScope) {
         error("Never: $what")
     }
 
-    fun close() {
+    /** As in [Rig.close], but without the "process": what [KillingTarget] killed never ends. */
+    suspend fun close() = withContext(NonCancellable) {
         processScope.cancel()
         scope.cancel()
+        scope.coroutineContext.job.join()
         db.close()
     }
 }

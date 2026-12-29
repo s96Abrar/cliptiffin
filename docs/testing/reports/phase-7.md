@@ -10,6 +10,7 @@ Date: 2026-12-29. Branch `phase-7-watch-share`.
 | Code broken on purpose, one place at a time | See below |
 | GitHub jobs, first run | API 36 and 16 KB: 29 of 31 passed; two player tests ended with the player still open, so its last work ran on the test's thread. API 29 hung until the job's limit, with no hint where. `check`: a race in one Library test |
 | GitHub jobs, second run | All green: 31 device tests each on API 36, API 29 and 16 KB pages. The player tests now leave the player first. Whether that was also what hung on API 29 is likely but not proven; from now on a hang prints the test and what the app's threads wait for |
+| GitHub jobs, third run | API 36 and API 29 green (31 each). 16 KB: Android ended the app after two tests because the emulator had no memory left (`lowmemorykiller`), the same crash as once in phase 6; emulators now get 4 GB. `check`: an earlier test had closed its database while its screen still read from it; the shared test set-up now waits for that |
 
 ## Defects
 | # | Severity | Defect | State |

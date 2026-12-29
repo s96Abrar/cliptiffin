@@ -7,6 +7,8 @@ import android.content.IntentFilter
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import app.cliptiffin.core.AppDispatchers
 import app.cliptiffin.core.JobType
 import app.cliptiffin.core.MediaKind
@@ -45,16 +47,19 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import org.robolectric.Shadows.shadowOf
 
@@ -96,11 +101,16 @@ class Rig {
     fun prompt() = FinishedPrompt(clips, settings, outside, clock)
     val deleted = DeletedClips(clips, media, clock, laterScope)
 
-    fun library(saved: SavedStateHandle = SavedStateHandle()) = LibraryViewModel(clips, jobs, finished, deleted, messages, network, details, appScope, saved)
-    fun clipPage(id: Long) = ClipViewModel(id, clips, finished, deleted, messages, moved, network, media, jobs, settings, progress, jobDetails, appScope)
-    fun save(saved: SavedStateHandle = SavedStateHandle()) = SaveViewModel(clips, settings, network, finished, moved, appScope, saved)
+    private val pages = mutableListOf<ViewModel>()
 
-    fun sharePage(id: Long, first: ShareKind? = null) = ShareViewModel(id, first, clips, media, jobs, shareOut, messages, moved, dispatchers, appScope)
+    /** Every screen's logic goes through here, so that [close] can wait for it. */
+    fun <T : ViewModel> page(model: T): T = model.also { pages += it }
+
+    fun library(saved: SavedStateHandle = SavedStateHandle()) = page(LibraryViewModel(clips, jobs, finished, deleted, messages, network, details, appScope, saved))
+    fun clipPage(id: Long) = page(ClipViewModel(id, clips, finished, deleted, messages, moved, network, media, jobs, settings, progress, jobDetails, appScope))
+    fun save(saved: SavedStateHandle = SavedStateHandle()) = page(SaveViewModel(clips, settings, network, finished, moved, appScope, saved))
+
+    fun sharePage(id: Long, first: ShareKind? = null) = page(ShareViewModel(id, first, clips, media, jobs, shareOut, messages, moved, dispatchers, appScope))
 
     /** [n]: 1 to 9. Saved [n] minutes ago, so 1 is the newest. */
     suspend fun clip(
@@ -150,9 +160,11 @@ class Rig {
         })
     }
 
-    fun close() {
-        appScope.cancel()
-        laterScope.cancel()
+    /** Waits for whatever still reads: an answer from a closed database would fail some later test, in another class. */
+    suspend fun close() = withContext(NonCancellable) {
+        val scopes = pages.map { it.viewModelScope } + appScope + laterScope
+        scopes.forEach { it.cancel() }
+        scopes.forEach { it.coroutineContext.job.join() }
         db.close()
     }
 }
