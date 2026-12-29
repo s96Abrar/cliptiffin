@@ -145,9 +145,11 @@ class ClipViewModel(
                 }
             }
             // Enqueue changes nothing for a job that is still active, so that one goes first.
-            jobs.observe().first()
+            val active = jobs.observe().first()
                 .firstOrNull { it.clipId == clip && it.type == JobType.VIDEO && (it.state == JobState.QUEUED || it.state == JobState.RUNNING) }
-                ?.let { jobs.cancel(it.jobId) }
+            // The same quality again: what runs or waits stays, with what it has fetched and its leave to use mobile data.
+            if (active?.quality == quality) return@launch
+            active?.let { jobs.cancel(it.jobId) }
             jobs.enqueue(clip, JobType.VIDEO, quality)
         }
     }

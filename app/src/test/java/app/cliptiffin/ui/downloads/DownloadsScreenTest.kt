@@ -173,4 +173,20 @@ class DownloadsScreenTest {
         assertThat(asked).isEqualTo(1)
         assertThat(rig.db.jobs().queued()).hasSize(2)
     }
+
+    @Test
+    fun `no space can be tried again while there is no page to free it on`() {
+        show(DownloadsUiState(listOf(DownloadGroup.NEEDS_YOU to listOf(row(item(7, JobState.FAILED, ErrorCode.STORAGE_FULL))))))
+        compose.onNodeWithText("Try again").performClick()
+        assertThat(used).containsExactly("try 7")
+    }
+
+    @Test
+    fun `audio is never asked to choose a video quality`() {
+        val failed = item(8, JobState.FAILED, ErrorCode.MERGE_FAILED, type = JobType.AUDIO, quality = null)
+        show(DownloadsUiState(listOf(DownloadGroup.NEEDS_YOU to listOf(row(failed)))))
+        compose.onAllNodesWithText("Choose quality").assertCountEquals(0)
+        compose.onNodeWithText("Try again").performClick()
+        assertThat(used).containsExactly("try 8")
+    }
 }

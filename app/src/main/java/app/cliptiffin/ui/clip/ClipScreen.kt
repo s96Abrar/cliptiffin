@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,9 +100,11 @@ import app.cliptiffin.ui.theme.Sizes
 import app.cliptiffin.ui.theme.Spacing
 import app.cliptiffin.ui.theme.errorBody
 import app.cliptiffin.ui.theme.errorTitle
+import app.cliptiffin.ui.theme.jobActions
 import app.cliptiffin.ui.theme.text
 import app.cliptiffin.ui.theme.texts
 import java.util.Date
+import kotlinx.coroutines.delay
 
 @Immutable
 class ClipActions(
@@ -430,11 +433,11 @@ private fun JobNotice(job: DownloadItem, ready: ClipUiState.Ready, now: Long, ac
 private fun jobButtons(job: DownloadItem, now: Long, actions: ClipActions, live: ClipLive): List<NoticeAction> {
     val error = job.error ?: return emptyList()
     val site = siteName(job.platform)
-    return error.code.texts().actions.mapNotNull { action ->
+    return error.code.jobActions(job.type).mapNotNull { action ->
         when (action) {
             ErrorAction.CHOOSE_QUALITY -> NoticeAction(action.text(site), onClick = actions.onChooseQuality)
             ErrorAction.TRY_AGAIN, ErrorAction.TRY_NOW ->
-                NoticeAction(action.text(site), enabled = (error.retryAtMs ?: 0L) <= now, onClick = { actions.onTryJob(job.jobId) })
+                NoticeAction(action.text(site), enabled = hasPassed(error.retryAtMs, now), onClick = { actions.onTryJob(job.jobId) })
             ErrorAction.CHECK_NOW -> NoticeAction(action.text(site), onClick = actions.onCheckUpdate)
             ErrorAction.WATCH_IN_SITE -> NoticeAction(action.text(site), onClick = actions.onWatch)
             ErrorAction.COPY_DETAILS ->
@@ -442,6 +445,18 @@ private fun jobButtons(job: DownloadItem, now: Long, actions: ClipActions, live:
             else -> null
         }
     }
+}
+
+/** True from [time] on. Wakes the screen then, so "Try again" doesn't stay off while the owner looks at it. */
+@Composable
+private fun hasPassed(time: Long?, now: Long): Boolean {
+    if (time == null || time <= now) return true
+    var passed by remember(time, now) { mutableStateOf(false) }
+    LaunchedEffect(time, now) {
+        delay(time - now)
+        passed = true
+    }
+    return passed
 }
 
 @Composable

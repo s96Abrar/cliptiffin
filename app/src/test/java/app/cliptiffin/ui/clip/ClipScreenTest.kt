@@ -27,6 +27,13 @@ import app.cliptiffin.ui.theme.ClipTiffinTheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Rule
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import app.cliptiffin.core.AppError
+import app.cliptiffin.core.JobState
+import app.cliptiffin.core.JobType
+import app.cliptiffin.data.SlotStatus
+import app.cliptiffin.jobs.DownloadItem
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -131,5 +138,27 @@ class ClipScreenTest {
         compose.onAllNodes(hasClickAction()).assertCountEquals(2)
         compose.onNodeWithText("Delete clip").performClick()
         compose.runOnIdle { assertThat(answers).containsExactly(true) }
+    }
+
+    private fun failedAudio(code: ErrorCode, retryAt: Long? = null): ClipUiState.Ready {
+        val row = Samples.ridge.copy(slots = Samples.slots(audio = SlotStatus.FAILED, error = code))
+        val job = DownloadItem(3, row.id, "", null, row.platform, JobType.AUDIO, JobState.FAILED, null, null, false, AppError(code, retryAtMs = retryAt), 0)
+        return ready(row).copy(jobs = mapOf(JobType.AUDIO to job))
+    }
+
+    @Test
+    fun `no space can be tried again from the clip`() {
+        state = failedAudio(ErrorCode.STORAGE_FULL)
+        show()
+        button("Try again").assertExists()
+    }
+
+    @Test
+    fun `Try again wakes up when its time comes, with the clip still open`() {
+        state = failedAudio(ErrorCode.RATE_LIMITED, retryAt = 60_000)
+        show()
+        button("Try again").assertIsNotEnabled()
+        compose.mainClock.advanceTimeBy(61_000)
+        button("Try again").assertIsEnabled()
     }
 }

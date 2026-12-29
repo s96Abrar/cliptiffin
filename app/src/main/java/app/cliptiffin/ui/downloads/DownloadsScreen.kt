@@ -64,8 +64,8 @@ import app.cliptiffin.ui.theme.Spacing
 import app.cliptiffin.ui.theme.clipColors
 import app.cliptiffin.ui.theme.errorBody
 import app.cliptiffin.ui.theme.errorTitle
+import app.cliptiffin.ui.theme.jobActions
 import app.cliptiffin.ui.theme.text
-import app.cliptiffin.ui.theme.texts
 import kotlinx.coroutines.flow.first
 
 /**
@@ -243,7 +243,7 @@ private fun WorkingLine(item: DownloadItem, kind: String, progress: (Long) -> In
 /** The one button of a row that needs you: the first of the error's actions this page can do. Off while it waits. */
 @Composable
 private fun RowAction(code: ErrorCode, item: DownloadItem, row: DownloadRow, details: Map<Long, String>, checking: Boolean, actions: DownloadsActions, site: String) {
-    val button = code.texts().actions.firstNotNullOfOrNull { action ->
+    val button = code.jobActions(item.type).firstNotNullOfOrNull { action ->
         when (action) {
             ErrorAction.CHOOSE_QUALITY -> NeededButton(action.text(site), onClick = { actions.onQuality(item.clipId) })
             ErrorAction.TRY_AGAIN, ErrorAction.TRY_NOW ->

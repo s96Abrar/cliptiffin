@@ -16,6 +16,8 @@ import app.cliptiffin.testing.until
 import app.cliptiffin.ui.components.Words
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -177,5 +179,20 @@ class ClipViewModelTest {
         val model = rig.clipPage(id)
         val ready = model.ready { it.jobs[JobType.VIDEO]?.state == JobState.FAILED }
         assertThat(ready.jobs[JobType.VIDEO]!!.error!!.retryAtMs).isEqualTo(9_000_000L)
+    }
+
+    @Test
+    fun `getVideo with the same quality leaves the job and its mobile data alone`() = rigTest { rig ->
+        val id = rig.clip(1)
+        rig.jobs.enqueue(id, JobType.VIDEO, VideoQuality.P720)
+        val job = rig.db.jobs().ofType(id, JobType.VIDEO)!!.id
+        rig.jobs.useMobileData(job)
+        val model = rig.clipPage(id)
+        model.ready { it.jobs[JobType.VIDEO]?.state == JobState.QUEUED }
+        val before = rig.appScope.coroutineContext.job.children.toSet()
+        model.getVideo(VideoQuality.P720, remember = true)
+        rig.appScope.coroutineContext.job.children.filter { it !in before }.toList().joinAll()
+        assertThat(rig.settings.settings.first().qualityYouTube).isEqualTo(VideoQuality.P720)
+        assertThat(rig.db.jobs().byId(job)!!.allowMetered).isTrue()
     }
 }

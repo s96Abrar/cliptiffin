@@ -31,6 +31,7 @@ import app.cliptiffin.engine.EngineUpdater
 import app.cliptiffin.engine.VideoEngine
 import app.cliptiffin.files.FreeSpace
 import app.cliptiffin.files.MediaPublisher
+import app.cliptiffin.files.NEARLY_FULL_BYTES
 import app.cliptiffin.files.StoredMedia
 import app.cliptiffin.files.WorkDirs
 import app.cliptiffin.link.LinkResolver
@@ -210,7 +211,8 @@ class JobRunner(
         throw e
     } catch (_: Exception) {
         currentCoroutineContext().ensureActive()
-        failed(ErrorCode.UNKNOWN)                                       // its text could hold a link or a title
+        // The text could hold a link or a title. A full phone makes anything throw, and the owner can do something about that.
+        failed(if (freeSpace.bytes() < NEARLY_FULL_BYTES) ErrorCode.STORAGE_FULL else ErrorCode.UNKNOWN)
     } catch (_: LinkageError) {
         failed(ErrorCode.UNKNOWN)
     } catch (_: VirtualMachineError) {

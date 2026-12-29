@@ -6,6 +6,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.res.stringResource
 import app.cliptiffin.R
 import app.cliptiffin.core.ErrorCode
+import app.cliptiffin.core.JobType
+import app.cliptiffin.core.Ready
 
 /** What a button under an error does. The screen decides how. */
 enum class ErrorAction(@param:StringRes val label: Int) {
@@ -70,6 +72,15 @@ fun ErrorCode.texts(): ErrorTexts = when (this) {
     ErrorCode.DELETE_FAILED -> texts(R.string.err_delete_failed_title, R.string.err_delete_failed_body, null, ErrorAction.TRY_AGAIN)
     ErrorCode.CANCELLED -> texts(R.string.err_cancelled_title, null, R.string.err_cancelled_short)
     ErrorCode.UNKNOWN -> texts(R.string.err_unknown_title, R.string.err_unknown_body, R.string.err_unknown_short, ErrorAction.TRY_AGAIN, ErrorAction.COPY_DETAILS)
+}
+
+/**
+ * The actions for a job that failed. Audio has no quality to choose, and until the storage page is there (phase 9)
+ * "Free up space" would leave a full phone's job without any way on: both become "Try again".
+ */
+fun ErrorCode.jobActions(type: JobType): List<ErrorAction> = texts().actions.map { action ->
+    val cannot = action == ErrorAction.CHOOSE_QUALITY && type != JobType.VIDEO || action == ErrorAction.FREE_UP_SPACE && !Ready.STORAGE
+    if (cannot) ErrorAction.TRY_AGAIN else action
 }
 
 /** Fills in the title. [site] is "YouTube" or "Facebook". */

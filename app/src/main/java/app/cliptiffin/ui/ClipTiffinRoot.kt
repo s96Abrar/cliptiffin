@@ -228,7 +228,9 @@ private fun Clip(container: AppContainer, id: Long, known: ClipRow?, nav: AppNav
         )
     }
     ClipScreen(
-        state, known, rememberNow(container.clock), actions,
+        state, known,
+        // Read again when a job fails, so the wait for "Try again" counts from now.
+        rememberNow(container.clock, (state as? ClipUiState.Ready)?.jobs?.values?.map { it.error?.retryAtMs }), actions,
         percent = { jobId -> model.progress.value[jobId]?.percent },
         hasDetails = { jobId -> details.containsKey(jobId) },
     )

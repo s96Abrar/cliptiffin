@@ -481,6 +481,19 @@ class JobRunnerTest {
     }
 
     @Test
+    fun `a disk that fills up in the middle is said so, whatever throws`() = queueTest { rig ->
+        rig.space.bytes = 400_000_000
+        val id = rig.job(rig.clip(1))
+        rig.engine.onDownload = { _, _ ->
+            rig.space.bytes = 0
+            throw java.io.IOException("write failed")
+        }
+        rig.runner.runEligible()
+        assertThat(rig.row(id)!!.errorCode).isEqualTo(ErrorCode.STORAGE_FULL)
+        rig.assertNothingLeft(id)
+    }
+
+    @Test
     fun `what is fetched already counts as space`() = queueTest { rig ->
         val id = rig.job(rig.clip(1, sizesJson = """{"P720":2000}"""))
         val folder = rig.workDirs.dirFor(id)
