@@ -167,6 +167,12 @@ class SearchRepositoryTest {
         }
     }
 
+    /** A quote or a star inside a word would end the phrase that is built around it. */
+    @Test
+    fun `TC-SRCH-3 quotes and stars never reach the query`() {
+        assertThat(searchWords("say \"tom\" a\"b to*m ^x")).isEqualTo("\"say*\" \"tom*\" \"ab*\" \"tom*\" \" x*\"")
+    }
+
     @Test
     fun `TC-SRCH-4 old words go`() = runTest {
         val id = clip("a", savedAt = 1)
