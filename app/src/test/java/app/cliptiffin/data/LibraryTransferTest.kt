@@ -91,6 +91,20 @@ class LibraryTransferTest {
         override fun read(b: ByteArray, off: Int, len: Int): Int = len.also { b.fill(' '.code.toByte(), off, off + len) }
     }
 
+    // Android's JsonReader keeps every open bracket and every bare word in memory: a hostile file could use it all up.
+    @Test
+    fun `TC-LEX-2 nested too deep, a number without end, two lists`() = rigTest { rig ->
+        val one = """{"link":"https://youtu.be/dQw4w9WgXcQ"}"""
+        val bad = listOf(
+            library(one).dropLast(1) + ""","x":${"[".repeat(100)}${"]".repeat(100)}}""",
+            library(one).dropLast(1) + ""","x":${"1".repeat(2_000)}}""",
+            library(one).dropLast(1) + ""","clips":[$one]}""",
+        )
+        bad.forEach { assertThat(rig.transfer.import(it.byteInputStream())).isInstanceOf(Outcome.Err::class.java) }
+        assertThat(rig.all()).isEmpty()
+        assertThat(rig.import(library("""{"link":"https://youtu.be/dQw4w9WgXcQ","title":"${"[{".repeat(200)}"}""")).added).isEqualTo(1)
+    }
+
     @Test
     fun `values of the wrong kind are left out, not believed`() = rigTest { rig ->
         val now = rig.clock.now()

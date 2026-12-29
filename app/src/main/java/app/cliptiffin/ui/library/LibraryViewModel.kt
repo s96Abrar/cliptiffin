@@ -241,8 +241,9 @@ class LibraryViewModel(
 /** Shared by the library and the clip's own page. */
 internal suspend fun deleteWithUndo(ids: List<Long>, clips: ClipRepository, deleted: DeletedClips, messages: Messages) {
     clips.delete(ids)
-    messages.showUndo(Words.counted(R.plurals.snack_n_deleted, ids.size)) { clips.undoDelete(ids) }
+    // The clean-up is asked for before the message is there: whoever sees the message can count on it.
     deleted.removeAfter(messages.undoMs)
+    messages.showUndo(Words.counted(R.plurals.snack_n_deleted, ids.size)) { clips.undoDelete(ids) }
 }
 
 /** True when the owner narrowed the list. Sorting hides nothing. */

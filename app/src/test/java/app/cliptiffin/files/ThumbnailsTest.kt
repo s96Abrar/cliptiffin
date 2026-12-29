@@ -85,6 +85,17 @@ class ThumbnailsTest {
         assertThat(stored()).isEmpty()
     }
 
+    // The 6 MB of zeros above are no picture either way. This one is a good picture with 6 MB behind it.
+    @Test
+    fun `TC-META-3 the size limit holds for a good picture too, and for one with huge sides`() = runTest {
+        val padded = picture(320, 180, Color.BLUE) + ByteArray(6_000_000)
+        server.enqueue(MockResponse.Builder().chunkedBody(Buffer().write(padded), 65_536).build())
+        assertThat(thumbnails.fetch(7, listOf(address))).isNull()
+        server.enqueue(bytes(picture(20_001, 2, Color.BLUE)))
+        assertThat(thumbnails.fetch(7, listOf(address))).isNull()
+        assertThat(stored()).isEmpty()
+    }
+
     @Test
     fun `TC-META-3 only the sites' picture hosts, also after a redirect`() = runTest {
         assertThat(thumbnails.fetch(7, listOf("https://example.com/a.jpg", "file:///sdcard/a.jpg", "nothing"))).isNull()
@@ -102,7 +113,7 @@ class ThumbnailsTest {
         mapOf(
             "https://i.ytimg.com/a" to true, "https://i9.ytimg.com/a" to true, "https://scontent.xx.fbcdn.net/" to true, "http://i.ytimg.com/a" to false,
             "https://i.ytimg.com:8443/a" to false, "https://me@i.ytimg.com/a" to false, "https://ytimg.com.evil.example/a" to false, "https://evilytimg.com/a" to false,
-            "https://10.0.0.1/a" to false,
+            "https://10.0.0.1/a" to false, "https://fbcdn.net.evil.example" to false, "https://evilfbcdn.net" to false,
         ).forEach { (address, may) -> assertWithMessage(address).that(Thumbnails.mayFetch(address.toHttpUrl())).isEqualTo(may) }
     }
 

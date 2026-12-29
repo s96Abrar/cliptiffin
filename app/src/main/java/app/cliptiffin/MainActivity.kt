@@ -9,11 +9,16 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.CreationExtras
 import app.cliptiffin.ui.ClipTiffinRoot
 import app.cliptiffin.ui.theme.ClipTiffinTheme
+import app.cliptiffin.ui.withoutIntentExtras
 
 class MainActivity : ComponentActivity() {
     private var clipToOpen by mutableStateOf<Long?>(null)
+
+    override val defaultViewModelCreationExtras: CreationExtras
+        get() = super.defaultViewModelCreationExtras.withoutIntentExtras()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

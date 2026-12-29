@@ -18,7 +18,10 @@ class OpenOutside(context: Context) {
             // Facebook's own app understands the link it handed out better than the tidied one.
             Platform.FACEBOOK -> clip.originalUrl
             Platform.YOUTUBE -> if (atSeconds == null) clip.canonicalUrl else "${clip.canonicalUrl}&t=${atSeconds}s"
-        }.toUri().buildUpon().scheme("https").build()       // LinkParser also takes a link shared without the s
+        }.toUri().let {
+            // LinkParser also takes a link shared without the s, or with a name or a port before the path.
+            it.buildUpon().scheme("https").encodedAuthority(it.host).build()
+        }
         val anyone = Intent(Intent.ACTION_VIEW, address).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val own = Intent(anyone).setPackage(appOf(clip.row.platform))
         return listOf(own, anyone).firstOrNull { packages.resolveActivity(it, 0) != null }

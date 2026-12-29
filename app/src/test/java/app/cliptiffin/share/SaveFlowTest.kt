@@ -55,6 +55,32 @@ class SaveFlowTest {
 
     private suspend fun library() = app.container.clipRepository.library(LibraryFilter(LibraryTab.ALL)).first()
 
+    // The extras of an intent become a ViewModel's saved state unless the activity says otherwise.
+    @Test
+    fun `TC-SEC-3 extras named like the sheet's own state are ignored`() = runTest {
+        val older = (app.container.clipRepository.save("https://youtu.be/aaaaaaaaaaa") as SaveResult.Saved).clipId
+        val hostile = share {
+            putExtra(Intent.EXTRA_TEXT, link)
+            putExtra("savedClip", older)
+            putExtra("alreadySaved", true)
+        }
+        ActivityScenario.launch<ShareReceiverActivity>(hostile).use {
+            wait(hasContentDescription("Saved. YouTube video"))
+            assertThat(library()).hasSize(2)
+        }
+    }
+
+    @Test
+    fun `TC-SEC-3 extras of the wrong kind can't crash a screen`() = runTest {
+        ActivityScenario.launch<ShareReceiverActivity>(share { putExtra(Intent.EXTRA_TEXT, link); putExtra("savedClip", "x") }).use {
+            wait(hasContentDescription("Saved. YouTube video"))
+        }
+        app.container.settingsRepository.update { it.copy(firstRunDone = true) }
+        ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java).putExtra("filter", 1).putExtra("selected", "x")).use {
+            wait(hasContentDescription("Add a link"))
+        }
+    }
+
     @Test
     fun `TC-SAVE-1 share, Saved, Open`() = runTest {
         ActivityScenario.launch<ShareReceiverActivity>(share()).use { scenario ->

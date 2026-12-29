@@ -126,6 +126,8 @@ class LibraryViewModelTest {
         rig.messages.tapped(message)
         model.ready { it.rows.size == 8 }
 
+        five.forEach(model::toggle)
+        model.ready { it.selected.size == 5 }
         model.delete(five)
         val question = model.question.first { it != null }!!
         assertThat(question).isEqualTo(DeleteQuestion(five, 2_000, anyProtected = false))
@@ -134,7 +136,8 @@ class LibraryViewModelTest {
         message = rig.messages.current.first { it?.action == R.string.action_undo }!!
         assertThat(message.words).containsExactly(Words.counted(R.plurals.snack_n_deleted, 5))
         rig.messages.tapped(message)
-        model.ready { it.rows.size == 8 }
+        // Deleting ended the selection: what comes back with Undo isn't selected again.
+        assertThat(model.ready { it.rows.size == 8 }.selected).isEmpty()
     }
 
     @Test

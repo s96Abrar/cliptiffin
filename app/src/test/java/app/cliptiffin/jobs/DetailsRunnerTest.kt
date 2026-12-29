@@ -43,6 +43,7 @@ class DetailsRunnerTest {
         var picture: ByteArray? = png()
         var location: String? = "https://www.facebook.com/reel/1195289147628387/"
         var during: () -> Unit = {}
+        var whileResolving: () -> Unit = {}
         val route = RouteToMockServer(server)
         val client = OkHttpClient.Builder().addInterceptor(route).build()
 
@@ -54,7 +55,10 @@ class DetailsRunnerTest {
                     during()
                     picture?.let { MockResponse.Builder().body(Buffer().write(it)).build() } ?: MockResponse(code = 404)
                 }
-                else -> location?.let { MockResponse(code = 302, headers = headersOf("Location", it)) } ?: MockResponse(code = 200)
+                else -> {
+                    whileResolving()
+                    location?.let { MockResponse(code = 302, headers = headersOf("Location", it)) } ?: MockResponse(code = 200)
+                }
             }
         }
 
@@ -140,6 +144,16 @@ class DetailsRunnerTest {
         rig.runner(sites).run()
         assertThat(rig.db.clips().byId(id)).isNull()
         assertThat(rig.thumbs()).isEmpty()
+    }
+
+    // The engine only ever gets the address of a clip whose real address is known (rule 6).
+    @Test
+    fun `deleted while its real address is looked up, nothing more is asked for it`() = sitesTest { rig, sites ->
+        val id = rig.saved("https://www.facebook.com/share/r/1AbCdEfGhI/")
+        sites.whileResolving = { rig.db.openHelper.writableDatabase.execSQL("UPDATE clip SET deleted_at = 1 WHERE id = $id") }
+        val engine = FakeEngine(Outcome.Err(AppError(ErrorCode.UNKNOWN)))
+        rig.runner(sites, engine).run()
+        assertThat(engine.asked).isEmpty()
     }
 
     @Test

@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.CreationExtras
 import app.cliptiffin.ClipTiffinApp
 import app.cliptiffin.MainActivity
 import app.cliptiffin.R
@@ -20,12 +21,16 @@ import app.cliptiffin.ui.save.SaveViewModel
 import app.cliptiffin.ui.save.pastedText
 import app.cliptiffin.ui.theme.ClipTiffinTheme
 import app.cliptiffin.ui.viewModelFactory
+import app.cliptiffin.ui.withoutIntentExtras
 import kotlinx.coroutines.launch
 
 /** A see-through window over the app the owner comes from. It shows S-02, and leaves. */
 abstract class SaveActivity : ComponentActivity() {
 
     protected val model: SaveViewModel by viewModels { viewModelFactory { container, saved -> container.saveViewModel(saved) } }
+
+    override val defaultViewModelCreationExtras: CreationExtras
+        get() = super.defaultViewModelCreationExtras.withoutIntentExtras()
 
     /** Said instead of the usual words when there was no link. */
     protected open val noLinkText: Int? get() = null

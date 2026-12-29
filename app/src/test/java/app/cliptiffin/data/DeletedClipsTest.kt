@@ -51,8 +51,8 @@ class DeletedClipsTest {
         page.question.first { it != null }
         page.answerDelete(true) {}
         rig.messages.current.first { it != null }
-        rig.pass(11_000)
-        until { rig.db.clips().byId(id) == null }
+        // The wait may begin a moment after the message shows, on another thread. So the clock is moved until it ends.
+        until { rig.pass(11_000); rig.db.clips().byId(id) == null }
         until { rig.db.trash().all().isEmpty() }
         assertThat(rig.gallery.files).isEmpty()
     }

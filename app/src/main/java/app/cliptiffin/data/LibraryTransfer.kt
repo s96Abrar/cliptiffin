@@ -102,11 +102,16 @@ class LibraryTransfer(
         }
     }
 
-    /** False when the file is too large, or one text in it is: a reader has to hold a whole text in memory. */
+    /**
+     * False when the file is too large, or a text, a bare word or the nesting in it is: a reader has to hold a whole
+     * text or word in memory, and remembers every bracket that is still open.
+     */
     private fun copy(input: InputStream, to: File): Boolean = to.outputStream().use { out ->
         val buffer = ByteArray(64 * 1024)
         var total = 0L
         var text = 0
+        var bare = 0
+        var depth = 0
         var inText = false
         var escaped = false
         while (true) {
@@ -123,6 +128,15 @@ class LibraryTransfer(
                     byte == QUOTE -> inText = false
                 }
                 if (inText && ++text > MOST_TEXT_BYTES) return@use false
+                if (!inText) {
+                    when (byte.toChar()) {
+                        '[', '{' -> if (++depth > MOST_DEPTH) return@use false
+                        ']', '}' -> depth--
+                    }
+                    // Numbers, true, false and null.
+                    bare = if (byte.toChar() in BETWEEN) 0 else bare + 1
+                    if (bare > MOST_BARE_BYTES) return@use false
+                }
             }
             out.write(buffer, 0, read)
         }
@@ -139,7 +153,10 @@ class LibraryTransfer(
                 when (name) {
                     "format" -> format = json.text()
                     "version" -> version = json.number() ?: 0
-                    "clips" -> if (json.peek() == JsonToken.BEGIN_ARRAY) {
+                    // A second list would have its own count, and both would be read.
+                    "clips" -> if (amount >= 0) {
+                        return false
+                    } else if (json.peek() == JsonToken.BEGIN_ARRAY) {
                         amount = 0
                         json.readArray { if (++amount > MOST_CLIPS) return false; json.skipValue() }
                     } else {
@@ -368,6 +385,9 @@ class LibraryTransfer(
         private const val BATCH_LINES = 50_000
         private const val MOST_BYTES = 100_000_000L
         private const val MOST_TEXT_BYTES = 1_000_000
+        private const val MOST_DEPTH = 32
+        private const val MOST_BARE_BYTES = 100
+        private const val BETWEEN = " \t\r\n,:[]{}\""
         private const val MOST_CLIPS = 20_000
         private const val MOST_LINES = 100_000
         private const val MOST_LINE = 5_000

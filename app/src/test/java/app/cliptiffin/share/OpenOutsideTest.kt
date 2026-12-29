@@ -44,4 +44,11 @@ class OpenOutsideTest {
         val clip = rig.clips.clip(rig.clip(2, Platform.FACEBOOK)).first()!!.copy(originalUrl = "http://www.facebook.com/share/r/abc2/")
         assertThat(rig.outside.intent(clip)!!.dataString).isEqualTo("https://www.facebook.com/share/r/abc2/")
     }
+
+    @Test
+    fun `a name or a port in the shared link is not passed on`() = rigTest { rig ->
+        rig.install("org.example.browser")
+        val clip = rig.clips.clip(rig.clip(2, Platform.FACEBOOK)).first()!!.copy(originalUrl = "https://me:pw@www.facebook.com:8080/share/r/abc2/")
+        assertThat(rig.outside.intent(clip)!!.dataString).isEqualTo("https://www.facebook.com/share/r/abc2/")
+    }
 }
