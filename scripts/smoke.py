@@ -53,7 +53,11 @@ def scroll_to(what: str, seconds: int = 90) -> re.Match:
 
 def delete_everything(package: str, folder: pathlib.Path) -> None:
     """TC-SET-4 as the owner does it. No test inside the app can see its end: Android ends the app and its tests with it."""
-    tap(scroll_to(r"Delete everything"))
+    scroll_to(r"Delete everything")
+    # It can still lie behind the navigation bar. It is the last row, so one more swipe brings it to rest above the bar.
+    adb("shell", "input", "swipe", "540", "1500", "540", "700", "400")
+    time.sleep(2)
+    tap(wait_for(r"Delete everything"))
     field = re.compile(r'<node[^>]*class="android.widget.EditText"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
     end = time.monotonic() + 30
     while not (found := field.search(on_screen())):
