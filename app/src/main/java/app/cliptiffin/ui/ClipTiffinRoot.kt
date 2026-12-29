@@ -1,8 +1,11 @@
 package app.cliptiffin.ui
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -22,6 +25,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
@@ -30,6 +36,7 @@ import androidx.navigation.toRoute
 import app.cliptiffin.AppContainer
 import app.cliptiffin.BuildConfig
 import app.cliptiffin.R
+import app.cliptiffin.core.JobState
 import app.cliptiffin.core.NetworkState
 import app.cliptiffin.core.Platform
 import app.cliptiffin.data.ClipRow
@@ -46,8 +53,10 @@ import app.cliptiffin.ui.components.Messages
 import app.cliptiffin.ui.components.UndoHost
 import app.cliptiffin.ui.components.Words
 import app.cliptiffin.ui.components.clipTitle
+import app.cliptiffin.ui.downloads.DownloadsActions
 import app.cliptiffin.ui.downloads.DownloadsScreen
 import app.cliptiffin.ui.downloads.DownloadsViewModel
+import app.cliptiffin.ui.downloads.askForNotifications
 import app.cliptiffin.ui.firstrun.FirstRunScreen
 import app.cliptiffin.ui.library.LibraryActions
 import app.cliptiffin.ui.library.LibraryScreen
@@ -121,12 +130,13 @@ private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside)
     // One for the downloads tab and the clip page: "Check now" is off in both while it runs.
     val downloads = viewModel<DownloadsViewModel>(factory = viewModelFactory { app, _ -> app.downloadsViewModel() })
 
+    NotificationAsk(container)
     AppNav(
         state = nav,
         tabContent = { tab, padding ->
             when (tab) {
                 Tab.LIBRARY -> Library(container, library, state, nav, outside, padding) { tapped.clear(); tapped[it.id] = it; nav.open(Route.Clip(it.id)) }
-                Tab.DOWNLOADS -> DownloadsScreen(padding)
+                Tab.DOWNLOADS -> Downloads(container, downloads, nav, outside, padding)
                 Tab.SETTINGS -> Settings(nav, padding)
             }
         },
@@ -179,7 +189,7 @@ private fun Library(
             onOpenYouTube = if (outside.has(Platform.YOUTUBE)) ({ outside.openApp(Platform.YOUTUBE) }) else null,
         )
     }
-    LibraryScreen(state, now, offline, actions, padding)
+    LibraryScreen(state, now, offline, actions, padding, percent = { id -> container.jobRunner.progress.value[id]?.percent })
     question?.let { DeleteDialog(it, fileSize(it.bytes), model::answerDelete) }
 }
 
@@ -224,6 +234,64 @@ private fun Clip(container: AppContainer, id: Long, known: ClipRow?, nav: AppNav
     )
     question?.let { asked -> DeleteDialog(asked, fileSize(asked.bytes)) { yes -> model.answerDelete(yes, nav::back) } }
 }
+
+@Composable
+private fun Downloads(container: AppContainer, model: DownloadsViewModel, nav: AppNavState, outside: Outside, padding: PaddingValues) {
+    val state by model.state.collectAsStateWithLifecycle()
+    val checking by model.checking.collectAsStateWithLifecycle()
+    val details by model.details.collectAsStateWithLifecycle()
+    val mayNotify = rememberNotificationsAllowed()
+    val context = LocalContext.current
+    val actions = remember(model, nav, outside, context) {
+        DownloadsActions(
+            onOpen = { clipId -> nav.open(Route.Clip(clipId)) },
+            onQuality = { clipId -> nav.open(Sheet.Quality(clipId)) },
+            onCancel = model::cancel,
+            onMobileData = model::useMobileData,
+            onTry = model::tryAgain,
+            onCheckNow = model::checkNow,
+            onCopyDetails = { jobId -> model.details.value[jobId]?.let(outside::copyDetails) },
+            onNotificationSettings = {
+                context.startSafely(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
+            },
+            onCloseHint = model::closeHint,
+        )
+    }
+    DownloadsScreen(
+        state, progress = { id -> container.jobRunner.progress.value[id]?.percent }, details = details, checking = checking,
+        mayNotify = mayNotify, actions = actions, padding = padding,
+    )
+}
+
+/** Android's own question about notifications, asked once: at the first download that is queued or running. */
+@Composable
+private fun NotificationAsk(container: AppContainer) {
+    val context = LocalContext.current
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(container) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@LaunchedEffect
+        container.jobRepository.observe().first { items -> items.any { it.state == JobState.QUEUED || it.state == JobState.RUNNING } }
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        // The download starts whatever the answer is: nothing waits for the dialog.
+        askForNotifications(container.settingsRepository, granted) { ask.launch(Manifest.permission.POST_NOTIFICATIONS) }
+    }
+}
+
+/** Notifications may show: switched on for the app, and allowed by Android from Android 13. Checked again on resume. */
+@Composable
+private fun rememberNotificationsAllowed(): Boolean {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(notificationsAllowed(context)) }
+    LifecycleResumeEffect(context) {
+        allowed = notificationsAllowed(context)
+        onPauseOrDispose { }
+    }
+    return allowed
+}
+
+private fun notificationsAllowed(context: Context): Boolean =
+    NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+        (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
 
 @Composable
 private fun Settings(nav: AppNavState, padding: PaddingValues) {

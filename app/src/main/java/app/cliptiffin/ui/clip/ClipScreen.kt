@@ -458,7 +458,7 @@ private fun MenuText(text: String, @DrawableRes icon: Int, onClick: () -> Unit) 
 private fun fileSize(bytes: Long): String = Formatter.formatShortFileSize(LocalContext.current, bytes)
 
 /** A clock time in the phone's own format, or nothing. */
-private fun clockTime(context: Context, ms: Long?): String = ms?.let { DateFormat.getTimeFormat(context).format(Date(it)) }.orEmpty()
+internal fun clockTime(context: Context, ms: Long?): String = ms?.let { DateFormat.getTimeFormat(context).format(Date(it)) }.orEmpty()
 
 private fun kindOf(type: JobType): MediaKind = if (type == JobType.VIDEO) MediaKind.VIDEO else MediaKind.AUDIO
 
