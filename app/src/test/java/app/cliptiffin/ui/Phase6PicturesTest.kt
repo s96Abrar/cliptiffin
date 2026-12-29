@@ -145,7 +145,7 @@ class Phase6PicturesTest {
     // --- S-05 ---
 
     private fun quality(name: String, platform: Platform, sizes: Map<VideoQuality, Long>, saved: VideoQuality?, looks: List<Look> = Look.everywhere) =
-        compose.matchesLooks(name, looks) { QualityBody(platform, sizes, saved) { _, _ -> } }
+        compose.matchesLooks(name, looks, sheet = true) { QualityBody(platform, sizes, saved) { _, _ -> } }
 
     @Test
     fun `TC-UI-1 quality with sizes`() = quality(

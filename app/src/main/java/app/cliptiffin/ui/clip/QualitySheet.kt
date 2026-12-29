@@ -59,6 +59,7 @@ internal fun QualityBody(platform: Platform, sizes: Map<VideoQuality, Long>, sav
             count = 1,
             modifier = Modifier.padding(top = Spacing.large),
             support = stringResource(R.string.quality_remember_body),
+            inSheet = true,
         )
     }
 }

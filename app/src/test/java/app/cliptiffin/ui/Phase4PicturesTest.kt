@@ -172,12 +172,12 @@ class Phase4PicturesTest {
     fun `TC-UI-1 first run`() = compose.matchesLooks("first-run", Look.entries) { FirstRunScreen(listOf(Platform.YOUTUBE, Platform.FACEBOOK), {}, {}, {}) }
 
     @Test
-    fun `TC-UI-1 show and sort`() = compose.matchesLooks("filter-sheet", Look.everywhere) {
+    fun `TC-UI-1 show and sort`() = compose.matchesLooks("filter-sheet", Look.everywhere, sheet = true) {
         ShowAndSortBody(LibraryFilter(platform = Platform.YOUTUBE, stored = setOf(JobType.VIDEO)), {}, 7, {})
     }
 
     @Test
-    fun `TC-UI-1 rename`() = compose.matchesLooks("rename-sheet", lightAndDark) { RenameBody(rows[0].title!!) {} }
+    fun `TC-UI-1 rename`() = compose.matchesLooks("rename-sheet", lightAndDark, sheet = true) { RenameBody(rows[0].title!!) {} }
 
     private val done = SaveUiState.Done(rows[1], alreadySaved = false, firstEver = false, offline = false)
 

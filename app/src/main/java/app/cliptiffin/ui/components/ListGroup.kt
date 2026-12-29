@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -99,7 +100,10 @@ fun GroupItem(
     }
 }
 
-/** A setting that is on or off. The whole row is the switch. */
+/**
+ * A setting that is on or off. The whole row is the switch. [inSheet]: a sheet is as white as a group, so there the
+ * row gets the grey of the other choices. Without it, nothing shows why its words stand further in than the rest.
+ */
 @Composable
 fun GroupSwitch(
     title: String,
@@ -111,6 +115,7 @@ fun GroupSwitch(
     support: String? = null,
     enabled: Boolean = true,
     leading: @Composable (() -> Unit)? = null,
+    inSheet: Boolean = false,
 ) {
     val haptics = LocalHapticFeedback.current
     val change = { on: Boolean ->
@@ -126,7 +131,7 @@ fun GroupSwitch(
         leadingContent = leading?.let { { LeadingSlot(it) } },
         trailingContent = { ClipSwitch(checked, enabled) },
         verticalAlignment = Alignment.CenterVertically,
-        colors = groupColors(),
+        colors = groupColors(if (inSheet) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.clipColors.raised),
         contentPadding = GroupPadding,
     ) { GroupWords(title, support, oneLine = false, below = null) }
 }
@@ -180,15 +185,14 @@ private fun GroupWords(title: String, support: String?, oneLine: Boolean, below:
 }
 
 @Composable
-private fun groupColors(): ListItemColors {
-    val raised = MaterialTheme.clipColors.raised
+private fun groupColors(container: Color = MaterialTheme.clipColors.raised): ListItemColors {
     val colors = MaterialTheme.colorScheme
     return ListItemDefaults.segmentedColors(
-        containerColor = raised,
+        containerColor = container,
         contentColor = colors.onSurface,
         leadingContentColor = colors.onSurface,
         trailingContentColor = colors.onSurface,
-        selectedContainerColor = raised,
+        selectedContainerColor = container,
         selectedContentColor = colors.onSurface,
         selectedLeadingContentColor = colors.onSurface,
         selectedTrailingContentColor = colors.onSurface,
