@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tiffin carrier of the launcher icon, in one colour. Android draws only its shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:pathData="M8 38V17C8 9 15 4 24 4s16 5 16 13v21"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="3" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M13 20v-1a6 6 0 0 1 6-6h10a6 6 0 0 1 6 6v1z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M15 22h18a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H15a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M14.5 32h19a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1-1.5 1.5h-19a1.5 1.5 0 0 1-1.5-1.5v-2a1.5 1.5 0 0 1 1.5-1.5z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M13 39h22a5 5 0 0 1-5 5H18a5 5 0 0 1-5-5z" />
+</vector>

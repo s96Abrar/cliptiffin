@@ -3,5 +3,7 @@
 *.png binary
 *.jar binary
 *.p12 binary
+*.mp4 binary
+*.m4a binary
 # Test inputs must stay byte for byte as they are.
 docs/testing/fixtures/** -text

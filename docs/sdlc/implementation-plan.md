@@ -388,7 +388,7 @@ Traces: FR-08, FR-19
 
 ### P6.1 Joiner, with the second half of SP-1
 Traces: FR-08, FR-09, NFR-COMP-1
-- **Files:** `files/MediaJoiner.kt`, `files/AndroidMediaJoiner.kt`, `scripts/make-samples.sh`, `app/src/androidTest/assets/sample-video.mp4`, `sample-audio.m4a`; test: `fakes/FakeMediaJoiner.kt`.
+- **Files:** `files/MediaJoiner.kt`, `files/AndroidMediaJoiner.kt`, `scripts/make-samples.sh`, `app/src/androidTest/assets/sample-video.mp4`, `sample-audio.m4a`, `sample-whole.mp4`; test: `fakes/FakeMediaJoiner.kt`.
 - **Tasks:** TRD §8.4. The script makes the samples with ffmpeg test pictures and tones; ffmpeg runs on the computer, never in the app. If writing into a gallery item fails, use the fallback in §8.4. If joining fails altogether: stop and ask.
 - **Tests:** TC-ENG-5.
 - **Done when:** TC-ENG-5 passes on API 36, API 29 and the 16 KB image.
@@ -409,14 +409,14 @@ Traces: FR-10, FR-19
 
 ### P6.4 Workers and start-up recovery
 Traces: FR-10, FR-18, NFR-REL-1
-- **Files:** `jobs/WorkQueueScheduler.kt`, `QueueWorker.kt`, `QueueWakeWorker.kt`, `files/StartupRecovery.kt`, manifest.
+- **Files:** `jobs/DownloadQueue.kt`, `QueueWorks.kt`, `QueueWorker.kt`, `files/StartupRecovery.kt`, manifest.
 - **Tasks:** TRD §7.1, §7.2, §7.8. The foreground type for WorkManager's service in the manifest.
 - **Tests:** TC-JOB-8, TC-JOB-9, TC-JOB-10, TC-JOB-11, TC-JOB-14, TC-JOB-15, TC-JOB-20, TC-CLN-5, TC-SEC-4.
 - **Done when:** all pass, TC-JOB-14 on API 29 and 36.
 
 ### P6.5 Notifications
 Traces: FR-10
-- **Files:** `jobs/AndroidQueueNotifier.kt`.
+- **Files:** `jobs/QueueNotifier.kt`, `AndroidQueueNotifier.kt`, `DownloadNews.kt`.
 - **Tasks:** `POST_NOTIFICATIONS` in the manifest and in `config/manifest-allowlist.json`. The channels and texts of the brief. Permission asked once, after the first job is queued. Open screen → snackbar instead of notification. No "needs you" for `EXTRACTOR_OUTDATED`.
 - **Tests:** TC-JOB-13, TC-JOB-22.
 - **Done when:** both pass.

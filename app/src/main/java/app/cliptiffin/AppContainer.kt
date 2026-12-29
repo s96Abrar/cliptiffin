@@ -27,42 +27,57 @@ import app.cliptiffin.engine.LibraryProgram
 import app.cliptiffin.engine.VideoEngine
 import app.cliptiffin.engine.YtDlpEngine
 import app.cliptiffin.engine.YtDlpUpdater
+import app.cliptiffin.files.AndroidMediaJoiner
+import app.cliptiffin.files.FreeSpace
 import app.cliptiffin.files.GalleryTarget
+import app.cliptiffin.files.MediaPublisher
 import app.cliptiffin.files.PhoneFreeSpace
 import app.cliptiffin.files.PrivateTarget
+import app.cliptiffin.files.StartupRecovery
 import app.cliptiffin.files.Thumbnails
+import app.cliptiffin.files.WorkDirs
+import app.cliptiffin.jobs.AndroidQueueNotifier
 import app.cliptiffin.jobs.DetailsRunner
-import app.cliptiffin.jobs.JobCanceller
+import app.cliptiffin.jobs.DownloadNews
+import app.cliptiffin.jobs.DownloadQueue
 import app.cliptiffin.jobs.JobRepository
-import app.cliptiffin.jobs.QueueScheduler
+import app.cliptiffin.jobs.JobRunner
+import app.cliptiffin.jobs.QueueNotifier
+import app.cliptiffin.jobs.WorkManagerQueue
 import app.cliptiffin.jobs.WorkDetailsScheduler
 import app.cliptiffin.link.LinkResolver
 import app.cliptiffin.link.OEmbedClient
 import app.cliptiffin.share.OpenOutside
 import app.cliptiffin.ui.clip.ClipViewModel
 import app.cliptiffin.ui.components.Messages
+import app.cliptiffin.ui.downloads.DownloadsViewModel
 import app.cliptiffin.ui.library.LibraryViewModel
 import app.cliptiffin.ui.save.SaveViewModel
 import app.cliptiffin.ui.settings.SettingsViewModel
 import app.cliptiffin.watch.FinishedPrompt
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.plus
 import okhttp3.OkHttpClient
 
-/** Builds the objects the app shares. Workers and screens get them from ClipTiffinApp.container. */
-class AppContainer(private val context: Context) {
+/**
+ * Builds the objects the app shares. Workers and screens get them from ClipTiffinApp.container. What is open is replaced in
+ * the tests of the download worker, which must not ask a site.
+ */
+open class AppContainer(private val context: Context) {
 
     val dispatchers = AppDispatchers(main = Dispatchers.Main, io = Dispatchers.IO, default = Dispatchers.Default)
 
     val clock: Clock = SystemClock
 
-    val network: NetworkMonitor by lazy {
+    open val network: NetworkMonitor by lazy {
         AndroidNetworkMonitor(context.getSystemService(ConnectivityManager::class.java))
     }
 
-    val database: ClipTiffinDatabase by lazy { ClipTiffinDatabase.open(context) }
+    open val database: ClipTiffinDatabase by lazy { ClipTiffinDatabase.open(context) }
 
     private val http: OkHttpClient by lazy { OkHttpClient() }
 
@@ -72,19 +87,13 @@ class AppContainer(private val context: Context) {
 
     val privateFiles: PrivateTarget by lazy { PrivateTarget(context, dispatchers) }
 
-    val freeSpace: PhoneFreeSpace by lazy { PhoneFreeSpace(context) }
+    open val freeSpace: FreeSpace by lazy { PhoneFreeSpace(context) }
 
     private val settingsScope = CoroutineScope(SupervisorJob() + dispatchers.io)
 
-    val settingsRepository: SettingsRepository by lazy {
+    open val settingsRepository: SettingsRepository by lazy {
         SettingsRepository(settingsStore(context, settingsScope))
     }
-
-    // Phase 6 (downloads) replaces these two. Until then they do nothing.
-    private val queueScheduler = object : QueueScheduler {
-        override suspend fun schedule() = Unit
-    }
-    private val jobCanceller = JobCanceller { }
 
     val clipRepository: ClipRepository by lazy { ClipRepository(database, workDetails, clock) }
 
@@ -92,7 +101,10 @@ class AppContainer(private val context: Context) {
         MediaRepository(database, gallery, privateFiles, freeSpace, clock)
     }
 
-    val jobRepository: JobRepository by lazy { JobRepository(database, queueScheduler, jobCanceller, clock) }
+    /** A button of the library only needs the rows. What runs them is made when the first of these two is called. */
+    val jobRepository: JobRepository by lazy {
+        JobRepository(database, { downloadQueue.schedule() }, { downloadQueue.cancel(it) }, clock)
+    }
 
     val transcriptRepository: TranscriptRepository by lazy { TranscriptRepository(database, clock) }
 
@@ -113,7 +125,7 @@ class AppContainer(private val context: Context) {
     val openOutside: OpenOutside by lazy { OpenOutside(context) }
     val finishedPrompt: FinishedPrompt by lazy { FinishedPrompt(clipRepository, settingsRepository, openOutside, clock) }
     val messages: Messages by lazy { Messages(clock, appScope + dispatchers.main, Messages.recommendedBy(context)) }
-    val deletedClips: DeletedClips by lazy { DeletedClips(clipRepository, mediaRepository, clock, appScope) }
+    val deletedClips: DeletedClips by lazy { DeletedClips(clipRepository, mediaRepository, clock, appScope) { jobRunner.removeLeftovers() } }
     val transfer: LibraryTransfer by lazy { LibraryTransfer(database, workDetails, clock, dispatchers) }
 
     fun saveViewModel(saved: SavedStateHandle) = SaveViewModel(clipRepository, settingsRepository, network, finishedPrompt, movedClips, appScope, saved)
@@ -143,5 +155,37 @@ class AppContainer(private val context: Context) {
         )
     }
 
-    val engine: VideoEngine by lazy { YtDlpEngine(engineProgram, engineUpdater, engineGate, dispatchers) }
+    open val engine: VideoEngine by lazy { YtDlpEngine(engineProgram, engineUpdater, engineGate, dispatchers) }
+
+    // --- Downloads (phase 6) ---
+
+    /** Is the app itself on the screen? The save sheet over another app doesn't count. */
+    val isInFront = MutableStateFlow(false)
+
+    private val workDirs by lazy { WorkDirs(File(context.cacheDir, "work")) }
+
+    val queueNotifier: QueueNotifier by lazy { AndroidQueueNotifier(context) }
+
+    private val downloadNews by lazy {
+        DownloadNews(messages, queueNotifier, isInFront, context::getString)
+    }
+
+    val jobRunner: JobRunner by lazy {
+        JobRunner(
+            db = database, clips = clipRepository, media = mediaRepository, moved = movedClips, engine = engine, resolver = resolver, updater = engineUpdater,
+            publisher = MediaPublisher(database, AndroidMediaJoiner(freeSpace, dispatchers), gallery, privateFiles, freeSpace, clock),
+            workDirs = workDirs, network = network, settings = settingsRepository, freeSpace = freeSpace, dispatchers = dispatchers, clock = clock,
+            onEnded = downloadNews::tell,
+        )
+    }
+
+    fun downloadsViewModel() = DownloadsViewModel(jobRepository, jobRunner.progress, jobRunner.details, engineUpdater, settingsRepository, network, messages, clock, appScope)
+
+    val downloadQueue: DownloadQueue by lazy {
+        val recovery = StartupRecovery(database, clipRepository, mediaRepository, workDirs, gallery, privateFiles, context.filesDir, context.cacheDir, dispatchers, clock)
+        DownloadQueue(
+            works = WorkManagerQueue(database.jobs(), settingsRepository, clock) { WorkManager.getInstance(context) },
+            network = network, runner = jobRunner, recovery = recovery::run,
+        )
+    }
 }

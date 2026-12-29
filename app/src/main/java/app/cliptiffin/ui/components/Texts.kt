@@ -5,6 +5,7 @@ import android.text.BidiFormatter
 import android.text.TextDirectionHeuristics
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -14,6 +15,7 @@ import app.cliptiffin.R
 import app.cliptiffin.core.JobType
 import app.cliptiffin.core.MetaState
 import app.cliptiffin.core.Platform
+import app.cliptiffin.core.VideoQuality
 import app.cliptiffin.core.Ready
 import app.cliptiffin.data.ClipRow
 import java.time.Instant
@@ -36,6 +38,16 @@ fun kindName(type: JobType): String = stringResource(
         JobType.TRANSCRIPT -> R.string.kind_text
     },
 )
+
+/** "1080p", for a sentence or the box. The sheet has longer names. Not for Facebook, which has only two sizes. */
+@get:StringRes
+val VideoQuality.shortName: Int
+    get() = when (this) {
+        VideoQuality.BEST -> R.string.quality_short_1080
+        VideoQuality.P720 -> R.string.quality_720
+        VideoQuality.P480 -> R.string.quality_480
+        VideoQuality.DATA_SAVER -> R.string.quality_short_360
+    }
 
 @DrawableRes
 fun kindIcon(type: JobType): Int = when (type) {

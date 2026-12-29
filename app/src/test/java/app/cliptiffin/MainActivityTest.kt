@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
 import app.cliptiffin.testing.NoRealWork
 import app.cliptiffin.ui.theme.phoneWantsReducedMotion
 import com.google.common.truth.Truth.assertThat
@@ -34,6 +35,20 @@ class MainActivityTest {
         wait(hasText("Downloads"))
         compose.onNode(hasText("Downloads") and hasClickAction()).performClick()
         compose.activityRule.scenario.recreate()
+        wait(hasText("Downloads") and isHeading())
+    }
+
+    @Test
+    fun `a tap on a notification opens the downloads, also while the app is open`() {
+        wait(hasText("Start"))
+        compose.onNode(hasText("Start")).performClick()
+        wait(hasText("Downloads"))
+        val activity = compose.activity
+        val first = activity.intent
+        compose.runOnUiThread {
+            InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(activity, MainActivity.openingDownloads(activity))
+            activity.intent = first                                     // the rule knows the activity by its intent
+        }
         wait(hasText("Downloads") and isHeading())
     }
 

@@ -7,6 +7,7 @@ import app.cliptiffin.core.JobState
 import app.cliptiffin.core.JobStage
 import app.cliptiffin.core.JobType
 import app.cliptiffin.core.MediaKind
+import app.cliptiffin.core.Platform
 import app.cliptiffin.core.VideoQuality
 import app.cliptiffin.data.db.ClipTiffinDatabase
 import app.cliptiffin.data.db.JobEntity
@@ -20,8 +21,9 @@ import kotlinx.coroutines.flow.map
 
 /** One row of the download list (TRD section 5). */
 data class DownloadItem(
-    val jobId: Long, val clipId: Long, val clipTitle: String, val thumbPath: String?, val type: JobType,
+    val jobId: Long, val clipId: Long, val clipTitle: String, val thumbPath: String?, val platform: Platform, val type: JobType,
     val state: JobState, val stage: JobStage?, val quality: VideoQuality?,
+    /** Waits for Wi-Fi while "Wi-Fi only" is on. [app.cliptiffin.ui.downloads.waitingFor] knows whether it does so now. */
     val waitingForWifi: Boolean,
     val error: AppError?, val updatedAt: Long,
 )
@@ -116,7 +118,7 @@ class JobRepository(
         db.media().ofKind(clipId, kind)?.takeIf { it.deletedAt == null } != null
 
     private fun JobWithClip.toItem() = DownloadItem(
-        jobId = job.id, clipId = job.clipId, clipTitle = shownTitle.orEmpty(), thumbPath = thumbPath, type = job.type,
+        jobId = job.id, clipId = job.clipId, clipTitle = shownTitle.orEmpty(), thumbPath = thumbPath, platform = platform, type = job.type,
         state = job.state, stage = job.stage, quality = job.quality,
         waitingForWifi = job.state == JobState.QUEUED && job.needsMedia && !job.allowMetered,
         error = job.errorCode?.let { AppError(it, retryAtMs = job.retryAt, bytesNeeded = job.bytesNeeded) },

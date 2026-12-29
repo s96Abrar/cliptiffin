@@ -72,10 +72,11 @@ import kotlinx.coroutines.launch
 
 /**
  * Puts the screens together: gives each its ViewModel, and does what needs an Activity (starting other apps, the
- * clipboard, the file picker). [clipToOpen] is a clip the save sheet asked for; [onOpened] forgets it.
+ * clipboard, the file picker). [clipToOpen] is a clip the save sheet or a notification asked for, [openDownloads] the list
+ * of downloads; [onOpened] forgets both.
  */
 @Composable
-fun ClipTiffinRoot(container: AppContainer, clipToOpen: Long?, onOpened: () -> Unit) {
+fun ClipTiffinRoot(container: AppContainer, clipToOpen: Long?, openDownloads: Boolean = false, onOpened: () -> Unit) {
     val nav = rememberAppNavState()
     // Null until the settings are read: a few hundredths of a second with nothing but the background.
     val firstRunDone by remember { container.settingsRepository.settings.map { it.firstRunDone } }.collectAsStateWithLifecycle(null)
@@ -86,13 +87,13 @@ fun ClipTiffinRoot(container: AppContainer, clipToOpen: Long?, onOpened: () -> U
     AppInFront(container)
     UndoHost(container.messages, nav.snackbars)
 
-    LaunchedEffect(clipToOpen, firstRunDone) {
-        if (clipToOpen == null || firstRunDone == null) return@LaunchedEffect
+    LaunchedEffect(clipToOpen, openDownloads, firstRunDone) {
+        if (clipToOpen == null && !openDownloads || firstRunDone == null) return@LaunchedEffect
         // The start screen has to exist before anything can be pushed on it.
         nav.controller.currentBackStackEntryFlow.first()
-        nav.openTab(Tab.LIBRARY)
+        nav.openTab(if (clipToOpen != null) Tab.LIBRARY else Tab.DOWNLOADS)
         nav.closeSheet()
-        nav.open(Route.Clip(clipToOpen))
+        if (clipToOpen != null) nav.open(Route.Clip(clipToOpen))
         onOpened()
     }
 
@@ -279,7 +280,13 @@ private fun AppInFront(container: AppContainer) {
             // Also for clips that wait since their work was lost, for example after "Force stop".
             container.workDetails.schedule()
         }
-        onStopOrDispose { work.cancel() }
+        container.isInFront.value = true
+        val queue = container.appScope.launch { container.downloadQueue.appInFront() }
+        onStopOrDispose {
+            container.isInFront.value = false
+            work.cancel()
+            queue.cancel()
+        }
     }
 }
 

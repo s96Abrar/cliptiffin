@@ -7,7 +7,7 @@ import android.os.StrictMode
 class ClipTiffinApp : Application() {
 
     lateinit var container: AppContainer
-        private set
+        internal set                                                    // an emulator test puts in one with a fake engine
 
     override fun onCreate() {
         super.onCreate()

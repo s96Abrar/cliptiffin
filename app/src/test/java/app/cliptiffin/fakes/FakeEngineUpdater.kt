@@ -14,6 +14,9 @@ class FakeEngineUpdater(
     override val status = MutableStateFlow(EngineStatus("2026.12.12", 1, lastCheckOk = true, updating = false))
     val calls = CopyOnWriteArrayList<String>()
 
+    /** Runs inside update; it may suspend. */
+    var onUpdate: suspend () -> Unit = {}
+
     override suspend fun ensureReady(): Outcome<Unit> {
         calls += "ensureReady"
         return ready
@@ -21,6 +24,7 @@ class FakeEngineUpdater(
 
     override suspend fun update(force: Boolean): EngineUpdateResult {
         calls += "update($force)"
+        onUpdate()
         return result
     }
 }

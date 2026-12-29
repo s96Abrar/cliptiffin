@@ -16,6 +16,7 @@ import app.cliptiffin.ui.withoutIntentExtras
 
 class MainActivity : ComponentActivity() {
     private var clipToOpen by mutableStateOf<Long?>(null)
+    private var openDownloads by mutableStateOf(false)
 
     override val defaultViewModelCreationExtras: CreationExtras
         get() = super.defaultViewModelCreationExtras.withoutIntentExtras()
@@ -23,13 +24,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Restored: the clip was opened before, and the owner may have gone on since.
-        if (savedInstanceState == null) clipToOpen = intent.clip()
+        if (savedInstanceState == null) read(intent)
         enableEdgeToEdge()
         // The app's own bar already gives the three buttons a calm background.
         window.isNavigationBarContrastEnforced = false
         setContent {
             ClipTiffinTheme {
-                ClipTiffinRoot((application as ClipTiffinApp).container, clipToOpen) { clipToOpen = null }
+                ClipTiffinRoot((application as ClipTiffinApp).container, clipToOpen, openDownloads) {
+                    clipToOpen = null
+                    openDownloads = false
+                }
             }
         }
     }
@@ -37,7 +41,12 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        read(intent)
+    }
+
+    private fun read(intent: Intent) {
         clipToOpen = intent.clip()
+        openDownloads = clipToOpen == null && intent.action == DOWNLOADS
     }
 
     /** Any app can start this one, so anything can be in here. The worst a number does is show one of the owner's own clips. */
@@ -49,9 +58,15 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private const val CLIP = "app.cliptiffin.CLIP"
+        private const val DOWNLOADS = "app.cliptiffin.DOWNLOADS"
 
         fun openingClip(context: Context, clipId: Long): Intent = Intent(context, MainActivity::class.java)
             .putExtra(CLIP, clipId)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
+        /** For the notifications: the list of downloads. */
+        fun openingDownloads(context: Context): Intent = Intent(context, MainActivity::class.java)
+            .setAction(DOWNLOADS)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     }
 }

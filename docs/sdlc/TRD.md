@@ -282,7 +282,7 @@ DataStore file `settings.preferences_pb`. Type and defaults: `data class Setting
 ### 3.5 Files
 | What | Where | Removed by |
 |---|---|---|
-| Work in progress | `cacheDir/work/<jobId>/` | Job `DONE`, `CANCELLED`, or `FAILED` with retry `NEVER`; folders without an active job after a day |
+| Work in progress | `cacheDir/work/<jobId>/` | The end of the job, whatever it is. **A folder exists only for a `QUEUED` or `RUNNING` job**; `removeLeftovers` runs after every change to the queue and at start |
 | Finished, gallery on | MediaStore `Movies/ClipTiffin`, `Music/ClipTiffin` | Remove file, delete clip, clean-up |
 | Finished, gallery off | `filesDir/media/` | Same |
 | Thumbnails | `filesDir/thumbs/<clipId>-<hash>.jpg` (a new picture gets a new name, so the screen never shows the old one) | Purge of the clip; files without a clip at start |
@@ -459,13 +459,16 @@ interface MediaTarget {                                                 // Galle
     suspend fun pendingUris(): List<String>
 }
 data class StoredMedia(val uri: String, val mime: String, val sizeBytes: Long, val height: Int?, val durationMs: Long?)
-class MediaPublisher(db: ClipTiffinDatabase, joiner: MediaJoiner, gallery: MediaTarget, private: MediaTarget, clock: Clock) {
+class MediaPublisher(db: ClipTiffinDatabase, joiner: MediaJoiner, gallery: MediaTarget, private: MediaTarget, freeSpace: FreeSpace, clock: Clock) {
+    /** `CANCELLED` when the job was cancelled meanwhile. */
     suspend fun publish(jobId: Long, clipId: Long, kind: MediaKind, media: DownloadedMedia, inGallery: Boolean): Outcome<StoredMedia>
 }
 object FileNames { fun forMedia(title: String?, siteId: String, extension: String): String }
 class WorkDirs(root: File) {
     fun dirFor(jobId: Long): File
     fun clear(jobId: Long)
+    fun bytesOf(jobId: Long): Long                                      // what a stopped download has already
+    fun jobIds(): Set<Long>
     fun clearOrphans(activeJobIds: Set<Long>, olderThan: Long)
 }
 interface FreeSpace { fun bytes(): Long }
@@ -480,14 +483,17 @@ object CleanupPolicy {
     /** The button "Remove files from watched clips". */
     fun removableByHand(files: List<StoredFile>): List<StoredFile>
 }
-class StartupRecovery(db: ClipTiffinDatabase, workDirs: WorkDirs, gallery: MediaTarget, private: MediaTarget, clock: Clock) {
+class StartupRecovery(
+    db: ClipTiffinDatabase, clips: ClipRepository, media: MediaRepository, workDirs: WorkDirs, gallery: MediaTarget,
+    private: MediaTarget, filesDir: File, cacheDir: File, dispatchers: AppDispatchers, clock: Clock,
+) {
     suspend fun run()                                                   // only while holding the queue mutex
 }
 ```
 ```kotlin
 // jobs/
 data class DownloadItem(
-    val jobId: Long, val clipId: Long, val clipTitle: String, val thumbPath: String?, val type: JobType,
+    val jobId: Long, val clipId: Long, val clipTitle: String, val thumbPath: String?, val platform: Platform, val type: JobType,
     val state: JobState, val stage: JobStage?, val quality: VideoQuality?,
     val waitingForWifi: Boolean,                                        // QUEUED and only allowed on Wi-Fi. Show it only with wifiOnly on mobile data
     val error: AppError?, val updatedAt: Long,
@@ -507,21 +513,32 @@ class JobRepository(db: ClipTiffinDatabase, scheduler: QueueScheduler, runner: J
     suspend fun requeueOutdated(): Int                                  // after a new engine is installed
     suspend fun cancelAll()
 }
-enum class NetworkNeed { ANY, UNMETERED }                                // one worker name for each, see §7
-interface QueueScheduler { suspend fun schedule() }                     // the only code that enqueues queue work
+fun interface QueueScheduler { suspend fun schedule() }                     // the only code that enqueues queue work
+class DownloadQueue(works: QueueWorks, network: NetworkMonitor, runner: JobRunner, recovery: suspend () -> Unit) : QueueScheduler, JobCanceller {
+    suspend fun work(onDue: () -> Unit)                                 // QueueWorker; holds the queue's lock
+    suspend fun appInFront()                                            // cancelled when the app leaves the screen
+}
+interface QueueWorks { suspend fun schedule(); suspend fun askLater() } // WorkManagerQueue: the only code that enqueues queue work
 class JobRunner(
-    db: ClipTiffinDatabase, engine: VideoEngine, resolver: LinkResolver, updater: EngineUpdater,
-    publisher: MediaPublisher, transcripts: TranscriptJob, workDirs: WorkDirs, network: NetworkMonitor,
-    settings: SettingsRepository, freeSpace: FreeSpace, clock: Clock,
+    db: ClipTiffinDatabase, clips: ClipRepository, media: MediaRepository, moved: MovedClips, engine: VideoEngine,
+    resolver: LinkResolver, updater: EngineUpdater, publisher: MediaPublisher, workDirs: WorkDirs, network: NetworkMonitor,
+    settings: SettingsRepository, freeSpace: FreeSpace, dispatchers: AppDispatchers, clock: Clock,
+    onEnded: suspend (JobEnd) -> Unit,                                  // DownloadNews. Phase 8 adds transcripts: TranscriptJob
 ) : JobCanceller {
     val progress: StateFlow<Map<Long, EngineProgress>>                  // in memory only
+    val details: StateFlow<Map<Long, String>>                           // for "Copy details": redacted, in memory only
+    suspend fun hasDue(): Boolean
     suspend fun runEligible()                                           // loops until no job may run now
+    suspend fun removeLeftovers()                                       // work folders of jobs that ended
     override fun cancel(jobId: Long)                                    // cancels that job's coroutine, not the worker
 }
-interface QueueNotifier {
-    fun foregroundInfo(running: DownloadItem?, waiting: Int): ForegroundInfo
-    fun finished(clipId: Long, title: String, type: JobType, offerShare: Boolean)
-    fun failed(clipId: Long, title: String, error: AppError)
+fun Flow<Map<Long, EngineProgress>>.slowJobs(): Flow<Set<Long>>         // nothing new for 20 s
+interface QueueNotifier {                                               // AndroidQueueNotifier
+    fun foregroundInfo(running: DownloadItem?, percent: Int?, waiting: Int): ForegroundInfo
+    fun progress(running: DownloadItem?, percent: Int?, waiting: Int)
+    fun clearProgress()
+    fun finished(clipId: Long, title: String?, type: JobType, offerShare: Boolean)
+    fun failed(clipId: Long, title: String?, platform: Platform, error: AppError)
 }
 ```
 ```kotlin
@@ -802,27 +819,31 @@ Ground truth: `redirect-cases.json`, 19 cases.
 ### 7.1 Who starts work
 - One download at a time, for the whole app.
 - `QueueScheduler.schedule()` is the only code that enqueues queue work. It is called after every change to a job, after the Wi-Fi setting changes, and at app start.
-- It looks at the `QUEUED` jobs and enqueues, always with `ExistingWorkPolicy.APPEND_OR_REPLACE`:
+- It looks at the `QUEUED` jobs and enqueues with `ExistingWorkPolicy.APPEND_OR_REPLACE`, unless work of that name is still waiting to start:
 
 | Unique work | Constraint | When |
 |---|---|---|
 | `queue` | `CONNECTED` | At least one due job may run on any network |
 | `queue-wifi` | `UNMETERED` | At least one due job must wait for Wi-Fi |
-| `queue-wake` | none, initial delay until the earliest `not_before` | Only later jobs remain. This worker only calls `schedule()`; policy `REPLACE` |
+| `queue-wake` | none, initial delay until the earliest `not_before` | Any job pauses after a failure, also when others wait for Wi-Fi. This worker only calls `schedule()`; policy `REPLACE` |
 
 - **Why two names:** in one chain, a text job that may use mobile data would wait behind a video that waits for Wi-Fi.
 - **Why append:** with `KEEP`, a job added while the worker is ending would be forgotten **[checked]**. An extra run that finds nothing returns at once.
+- **Backoff is linear, 10 s.** WorkManager also backs off work that Android stopped, by default exponentially up to 5 hours **[checked]**.
 - A job **may run on any network** when Wi-Fi only is off, or `allow_metered = 1`, or `needs_media = 0`. So looking for captions never waits for Wi-Fi; video, sound and sending sound do.
 
 ### 7.2 `QueueWorker.doWork`, in this order
-1. No due job for the current network → return `Result.success()`.
-2. `setForeground` with type `ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC`. Catch `IllegalStateException` and carry on as ordinary work. (`ForegroundServiceStartNotAllowedException` exists only from API 31; it is a subclass.)
-3. Take the process-wide queue `Mutex` from `AppContainer`. **Everything below runs inside it.**
-4. `StartupRecovery.run()`, once per process.
-5. `JobRunner.runEligible()`.
-6. `schedule()`, then return `Result.success()`. **Never `Result.failure()`**: it would fail the runs appended behind it. Never `Result.retry()`: it would hold up other jobs.
+1. Wait up to 10 s for the app's own view of the network; WorkManager can be quicker.
+2. `tryLock` on the queue's lock in `DownloadQueue`. Taken → `Result.success()`: the other run takes every job. **3 to 5 run inside it.**
+3. `StartupRecovery.run()`, once per process. Before looking for work: after a crash the job is `RUNNING`, so nothing would be due.
+4. No due job → no notification; a new look in a minute if anything waits.
+5. Else `JobRunner.runEligible()`, and beside it the notification: `setForeground` with type `ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC`, then an update at most once a second. Catch `IllegalStateException` and carry on as ordinary work, but let `CancellationException` through: it is a subclass.
+6. Unlock, **then** `schedule()`, also when cancelled. Return `Result.success()`. **Never `Result.failure()`**: it would fail the runs appended behind it. Never `Result.retry()`: it would hold up other jobs. No exception leaves the worker; WorkManager would log it.
 
-`dataSync` work is limited to 6 hours a day on Android 15 and later **[checked]**. When Android stops the worker, the running job goes back to `QUEUED`.
+**Limits of Android [checked in WorkManager's source]**
+- From Android 12 the foreground is refused to an app that isn't on the screen. After a refused try WorkManager still takes the work for a foreground one and ignores Android's request to stop. So the worker asks only while the app is on the screen, and waits for that; until then it is ordinary work with ten minutes at a time.
+- For the same reason `runEligible` waits out a pause of up to 120 s itself: a new worker might not get the foreground again.
+- `dataSync` work is limited to 6 hours a day from Android 15. WorkManager then stops the worker. Every stop by Android puts the running job back to `QUEUED` with its work folder.
 
 The manifest must add the type to WorkManager's own service. Without it the first download crashes the app **[checked]**:
 ```xml
@@ -832,7 +853,8 @@ The manifest must add the type to WorkManager's own service. Without it the firs
 
 ### 7.3 `runEligible`: the loop
 ```sql
-SELECT * FROM job WHERE state = 'QUEUED' AND not_before <= :now
+SELECT * FROM job WHERE state = 'QUEUED'
+  AND (not_before <= :now OR not_before > :now + 120000)               -- the second: the clock was set back
   AND (:unmetered OR NOT :wifiOnly OR allow_metered = 1 OR needs_media = 0)
 ORDER BY created_at, id LIMIT 1
 ```
@@ -858,7 +880,7 @@ stateDiagram-v2
 
 ### 7.4 Retries: the only rule
 - An `AUTO` error: **1 first try and 3 retries, 4 in total**. `attempts` counts tries that ended in an `AUTO` error. After error 1, 2 and 3, set `QUEUED` with `not_before = now + 30 s, 60 s, 120 s`. After error 4: `FAILED`.
-- Other jobs run during the wait.
+- Other jobs run during the wait. An `OFFLINE` answer while the phone has no network is an orderly stop, not an error.
 - An `UPDATE_ENGINE` error: if `engine_retried = 0`, set it to 1, run `EngineUpdater.update(force = true)` when the owner allows automatic updates, and try once more. Then `FAILED`.
 - **Waiting for an engine update.** This is not a state of its own: the job stays `FAILED` with `error_code = EXTRACTOR_OUTDATED`. When a new engine version is installed, by the daily check or by "Check now", `requeueOutdated()` sets exactly these jobs back to `QUEUED` with all counters cleared. The screens show them as waiting (§7.9). `FORMAT_UNAVAILABLE` is not re-queued: the owner chooses another quality.
 - `BOT_CHECK` and `RATE_LIMITED` set `retry_at = now + 1 hour`. `SERVICE_LIMIT` uses the service's `Retry-After`, else one hour.
@@ -887,9 +909,9 @@ Percent lives in `JobRunner.progress`, in memory. Only the component that shows 
 
 ### 7.8 `StartupRecovery`
 Runs once per process, inside the queue mutex, on IO. Never in `Application.onCreate`. When no queue work is due, `ClipTiffinApp` starts it 5 s after the first screen is shown.
-1. Jobs in `RUNNING`: delete the file named by `output_uri`, clear it, apply §7.4.
+1. In one transaction: every `output_uri`, whatever the job's state, goes to `file_trash` and is cleared; jobs in `RUNNING` go back as in §7.4.
 2. `purgeDeleted`, `purgeRemoved`, then empty `file_trash`.
-3. Delete pending gallery rows of this app that no job's `output_uri` names (`QUERY_ARG_MATCH_PENDING` from API 30, `MediaStore.setIncludePending` on API 29).
+3. Delete all pending rows of this app; after step 1 none belongs to a job (`QUERY_ARG_MATCH_PENDING` from API 30, `MediaStore.setIncludePending` on API 29).
 4. Clear old work folders, exports and thumbnails as in §3.5.
 
 ### 7.9 Groups on the Downloads screen
@@ -1023,9 +1045,9 @@ Why not the library's ffmpeg **[checked]**: parts of it are aligned to 4 KB, so 
 - "Copy details" copies: app version, engine version, Android version, error code and `detail`.
 
 ### 8.6 Publishing files
-1. **Space.** Before the download, free space must be at least 2 × the expected size, or 300 MB if unknown (the sources and the finished file exist together). Too little → `STORAGE_FULL` with `bytesNeeded` = what is missing.
+1. **Space.** Before the download, free space must be at least 2 × the expected size, or 300 MB if unknown. What the work folder holds already is taken off (the sources and the finished file exist together). Too little → `STORAGE_FULL` with `bytesNeeded` = what is missing.
 2. **Name.** `FileNames.forMedia`: replace `\ / : * ? " < > |` and control characters with a space, collapse spaces, trim dots and spaces at the ends, cut the title to at most **160 UTF-8 bytes** on a code-point boundary, add ` [<site id>]` and the extension. Empty title → `Clip`. (80 Bangla letters are 240 bytes; the file system allows 255 for the whole name **[checked]**.)
-3. **Order.** (a) `createPending`, (b) save its uri in `job.output_uri`, (c) join straight into it, (d) `finish`, (e) one transaction: `job` to `DONE` `WHERE state='RUNNING'`, clear `output_uri`, replace the `media_file` row, (f) empty the trash, delete the work folder. If step (e) changes no row, delete the new file. If any step fails, delete the new file and clear `output_uri`.
+3. **Order.** (a) `createPending`, (b) save its uri in `job.output_uri`, (c) join straight into it, (d) `finish`, (e) one transaction: `job` to `DONE` `WHERE state='RUNNING'`, clear `output_uri`, replace the `media_file` row, (f) delete the work folder, empty the trash. If step (e) changes no row, delete the new file. If any step fails, delete the new file and clear `output_uri`.
 4. After a crash at any point there is one finished file and one row, or none (§7.8).
 
 ## 9. Transcripts

@@ -586,7 +586,7 @@ SP-2 (owner check, phase 4) checks the wording of steps 1 and 2 in both apps. If
 | `notif_attention_n` (plurals) | one: %1$d download needs you. other: %1$d downloads need you |
 | `notif_lockscreen` | Download in progress |
 
-Notifications: small icon is the tiffin carrier. *Progress* (low importance, silent): title from the kind, text the clip title, sub-text "62%" and how many wait, **Cancel**. *Finished* (default importance, only when the app isn't on screen): "Video ready", clip title, **Play** or **Read**, **Share**; several are grouped. *Needs you*: the error title from §7, clip title; opens S-06. The lock screen shows only `notif_lockscreen`, never a clip title. The permission is asked by Android's own dialog at the first download, once; the download starts whatever the answer is.
+Notifications: small icon is the tiffin carrier. *Progress* (low importance, silent): title from the kind, text the clip title, sub-text "62%" and how many wait, **Cancel**. *Finished* (default importance, only when the app isn't on screen): "Video ready", clip title, **Play** or **Read**, **Share**; several are grouped. *Needs you*: the error title from §7, clip title; opens S-06. The lock screen never shows a clip title: `notif_lockscreen` while downloading, "1 download ready" (`notif_ready_n`) and `notif_attention_n` afterwards. The permission is asked by Android's own dialog at the first download, once; the download starts whatever the answer is.
 
 ### 8.9 Share: S-11
 | Key | Text |
