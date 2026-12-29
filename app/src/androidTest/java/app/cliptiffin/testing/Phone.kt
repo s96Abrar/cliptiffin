@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.test.SemanticsMatcher
@@ -110,11 +111,20 @@ fun tapInOtherApp(what: String, matches: (AccessibilityNodeInfo) -> Boolean) {
         val found = automation.rootInActiveWindow?.let { find(it, matches) }
         val target = generateSequence(found) { it.parent }.firstOrNull { it.isClickable }
         if (target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return
+        if (found != null && target == null) {
+            // Android 10's file picker listens for touches and calls nothing in its list clickable.
+            val place = Rect().also(found::getBoundsInScreen)
+            automation.executeShellCommand("input tap ${place.centerX()} ${place.centerY()}").close()
+            return
+        }
         SystemClock.sleep(200)
     }
     savePhoneScreenshot("not-found-in-other-app")
-    error("Not found in the other app: $what")
+    error("Not found in the other app: $what. It shows: ${automation.rootInActiveWindow?.let(::texts)}")
 }
+
+private fun texts(node: AccessibilityNodeInfo): List<CharSequence> =
+    listOfNotNull(node.text) + (0 until node.childCount).flatMap { node.getChild(it)?.let(::texts).orEmpty() }
 
 private fun find(node: AccessibilityNodeInfo, matches: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
     if (matches(node)) return node

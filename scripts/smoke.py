@@ -26,8 +26,10 @@ def on_screen() -> str:
     return adb("shell", "cat", "/sdcard/smoke.xml", check=False)
 
 
-def wait_for(what: str, seconds: int = 30) -> re.Match:
-    """`what` has to begin a text or a description: the headline of the save sheet is only a description."""
+def wait_for(what: str, seconds: int = 90) -> re.Match:
+    """Waits long: the 16 KB emulator can need over half a minute for the app's first start.
+
+    `what` has to begin a text or a description: the headline of the save sheet is only a description."""
     pattern = re.compile(r'<node[^>]*(?:text|content-desc)="' + what + r'[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
     end = time.monotonic() + seconds
     while time.monotonic() < end:
