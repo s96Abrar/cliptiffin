@@ -93,6 +93,8 @@ import app.cliptiffin.ui.shareout.ShareActions
 import app.cliptiffin.ui.shareout.ShareSheet
 import app.cliptiffin.ui.shareout.ShareViewModel
 import app.cliptiffin.ui.shareout.shareKindOf
+import app.cliptiffin.ui.search.SearchScreen
+import app.cliptiffin.ui.search.SearchViewModel
 import app.cliptiffin.ui.transcript.AddTextSheet
 import app.cliptiffin.ui.transcript.TranscriptActions
 import app.cliptiffin.ui.transcript.TranscriptScreen
@@ -214,6 +216,22 @@ private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside)
         }
         screen<Route.FirstRun> { FirstRun(outside) { pasting -> nav.back(); if (pasting) nav.open(Sheet.AddLink) } }
         screen<Route.Transcript> { entry -> Transcript(container, entry.toRoute<Route.Transcript>(), nav, outside) }
+        screen<Route.Search> {
+            val model = viewModel<SearchViewModel>(factory = viewModelFactory { app, saved -> app.searchViewModel(saved) })
+            val found by model.state.collectAsStateWithLifecycle()
+            // A clip may have been deleted, or lost its text, while the screen was away.
+            LifecycleStartEffect(model) {
+                model.refresh()
+                onStopOrDispose { }
+            }
+            SearchScreen(
+                found,
+                onType = model::type,
+                onOpen = { hit -> nav.open(model.open(hit)) },
+                onClearRecent = model::clearRecent,
+                onBack = nav::back,
+            )
+        }
     }
 }
 

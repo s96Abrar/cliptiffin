@@ -75,6 +75,9 @@ object Sizes {
     val readerPicture = 96.dp
     val readerPictureHeight = 54.dp
     val readerLine = 16.dp
+    /** S-08: the picture of a result. */
+    val searchPicture = 88.dp
+    val searchPictureHeight = 50.dp
 
     val sheetHandleWidth = 32.dp
     val sheetHandleHeight = 4.dp
