@@ -66,6 +66,11 @@ class UiWalkTest {
             savePhoneScreenshot("walk-05-show-and-sort")
             goBack()
             compose.waitGone(hasContentDescription("Newest first"))
+            // The search field opens the search screen, which asks for words first.
+            tap(clean.app.getString(R.string.lib_search_hint))
+            compose.wait(hasText(clean.app.getString(R.string.search_prompt)))
+            savePhoneScreenshot("walk-05b-search")
+            compose.goBackPastKeyboard(hasText(clean.app.getString(R.string.search_prompt)))
 
             compose.onNode(hasContentDescription("One-pot chicken", substring = true) and hasClickAction()).performTouchInput { longClick(center) }
             compose.wait(hasText("1 selected"))
@@ -90,6 +95,11 @@ class UiWalkTest {
             savePhoneScreenshot("walk-07c-share")
             goBack()
             compose.waitGone(hasText("Works everywhere"))
+            tapIcon("More options")
+            tap(clean.app.getString(R.string.clip_add_text))
+            compose.wait(hasText(clean.app.getString(R.string.addtext_title)))
+            savePhoneScreenshot("walk-07d-add-text")
+            compose.goBackPastKeyboard(hasText(clean.app.getString(R.string.addtext_title)))
             tapIcon("More options")
             tap("Rename")
             compose.wait(hasText("Use the original name"))

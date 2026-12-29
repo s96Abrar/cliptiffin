@@ -134,7 +134,7 @@ fun TranscriptScreen(state: TranscriptUiState, actions: TranscriptActions, modif
 }
 
 @Composable
-private fun Bar(
+internal fun Bar(
     state: TranscriptUiState, finding: Boolean, query: String, actions: TranscriptActions,
     onOpenFind: () -> Unit, onQuery: (String) -> Unit, onClose: () -> Unit,
 ) {
