@@ -16,8 +16,8 @@ import selftest
 HOSTS = pathlib.Path(__file__).resolve().parent.parent / "config/allowed-hosts.txt"
 
 LINE = re.compile(
-    r"(?:(?P<what>engine|update)|(?P<task>details|captions|download) (?P<name>[a-z]{1,20})) "
-    r"(?P<code>[A-Z_]{2,30})(?P<facts>(?: (?:[a-z]+=)?[0-9.]{1,15}){0,3})"
+    r"(?:(?P<what>engine|update)|(?P<task>details|captions|download|signs) (?P<name>[a-z]{1,20})) "
+    r"(?P<code>[A-Z_]{2,30})(?P<facts>(?: (?:[a-z]+=)?[0-9.]{1,15}){0,12})"
     r"|host (?P<host>[a-z0-9.*-]{4,60})"
 )
 
@@ -51,7 +51,7 @@ def judge(text, allowed):
             what = match["what"] or f"{match['task']}, {match['name']}"
             code = match["code"]
             rows.append(f"| {what} | {'refused' if code in REFUSED else code} | {match['facts'].strip()} |")
-            if code != "OK" and code not in REFUSED:
+            if code != "OK" and code not in REFUSED and match["task"] != "signs":
                 problems.append(f"{what}: {code}")
     if not any(row.startswith("| engine |") for row in rows):
         problems.append("the engine didn't start")

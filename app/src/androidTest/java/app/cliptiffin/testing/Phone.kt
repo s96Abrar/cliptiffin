@@ -112,6 +112,7 @@ fun tapInOtherApp(what: String, matches: (AccessibilityNodeInfo) -> Boolean) {
         if (target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return
         SystemClock.sleep(200)
     }
+    savePhoneScreenshot("not-found-in-other-app")
     error("Not found in the other app: $what")
 }
 

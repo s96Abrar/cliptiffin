@@ -51,4 +51,5 @@ jobs:
         if: always()
         run: |
           report=$(find app/build/outputs/connected_android_test_additional_output -name live-spike.txt -print -quit)
-          python3 -B scripts/live_report.py "${report:-/dev/null}" >> "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          python3 -B scripts/live_report.py "${report:-/dev/null}" | tee -a "$GITHUB_STEP_SUMMARY"

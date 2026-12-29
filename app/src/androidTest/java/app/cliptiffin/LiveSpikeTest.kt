@@ -75,6 +75,7 @@ class LiveSpikeTest {
     private suspend fun details(name: String, link: ParsedLink) {
         val (answer, time) = measureTimedValue { container.engine.details(link.canonicalUrl) }
         report += "details $name " + code(answer) { "sizes=${it.sizes.size} seconds=${time.inWholeSeconds}" }
+        if (answer is Outcome.Err) signs(name, link)
     }
 
     private suspend fun captions(name: String, link: ParsedLink) {
@@ -88,6 +89,20 @@ class LiveSpikeTest {
         report += "download $name " +
             code(answer) { "video=${it.video?.length() ?: 0} audio=${it.audio?.length() ?: 0} seconds=${time.inWholeSeconds}" }
         hosts(request.copy(workDir = File(work, "$name-hosts").apply { mkdirs() }))
+    }
+
+    /** Asks once more and counts fixed phrases in the engine's words, to tell a refused machine from a fault of the app. */
+    private suspend fun signs(name: String, link: ParsedLink) {
+        val output = try {
+            runInterruptible(container.dispatchers.io) {
+                LibraryProgram(context).run(YtDlpCommands.details() + "--verbose", link.canonicalUrl)
+            }
+            report += "signs $name SECOND_TRY_OK"
+            return
+        } catch (e: EngineFailure) {
+            e.output.lowercase()
+        }
+        report += "signs $name SEEN " + SIGNS.joinToString(" ") { (sign, phrase) -> "$sign=${phrase.findAll(output).count()}" }
     }
 
     /** Which hosts the engine talks to: it prints its requests, and downloads only the first 10 KB. */
@@ -106,5 +121,12 @@ class LiveSpikeTest {
 
     private companion object {
         val MEDIA = listOf(".googlevideo.com", ".fbcdn.net")
+        val SIGNS = listOf(
+            "bot" to "not a bot", "forbidden" to "http error 403", "limited" to "http error 429",
+            "certificate" to "certificate.verify.failed", "timeout" to "timed out", "reset" to "connection reset",
+            "name" to "name resolution|no address associated", "runtime" to "js runtimes: (?!none)",
+            "noruntime" to "js runtimes: none|no supported javascript runtime",
+            "challenge" to "challenge solving failed", "player" to "failed to extract any player response", "report" to "please report this issue",
+        ).map { (sign, phrase) -> sign to Regex(phrase) }
     }
 }

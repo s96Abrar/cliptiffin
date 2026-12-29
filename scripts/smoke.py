@@ -76,6 +76,13 @@ def main() -> None:
         if package in crash or not adb("shell", "pidof", package, check=False).strip():
             raise SystemExit("FAIL: the minified app crashed\n" + crash[-4000:])
         print("Smoke test passed")
+    except BaseException:
+        # What the phone shows and why the app stopped, if it did. The link above is the only one in it.
+        picture(folder, "minified-failed")
+        crash = adb("logcat", "-d", "-b", "crash", check=False)
+        print("The app runs:", bool(adb("shell", "pidof", package, check=False).strip()))
+        print("Crash log:", crash[-3000:].strip() or "empty")
+        raise
     finally:
         adb("shell", "cmd", "connectivity", "airplane-mode", "disable", check=False)
 
