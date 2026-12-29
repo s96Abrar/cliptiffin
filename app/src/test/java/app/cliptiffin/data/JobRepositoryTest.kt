@@ -92,6 +92,24 @@ class JobRepositoryTest {
     }
 
     @Test
+    fun `only a failed job can be taken off the list, and it can be asked for again`() = runTest {
+        val clipId = clip("a")
+        val id = (repo.enqueue(clipId, JobType.VIDEO, VideoQuality.P720) as EnqueueResult.Added).jobId
+        repo.dismiss(id)
+        assertThat(db.jobs().byId(id)!!.state).isEqualTo(JobState.QUEUED)
+
+        db.jobs().start(id, 1)
+        assertThat(db.jobs().fail(id, ErrorCode.RATE_LIMITED, retryAt = 99, bytesNeeded = null, now = 2)).isEqualTo(1)
+        repo.dismiss(id)
+        val gone = db.jobs().byId(id)!!
+        assertThat(gone.state).isEqualTo(JobState.CANCELLED)
+        assertThat(gone.errorCode).isNull()
+        assertThat(gone.retryAt).isNull()
+
+        assertThat(repo.enqueue(clipId, JobType.VIDEO, VideoQuality.P720)).isEqualTo(EnqueueResult.Added(id))
+    }
+
+    @Test
     fun `TC-JOB-4 cancel wins over finish`() = runTest {
         val clipId = clip("a")
         val id = (repo.enqueue(clipId, JobType.AUDIO) as EnqueueResult.Added).jobId

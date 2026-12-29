@@ -1,6 +1,10 @@
 package app.cliptiffin.ui.clip
 
+import android.content.Context
+import android.text.format.DateFormat
+import android.text.format.Formatter
 import androidx.activity.compose.LocalActivity
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -21,17 +25,21 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,7 +51,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -55,16 +65,26 @@ import androidx.compose.ui.zIndex
 import androidx.core.view.WindowCompat
 import app.cliptiffin.R
 import app.cliptiffin.core.ErrorCode
+import app.cliptiffin.core.JobState
+import app.cliptiffin.core.JobType
+import app.cliptiffin.core.MediaKind
 import app.cliptiffin.core.MetaState
+import app.cliptiffin.core.Ready
 import app.cliptiffin.core.WatchState
 import app.cliptiffin.data.ClipRow
 import app.cliptiffin.data.ClipView
+import app.cliptiffin.data.SlotStatus
+import app.cliptiffin.jobs.DownloadItem
 import app.cliptiffin.ui.components.ConfirmDialog
 import app.cliptiffin.ui.components.FinishedCard
+import app.cliptiffin.ui.components.GroupSwitch
 import app.cliptiffin.ui.components.MainButton
 import app.cliptiffin.ui.components.Notice
 import app.cliptiffin.ui.components.NoticeAction
+import app.cliptiffin.ui.components.SlotUi
 import app.cliptiffin.ui.components.StatusControl
+import app.cliptiffin.ui.components.TiffinBox
+import app.cliptiffin.ui.components.WaitingFor
 import app.cliptiffin.ui.components.clipTitle
 import app.cliptiffin.ui.components.detailsPending
 import app.cliptiffin.ui.components.picture
@@ -80,8 +100,11 @@ import app.cliptiffin.ui.theme.Sizes
 import app.cliptiffin.ui.theme.Spacing
 import app.cliptiffin.ui.theme.errorBody
 import app.cliptiffin.ui.theme.errorTitle
+import app.cliptiffin.ui.theme.jobActions
 import app.cliptiffin.ui.theme.text
 import app.cliptiffin.ui.theme.texts
+import java.util.Date
+import kotlinx.coroutines.delay
 
 @Immutable
 class ClipActions(
@@ -93,22 +116,47 @@ class ClipActions(
     val onCopyLink: () -> Unit = {},
     val onCheckAgain: () -> Unit = {},
     val onDelete: () -> Unit = {},
+    /** A tap on an empty box. Video without a quality asks first (S-05). */
+    val onGet: (JobType) -> Unit = {},
+    /** S-05: a long press on an empty video box, and "Change quality". */
+    val onChooseQuality: () -> Unit = {},
+    val onCancelJob: (Long) -> Unit = {},
+    val onMobileData: (Long) -> Unit = {},
+    val onTryJob: (Long) -> Unit = {},
+    val onCheckUpdate: () -> Unit = {},
+    val onCopyDetails: (Long) -> Unit = {},
+    val onProtect: (Boolean) -> Unit = {},
+    val onRemove: (MediaKind) -> Unit = {},
 )
+
+/** What the page reads while it draws, so a running download doesn't compose the page again (TRD section 7.7). */
+class ClipLive(val percent: (Long) -> Int?, val hasDetails: (Long) -> Boolean)
 
 /**
  * S-03. [known] is the clip as the list showed it: the picture has to be there in the very first frame, or it
  * couldn't grow out of its row. The rest follows a moment later without a spinner.
  */
 @Composable
-fun ClipScreen(state: ClipUiState, known: ClipRow?, now: Long, actions: ClipActions, modifier: Modifier = Modifier) {
+fun ClipScreen(
+    state: ClipUiState,
+    known: ClipRow?,
+    now: Long,
+    actions: ClipActions,
+    /** The percentage of a running job: read while drawing only. */
+    modifier: Modifier = Modifier,
+    percent: (Long) -> Int? = { null },
+    /** Whether a failed job has details that "Copy details" can copy. */
+    hasDetails: (Long) -> Boolean = { false },
+) {
     val ready = state as? ClipUiState.Ready
     val row = ready?.clip?.row ?: known ?: return
     val window = LocalWindowInfo.current.containerDpSize
-    if (window.width > window.height) Wide(row, ready, now, actions, modifier) else Tall(row, ready, now, window, actions, modifier)
+    val live = ClipLive(percent, hasDetails)
+    if (window.width > window.height) Wide(row, ready, now, actions, live, modifier) else Tall(row, ready, now, window, actions, live, modifier)
 }
 
 @Composable
-private fun Tall(row: ClipRow, ready: ClipUiState.Ready?, now: Long, window: DpSize, actions: ClipActions, modifier: Modifier) {
+private fun Tall(row: ClipRow, ready: ClipUiState.Ready?, now: Long, window: DpSize, actions: ClipActions, live: ClipLive, modifier: Modifier) {
     StatusBarIcons(light = row.thumbPath != null)
     val height = when {
         row.thumbPath == null -> TILE
@@ -125,7 +173,7 @@ private fun Tall(row: ClipRow, ready: ClipUiState.Ready?, now: Long, window: DpS
                         .widthIn(max = Sizes.maxContent)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                         .padding(horizontal = Spacing.screenEdge, vertical = Spacing.sheetEdge),
-                ) { Details(row, ready, now, actions) }
+                ) { Details(row, ready, now, actions, live) }
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
         }
@@ -136,7 +184,7 @@ private fun Tall(row: ClipRow, ready: ClipUiState.Ready?, now: Long, window: DpS
 
 /** A phone on its side, or a tablet: the picture stays, the rest scrolls beside it. */
 @Composable
-private fun Wide(row: ClipRow, ready: ClipUiState.Ready?, now: Long, actions: ClipActions, modifier: Modifier) {
+private fun Wide(row: ClipRow, ready: ClipUiState.Ready?, now: Long, actions: ClipActions, live: ClipLive, modifier: Modifier) {
     Row(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))) {
         Box(Modifier.weight(0.45f).fillMaxHeight().padding(Spacing.large)) {
             val tall = row.thumbPath != null && row.portrait
@@ -144,7 +192,7 @@ private fun Wide(row: ClipRow, ready: ClipUiState.Ready?, now: Long, actions: Cl
             TopButtons(ready?.clip, actions, Modifier.padding(Spacing.inset))
         }
         Column(Modifier.weight(0.55f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(start = Spacing.small, top = Spacing.sheetEdge, end = Spacing.sheetEdge)) {
-            Details(row, ready, now, actions)
+            Details(row, ready, now, actions, live)
             Spacer(Modifier.padding(top = Spacing.section).windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
     }
@@ -161,6 +209,14 @@ private fun TopButtons(clip: ClipView?, actions: ClipActions, modifier: Modifier
             DropdownMenu(open, { open = false }, shape = MaterialTheme.shapes.large, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                 MenuLine(R.string.action_rename, R.drawable.ic_edit) { open = false; actions.onRename() }
                 MenuLine(R.string.action_copy_link, R.drawable.ic_link) { open = false; actions.onCopyLink() }
+                if (Ready.DOWNLOADS && clip != null) {
+                    clip.video?.let { file ->
+                        MenuText(stringResource(R.string.clip_remove_video, fileSize(file.sizeBytes)), R.drawable.ic_delete) { open = false; actions.onRemove(MediaKind.VIDEO) }
+                    }
+                    clip.audio?.let { file ->
+                        MenuText(stringResource(R.string.clip_remove_audio, fileSize(file.sizeBytes)), R.drawable.ic_delete) { open = false; actions.onRemove(MediaKind.AUDIO) }
+                    }
+                }
                 if (clip != null && clip.row.metaState == MetaState.FAILED) {
                     MenuLine(R.string.clip_try_details, R.drawable.ic_refresh) { open = false; actions.onCheckAgain() }
                 }
@@ -171,7 +227,7 @@ private fun TopButtons(clip: ClipView?, actions: ClipActions, modifier: Modifier
 }
 
 @Composable
-private fun ColumnScope.Details(row: ClipRow, ready: ClipUiState.Ready?, now: Long, actions: ClipActions) {
+private fun ColumnScope.Details(row: ClipRow, ready: ClipUiState.Ready?, now: Long, actions: ClipActions, live: ClipLive) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     val line = MaterialTheme.typography.bodyMedium
     Column(if (LocalReducedMotion.current) Modifier else Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())) {
@@ -185,10 +241,17 @@ private fun ColumnScope.Details(row: ClipRow, ready: ClipUiState.Ready?, now: Lo
     MainButton(watchText(row), actions.onWatch, icon = R.drawable.ic_open_in_new)
     if (ready == null) return
     val error = ready.clip.metaError
+    // One notice at a time: the details' one comes first, and only the four codes that show.
     if (error != null && row.metaState == MetaState.FAILED && error in SHOWN_ERRORS) {
         DetailsNotice(error, siteName(row.platform), actions, Modifier.padding(top = Spacing.large))
+    } else if (Ready.DOWNLOADS) {
+        val failed = listOf(JobType.VIDEO, JobType.AUDIO).firstNotNullOfOrNull { type -> ready.jobs[type]?.takeIf { it.state == JobState.FAILED && it.error != null } }
+        if (failed != null) JobNotice(failed, ready, now, actions, live, Modifier.padding(top = Spacing.large))
     }
-    // Phase 6 puts the tiffin box and the Protect row here (Ready.DOWNLOADS).
+    if (Ready.DOWNLOADS) {
+        Spacer(Modifier.height(Spacing.section))
+        ClipBox(row, ready, now, actions, live)
+    }
     Spacer(Modifier.height(Spacing.section))
     if (ready.askFinished) {
         FinishedCard(clipTitle(row), remember(row) { row.picture() }, { actions.onFinished(true) }, { actions.onFinished(false) })
@@ -254,6 +317,165 @@ fun DeleteDialog(question: DeleteQuestion, size: String, onAnswer: (Boolean) -> 
         danger = true,
     )
 }
+
+/**
+ * The heading, the box, the slow line and the Protect row (brief S-03). A tap on a box does what section 3.1 says:
+ * empty starts (video asks for a quality first), a waiting, working or stored box opens its menu, a failed one does
+ * its first button.
+ */
+@Composable
+private fun ColumnScope.ClipBox(row: ClipRow, ready: ClipUiState.Ready, now: Long, actions: ClipActions, live: ClipLive) {
+    val clip = ready.clip
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    val context = LocalContext.current
+    var menuFor by remember { mutableStateOf<JobType?>(null) }
+    val stored = clip.video != null || clip.audio != null
+    Text(
+        stringResource(if (stored) R.string.clip_on_phone else R.string.clip_put_here),
+        Modifier.semantics { heading() },
+        style = MaterialTheme.typography.titleMedium,
+    )
+    if (ready.showSlotHint) {
+        Text(stringResource(R.string.clip_box_hint), Modifier.padding(top = Spacing.inset), color = quiet, style = MaterialTheme.typography.bodyMedium)
+    }
+    // Only a failed job has buttons. They are read here, so a tap on the box runs the first one.
+    val buttons = listOf(JobType.VIDEO, JobType.AUDIO).associateWith { type ->
+        ready.jobs[type]?.takeIf { it.state == JobState.FAILED && it.error != null }?.let { jobButtons(it, now, actions, live) }.orEmpty()
+    }
+    // The site said "not available" for this clip: video and audio can't be had, text stays (brief section 7).
+    val blocked = ready.clip.metaError in SHOWN_ERRORS && row.metaState == MetaState.FAILED
+    val slots = listOf(JobType.VIDEO, JobType.AUDIO).map { type ->
+        val job = ready.jobs[type]
+        SlotUi(
+            slot = row.slots.first { it.type == type },
+            platform = row.platform,
+            quality = ready.quality.takeIf { type == JobType.VIDEO },
+            waitingFor = ready.waiting[type] ?: WaitingFor.TURN,
+            stage = job?.stage,
+            retryAt = clockTime(context, job?.error?.retryAtMs),
+            unavailable = blocked,
+            // Until Play is there (phase 7), a stored box never says "Play". Its tap opens the menu.
+            playable = Ready.WATCH_AND_SHARE,
+        )
+    }
+    fun statusOf(type: JobType): SlotStatus = row.slots.first { it.type == type }.status
+    TiffinBox(
+        slots = slots,
+        progress = { type -> ready.jobs[type]?.jobId?.let(live.percent) },
+        onTap = { type ->
+            when (statusOf(type)) {
+                SlotStatus.EMPTY -> actions.onGet(type)
+                SlotStatus.FAILED -> buttons[type]?.firstOrNull()?.takeIf { it.enabled }?.onClick?.invoke()
+                else -> menuFor = type
+            }
+        },
+        onHold = { type -> if (statusOf(type) == SlotStatus.EMPTY) actions.onChooseQuality() else menuFor = type },
+        modifier = Modifier.padding(top = Spacing.item),
+        menu = { type ->
+            if (menuFor == type) {
+                val job = ready.jobs[type]
+                val status = statusOf(type)
+                DropdownMenu(
+                    expanded = true,
+                    onDismissRequest = { menuFor = null },
+                    shape = MaterialTheme.shapes.large,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ) {
+                    if (status == SlotStatus.STORED) {
+                        MenuLine(R.string.action_remove_file, R.drawable.ic_delete, danger = true) { menuFor = null; actions.onRemove(kindOf(type)) }
+                    } else if (job != null) {
+                        if (status == SlotStatus.QUEUED && ready.waiting[type] == WaitingFor.WIFI) {
+                            MenuLine(R.string.action_use_mobile_data, R.drawable.ic_download) { menuFor = null; actions.onMobileData(job.jobId) }
+                        }
+                        if (status == SlotStatus.WORKING && type == JobType.VIDEO) {
+                            MenuLine(R.string.action_choose_quality, R.drawable.ic_high_quality) { menuFor = null; actions.onChooseQuality() }
+                        }
+                        MenuLine(R.string.action_cancel, R.drawable.ic_close) { menuFor = null; actions.onCancelJob(job.jobId) }
+                    }
+                }
+            }
+        },
+    )
+    if (ready.slow) {
+        Text(stringResource(R.string.clip_slow, siteName(row.platform)), Modifier.padding(top = Spacing.item), color = quiet, style = MaterialTheme.typography.bodySmall)
+    }
+    val files = listOfNotNull(clip.video, clip.audio)
+    if (files.isNotEmpty()) {
+        GroupSwitch(
+            title = stringResource(R.string.clip_protect),
+            checked = files.all { it.isProtected },
+            onChange = actions.onProtect,
+            index = 0,
+            count = 1,
+            modifier = Modifier.padding(top = Spacing.large),
+            support = stringResource(R.string.clip_protect_body),
+        )
+    }
+}
+
+/** The notice of a failed job, below the Watch button (brief section 7). */
+@Composable
+private fun JobNotice(job: DownloadItem, ready: ClipUiState.Ready, now: Long, actions: ClipActions, live: ClipLive, modifier: Modifier) {
+    val error = job.error ?: return
+    val code = error.code
+    val site = siteName(job.platform)
+    val time = clockTime(LocalContext.current, error.retryAtMs)
+    val body = if (code == ErrorCode.EXTRACTOR_OUTDATED && !ready.autoUpdate) {
+        stringResource(R.string.err_outdated_auto_off, site)
+    } else {
+        errorBody(code, site, time)
+    }
+    Notice(errorTitle(code, site), body, jobButtons(job, now, actions, live), modifier)
+}
+
+/** The buttons under a failed job. "Try again" waits until its time; "Copy details" only when there are details. */
+@Composable
+private fun jobButtons(job: DownloadItem, now: Long, actions: ClipActions, live: ClipLive): List<NoticeAction> {
+    val error = job.error ?: return emptyList()
+    val site = siteName(job.platform)
+    return error.code.jobActions(job.type).mapNotNull { action ->
+        when (action) {
+            ErrorAction.CHOOSE_QUALITY -> NoticeAction(action.text(site), onClick = actions.onChooseQuality)
+            ErrorAction.TRY_AGAIN, ErrorAction.TRY_NOW ->
+                NoticeAction(action.text(site), enabled = hasPassed(error.retryAtMs, now), onClick = { actions.onTryJob(job.jobId) })
+            ErrorAction.CHECK_NOW -> NoticeAction(action.text(site), onClick = actions.onCheckUpdate)
+            ErrorAction.WATCH_IN_SITE -> NoticeAction(action.text(site), onClick = actions.onWatch)
+            ErrorAction.COPY_DETAILS ->
+                if (live.hasDetails(job.jobId)) NoticeAction(action.text(site), onClick = { actions.onCopyDetails(job.jobId) }) else null
+            else -> null
+        }
+    }
+}
+
+/** True from [time] on. Wakes the screen then, so "Try again" doesn't stay off while the owner looks at it. */
+@Composable
+private fun hasPassed(time: Long?, now: Long): Boolean {
+    if (time == null || time <= now) return true
+    var passed by remember(time, now) { mutableStateOf(false) }
+    LaunchedEffect(time, now) {
+        delay(time - now)
+        passed = true
+    }
+    return passed
+}
+
+@Composable
+private fun MenuText(text: String, @DrawableRes icon: Int, onClick: () -> Unit) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    DropdownMenuItem(
+        { Text(text, color = ink, style = MaterialTheme.typography.bodyLarge) },
+        onClick,
+        leadingIcon = { Icon(painterResource(icon), null, Modifier.size(Sizes.icon), tint = ink) },
+    )
+}
+
+@Composable
+private fun fileSize(bytes: Long): String = Formatter.formatShortFileSize(LocalContext.current, bytes)
+
+/** A clock time in the phone's own format, or nothing. */
+internal fun clockTime(context: Context, ms: Long?): String = ms?.let { DateFormat.getTimeFormat(context).format(Date(it)) }.orEmpty()
+
+private fun kindOf(type: JobType): MediaKind = if (type == JobType.VIDEO) MediaKind.VIDEO else MediaKind.AUDIO
 
 private val TILE = 232.dp
 private val TALLEST = 400.dp

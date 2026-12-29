@@ -22,10 +22,11 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** One sentence of a message. [count] picks the plural and fills it in; [word] fills a text. */
-data class Words(val id: Int, val count: Int? = null, val word: String? = null) {
+/** One sentence of a message. [count] picks the plural and fills it in; [word] and [word2] fill a text. */
+data class Words(val id: Int, val count: Int? = null, val word: String? = null, val word2: String? = null) {
     fun text(resources: Resources): String = when {
         count != null -> resources.getQuantityString(id, count, count)
+        word2 != null -> resources.getString(id, word, word2)
         word != null -> resources.getString(id, word)
         else -> resources.getString(id)
     }

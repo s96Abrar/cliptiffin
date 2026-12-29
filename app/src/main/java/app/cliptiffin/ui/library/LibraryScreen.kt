@@ -138,7 +138,16 @@ class LibraryActions(
 /** S-01. [padding] is the room the bars take. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(state: LibraryUiState, now: Long, offline: Boolean, actions: LibraryActions, padding: PaddingValues, modifier: Modifier = Modifier) {
+fun LibraryScreen(
+    state: LibraryUiState,
+    now: Long,
+    offline: Boolean,
+    actions: LibraryActions,
+    padding: PaddingValues,
+    /** The percentage of a running job, by job id. Read only while drawing. */
+    modifier: Modifier = Modifier,
+    percent: (Long) -> Int? = { null },
+) {
     val ready = state as? LibraryUiState.Ready
     val selecting = ready != null && ready.selected.isNotEmpty()
     val top = rememberTopAppBarState()
@@ -176,7 +185,7 @@ fun LibraryScreen(state: LibraryUiState, now: Long, offline: Boolean, actions: L
                 state = pull,
                 indicator = { PullIndicator(ready.refreshing, pull, Modifier.align(Alignment.TopCenter)) },
             ) {
-                Clips(ready, now, offline, selecting, actions, PaddingValues(start = start, end = end, bottom = padding.calculateBottomPadding() + Spacing.listEnd))
+                Clips(ready, now, offline, selecting, actions, percent, PaddingValues(start = start, end = end, bottom = padding.calculateBottomPadding() + Spacing.listEnd))
             }
         }
     }
@@ -271,7 +280,7 @@ internal fun tabName(tab: LibraryTab): Int = when (tab) {
 }
 
 @Composable
-private fun Clips(state: LibraryUiState.Ready, now: Long, offline: Boolean, selecting: Boolean, actions: LibraryActions, padding: PaddingValues) {
+private fun Clips(state: LibraryUiState.Ready, now: Long, offline: Boolean, selecting: Boolean, actions: LibraryActions, percent: (Long) -> Int?, padding: PaddingValues) {
     val list = rememberLazyGridState()
     ToTheTopWhenChanged(state.filter, list)
     val wide = LocalWindowInfo.current.containerDpSize.width >= Sizes.railFromWidth
@@ -303,7 +312,7 @@ private fun Clips(state: LibraryUiState.Ready, now: Long, offline: Boolean, sele
             item("empty", whole) { Empty(state.empty, state.continueRow.isNotEmpty(), actions, Modifier.moves(this)) }
         }
         items(state.rows, { it.id }, contentType = { "clip" }) { row ->
-            SwipeRow(row, row.id in state.selected, selecting, rowLine(row, now, offline), actions, Modifier.moves(this))
+            SwipeRow(row, row.id in state.selected, selecting, rowLine(row, now, offline), actions, percent, Modifier.moves(this))
         }
     }
 }
@@ -347,7 +356,7 @@ private fun ContinueRow(rows: List<ClipRow>, actions: LibraryActions, modifier: 
 
 /** A row that can be swiped: towards the end marks it watched, towards the start deletes it. */
 @Composable
-private fun SwipeRow(row: ClipRow, selected: Boolean, selecting: Boolean, line: String, actions: LibraryActions, modifier: Modifier) {
+private fun SwipeRow(row: ClipRow, selected: Boolean, selecting: Boolean, line: String, actions: LibraryActions, percent: (Long) -> Int?, modifier: Modifier) {
     // Not saveable: a row that comes back with Undo must not remember that it was swiped away.
     val swipe = remember(row.id) { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled) { it * SWIPED_AT } }
     val scope = rememberCoroutineScope()
@@ -372,7 +381,13 @@ private fun SwipeRow(row: ClipRow, selected: Boolean, selecting: Boolean, line: 
         val watch = remember(actions) { { id: Long -> if (picking) actions.onSelect(id) else actions.onWatch(current) } }
         val open = remember(actions) { { id: Long -> if (picking) actions.onSelect(id) else actions.onOpen(current) } }
         Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-            ClipRowItem(row, line, watch, open, actions.onSelect, selected = selected, actions = if (selecting) emptyList() else rowActions(row, actions))
+            ClipRowItem(
+                row, line, watch, open, actions.onSelect,
+                // The job's id is in the row: the percentage is read by the bar while it draws.
+                progress = { _, type -> row.slots.firstOrNull { it.type == type }?.jobId?.let(percent) },
+                selected = selected,
+                actions = if (selecting) emptyList() else rowActions(row, actions),
+            )
         }
     }
 }

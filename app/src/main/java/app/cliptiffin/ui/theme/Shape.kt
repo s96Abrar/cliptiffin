@@ -26,6 +26,9 @@ object Corners {
     val sheet: CornerBasedShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     val heroBottom: CornerBasedShape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
 
+    /** A row of the downloads list and its picture. */
+    val row: CornerBasedShape = RoundedCornerShape(12.dp)
+
     /** Choice and tiffin compartments. */
     val groupOuter: Dp = 24.dp
     val groupInner: Dp = 8.dp

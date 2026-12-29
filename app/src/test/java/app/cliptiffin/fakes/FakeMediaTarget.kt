@@ -14,7 +14,9 @@ class FakeMediaTarget : MediaTarget {
 
     override suspend fun createPending(kind: MediaKind, fileName: String, mime: String): String {
         calls += "create $fileName"
-        return "content://fake/$fileName".also { pending += it }
+        // Like the gallery: a name that is taken gets a new address.
+        val names = sequenceOf(fileName) + generateSequence(2) { it + 1 }.map { "$fileName#$it" }
+        return names.map { "content://fake/$it" }.first { it !in files && it !in pending }.also { pending += it }
     }
 
     override suspend fun <T> write(uri: String, block: suspend (FileDescriptor) -> T): T {

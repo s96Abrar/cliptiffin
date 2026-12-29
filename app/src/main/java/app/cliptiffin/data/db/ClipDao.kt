@@ -18,6 +18,10 @@ interface ClipDao {
     @Query("SELECT * FROM clip WHERE id = :id")
     suspend fun byId(id: Long): ClipEntity?
 
+    /** Of every clip, also of one that can still be brought back. */
+    @Query("SELECT thumb_path FROM clip WHERE thumb_path IS NOT NULL")
+    suspend fun allThumbPaths(): List<String>
+
     @Query("UPDATE clip SET saved_at = :now, deleted_at = NULL WHERE id = :id")
     suspend fun savedAgain(id: Long, now: Long)
 

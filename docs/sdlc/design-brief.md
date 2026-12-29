@@ -586,7 +586,7 @@ SP-2 (owner check, phase 4) checks the wording of steps 1 and 2 in both apps. If
 | `notif_attention_n` (plurals) | one: %1$d download needs you. other: %1$d downloads need you |
 | `notif_lockscreen` | Download in progress |
 
-Notifications: small icon is the tiffin carrier. *Progress* (low importance, silent): title from the kind, text the clip title, sub-text "62%" and how many wait, **Cancel**. *Finished* (default importance, only when the app isn't on screen): "Video ready", clip title, **Play** or **Read**, **Share**; several are grouped. *Needs you*: the error title from §7, clip title; opens S-06. The lock screen shows only `notif_lockscreen`, never a clip title. The permission is asked by Android's own dialog at the first download, once; the download starts whatever the answer is.
+Notifications: small icon is the tiffin carrier. *Progress* (low importance, silent): title from the kind, text the clip title, sub-text "62%" and how many wait, **Cancel**. *Finished* (default importance, only when the app isn't on screen): "Video ready", clip title, **Play** or **Read**, **Share**; several are grouped. *Needs you*: the error title from §7, clip title; opens S-06. The lock screen never shows a clip title: `notif_lockscreen` while downloading, "1 download ready" (`notif_ready_n`) and `notif_attention_n` afterwards. The permission is asked by Android's own dialog at the first download, once; the download starts whatever the answer is.
 
 ### 8.9 Share: S-11
 | Key | Text |
@@ -786,6 +786,7 @@ Title, then `ListGroup`s: Now, Next, Needs you, Done today. Empty groups are hid
 | Site changed (EXTRACTOR_OUTDATED) | Under Next, not Needs you, because it carries on by itself: "Video, waiting for an update", with **Check now** |
 | Notifications off | One dismissible row at the top, **Settings** |
 | Cancelled | Row leaves; "Download cancelled", Undo queues it again |
+| `close` under Needs you | Row leaves and the clip's box is empty again. No Undo: it would start the download again |
 
 ### S-07 Player
 Always the dark scheme on black, bars hidden. Controls: title and close at the top; back 10, play or pause (72 dp, `stored`), forward 10 in the middle; at the bottom the slider (`stored` over white at 30 %), times, speed and **Text**. Tap shows or hides them; they hide after 3 s, but stay with TalkBack on or while paused. Speeds 0.75, 1, 1.25, 1.5, 2. **Text** opens S-04 at the current line. Audio only: the clip's picture centred, controls always visible. Past 90 % the clip becomes Watched; on leaving: "Marked as watched", Undo. *Loading:* nothing for 300 ms, then `LoadingIndicator` in white. *File gone:* `player_gone`, **Get it again**. *Can't play:* `player_cant_play`, **Get it again**, **Watch in YouTube**.
@@ -870,7 +871,7 @@ Back; "Storage" and the total in `displayLarge`; a 12 dp bar split into video (`
 | Save sheet, on opening | `a11y_saved` | Saved. %1$s |
 | Transcript line action | `a11y_play_from`, `a11y_open_from` | Play from %1$s; Open YouTube at %1$s |
 | Times | `a11y_hours`, `a11y_minutes`, `a11y_seconds` (plurals) | %1$d hour/hours, %1$d minute/minutes, %1$d second/seconds. Never "zero colon eleven" |
-| Icon buttons | `a11y_back`, `a11y_add`, `a11y_menu`, `a11y_filter`, `a11y_clear`, `a11y_cancel_job` | Back; Add a link; More options; Show and sort; Clear; Cancel %1$s |
+| Icon buttons | `a11y_back`, `a11y_add`, `a11y_menu`, `a11y_filter`, `a11y_clear`, `a11y_cancel_job`, `a11y_dismiss_job` | Back; Add a link; More options; Show and sort; Clear; Cancel %1$s; Take %1$s off the list |
 | Filter with something set | `a11y_filter_on` (plurals) | Show and sort, %1$d filter on / %1$d filters on |
 | Filter chip | `a11y_remove_filter` | Remove filter: %1$s |
 | Find | `a11y_find`, `a11y_previous`, `a11y_next` | Find in this text; Previous match; Next match |

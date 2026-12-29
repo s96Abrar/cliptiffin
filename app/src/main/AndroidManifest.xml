@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- The apps ClipTiffin asks Android about: is one there, and can anything open a link? (TRD section 10) -->
     <queries>
@@ -71,6 +72,11 @@
             android:taskAffinity=""
             android:theme="@style/Theme.ClipTiffin.Save"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- "Cancel" in the download notification. -->
+        <receiver
+            android:name=".jobs.CancelDownloadReceiver"
+            android:exported="false" />
 
         <!-- WorkManager declares this service without a type, and Android stops the app without one. -->
         <service

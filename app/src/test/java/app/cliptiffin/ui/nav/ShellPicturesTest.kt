@@ -4,7 +4,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.cliptiffin.Look
 import app.cliptiffin.data.LibraryFilter
 import app.cliptiffin.matchesLooks
+import app.cliptiffin.ui.downloads.DownloadsActions
 import app.cliptiffin.ui.downloads.DownloadsScreen
+import app.cliptiffin.ui.downloads.DownloadsUiState
 import app.cliptiffin.ui.library.LibraryActions
 import app.cliptiffin.ui.library.LibraryEmpty
 import app.cliptiffin.ui.library.LibraryScreen
@@ -33,7 +35,7 @@ class ShellPicturesTest {
             tabContent = { shown, padding ->
                 when (shown) {
                     Tab.LIBRARY -> LibraryScreen(firstUse, 0, false, LibraryActions(), padding)
-                    Tab.DOWNLOADS -> DownloadsScreen(padding)
+                    Tab.DOWNLOADS -> DownloadsScreen(DownloadsUiState(emptyList()), { null }, emptyMap(), false, true, DownloadsActions(), padding)
                     Tab.SETTINGS -> SettingsScreen(padding, "0.1.0 (42)", LibraryFileUiState(), {}, {}, {}, {})
                 }
             },

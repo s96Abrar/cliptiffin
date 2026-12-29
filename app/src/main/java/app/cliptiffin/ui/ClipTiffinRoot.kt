@@ -1,8 +1,11 @@
 package app.cliptiffin.ui
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -22,6 +25,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
@@ -30,6 +36,7 @@ import androidx.navigation.toRoute
 import app.cliptiffin.AppContainer
 import app.cliptiffin.BuildConfig
 import app.cliptiffin.R
+import app.cliptiffin.core.JobState
 import app.cliptiffin.core.NetworkState
 import app.cliptiffin.core.Platform
 import app.cliptiffin.data.ClipRow
@@ -40,12 +47,16 @@ import app.cliptiffin.ui.clip.ClipScreen
 import app.cliptiffin.ui.clip.ClipUiState
 import app.cliptiffin.ui.clip.ClipViewModel
 import app.cliptiffin.ui.clip.DeleteDialog
+import app.cliptiffin.ui.clip.QualitySheet
 import app.cliptiffin.ui.clip.RenameSheet
 import app.cliptiffin.ui.components.Messages
 import app.cliptiffin.ui.components.UndoHost
 import app.cliptiffin.ui.components.Words
 import app.cliptiffin.ui.components.clipTitle
+import app.cliptiffin.ui.downloads.DownloadsActions
 import app.cliptiffin.ui.downloads.DownloadsScreen
+import app.cliptiffin.ui.downloads.DownloadsViewModel
+import app.cliptiffin.ui.downloads.askForNotifications
 import app.cliptiffin.ui.firstrun.FirstRunScreen
 import app.cliptiffin.ui.library.LibraryActions
 import app.cliptiffin.ui.library.LibraryScreen
@@ -72,10 +83,11 @@ import kotlinx.coroutines.launch
 
 /**
  * Puts the screens together: gives each its ViewModel, and does what needs an Activity (starting other apps, the
- * clipboard, the file picker). [clipToOpen] is a clip the save sheet asked for; [onOpened] forgets it.
+ * clipboard, the file picker). [clipToOpen] is a clip the save sheet or a notification asked for, [openDownloads] the list
+ * of downloads; [onOpened] forgets both.
  */
 @Composable
-fun ClipTiffinRoot(container: AppContainer, clipToOpen: Long?, onOpened: () -> Unit) {
+fun ClipTiffinRoot(container: AppContainer, clipToOpen: Long?, openDownloads: Boolean = false, onOpened: () -> Unit) {
     val nav = rememberAppNavState()
     // Null until the settings are read: a few hundredths of a second with nothing but the background.
     val firstRunDone by remember { container.settingsRepository.settings.map { it.firstRunDone } }.collectAsStateWithLifecycle(null)
@@ -86,13 +98,13 @@ fun ClipTiffinRoot(container: AppContainer, clipToOpen: Long?, onOpened: () -> U
     AppInFront(container)
     UndoHost(container.messages, nav.snackbars)
 
-    LaunchedEffect(clipToOpen, firstRunDone) {
-        if (clipToOpen == null || firstRunDone == null) return@LaunchedEffect
+    LaunchedEffect(clipToOpen, openDownloads, firstRunDone) {
+        if (clipToOpen == null && !openDownloads || firstRunDone == null) return@LaunchedEffect
         // The start screen has to exist before anything can be pushed on it.
         nav.controller.currentBackStackEntryFlow.first()
-        nav.openTab(Tab.LIBRARY)
+        nav.openTab(if (clipToOpen != null) Tab.LIBRARY else Tab.DOWNLOADS)
         nav.closeSheet()
-        nav.open(Route.Clip(clipToOpen))
+        if (clipToOpen != null) nav.open(Route.Clip(clipToOpen))
         onOpened()
     }
 
@@ -115,13 +127,16 @@ private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside)
     // What the list showed when a clip was tapped, for the first frame of its page.
     val tapped = remember { mutableMapOf<Long, ClipRow>() }
     val scope = rememberCoroutineScope()
+    // One for the downloads tab and the clip page: "Check now" is off in both while it runs.
+    val downloads = viewModel<DownloadsViewModel>(factory = viewModelFactory { app, _ -> app.downloadsViewModel() })
 
+    NotificationAsk(container)
     AppNav(
         state = nav,
         tabContent = { tab, padding ->
             when (tab) {
                 Tab.LIBRARY -> Library(container, library, state, nav, outside, padding) { tapped.clear(); tapped[it.id] = it; nav.open(Route.Clip(it.id)) }
-                Tab.DOWNLOADS -> DownloadsScreen(padding)
+                Tab.DOWNLOADS -> Downloads(container, downloads, nav, outside, padding)
                 Tab.SETTINGS -> Settings(nav, padding)
             }
         },
@@ -141,7 +156,7 @@ private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside)
     ) {
         screen<Route.Clip> { entry ->
             val id = entry.toRoute<Route.Clip>().clipId
-            Clip(container, id, tapped[id], nav, outside)
+            Clip(container, id, tapped[id], nav, outside, downloads)
         }
         screen<Route.FirstRun> { FirstRun(outside) { pasting -> nav.back(); if (pasting) nav.open(Sheet.AddLink) } }
     }
@@ -174,22 +189,24 @@ private fun Library(
             onOpenYouTube = if (outside.has(Platform.YOUTUBE)) ({ outside.openApp(Platform.YOUTUBE) }) else null,
         )
     }
-    LibraryScreen(state, now, offline, actions, padding)
+    LibraryScreen(state, now, offline, actions, padding, percent = { id -> container.jobRunner.progress.value[id]?.percent })
     question?.let { DeleteDialog(it, fileSize(it.bytes), model::answerDelete) }
 }
 
 @Composable
-private fun Clip(container: AppContainer, id: Long, known: ClipRow?, nav: AppNavState, outside: Outside) {
+private fun Clip(container: AppContainer, id: Long, known: ClipRow?, nav: AppNavState, outside: Outside, downloads: DownloadsViewModel) {
     val model = viewModel<ClipViewModel>(factory = viewModelFactory { app, _ -> app.clipViewModel(id) })
     val state by model.state.collectAsStateWithLifecycle()
     val question by model.question.collectAsStateWithLifecycle()
+    val details by model.details.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val current by rememberUpdatedState(state)
     // Deleted here or by the end of an import: back to the list, but only once.
     LaunchedEffect(model) {
         snapshotFlow { current }.first { it == ClipUiState.Gone }
         nav.openTab(Tab.LIBRARY)
     }
-    val actions = remember(model, nav, outside) {
+    val actions = remember(model, nav, outside, downloads) {
         ClipActions(
             onBack = nav::back,
             onWatch = { outside.watch(container.movedClips.current(id)) },
@@ -199,11 +216,85 @@ private fun Clip(container: AppContainer, id: Long, known: ClipRow?, nav: AppNav
             onCopyLink = { (current as? ClipUiState.Ready)?.clip?.let(outside::copyLink) },
             onCheckAgain = model::tryDetailsAgain,
             onDelete = { model.delete(nav::back) },
+            onGet = { type -> model.get(type) { nav.open(Sheet.Quality(container.movedClips.current(id))) } },
+            onChooseQuality = { nav.open(Sheet.Quality(container.movedClips.current(id))) },
+            onCancelJob = model::cancel,
+            onMobileData = model::useMobileData,
+            onTryJob = model::tryAgain,
+            onCheckUpdate = downloads::checkNow,
+            onCopyDetails = { jobId -> model.details.value[jobId]?.let(outside::copyDetails) },
+            onProtect = model::protect,
+            onRemove = { kind -> model.removeFile(kind) { bytes -> Formatter.formatShortFileSize(context, bytes) } },
         )
     }
-    ClipScreen(state, known, rememberNow(container.clock), actions)
+    ClipScreen(
+        state, known,
+        // Read again when a job fails, so the wait for "Try again" counts from now.
+        rememberNow(container.clock, (state as? ClipUiState.Ready)?.jobs?.values?.map { it.error?.retryAtMs }), actions,
+        percent = { jobId -> model.progress.value[jobId]?.percent },
+        hasDetails = { jobId -> details.containsKey(jobId) },
+    )
     question?.let { asked -> DeleteDialog(asked, fileSize(asked.bytes)) { yes -> model.answerDelete(yes, nav::back) } }
 }
+
+@Composable
+private fun Downloads(container: AppContainer, model: DownloadsViewModel, nav: AppNavState, outside: Outside, padding: PaddingValues) {
+    val state by model.state.collectAsStateWithLifecycle()
+    val checking by model.checking.collectAsStateWithLifecycle()
+    val details by model.details.collectAsStateWithLifecycle()
+    val mayNotify = rememberNotificationsAllowed()
+    val context = LocalContext.current
+    val actions = remember(model, nav, outside, context) {
+        DownloadsActions(
+            onOpen = { clipId -> nav.open(Route.Clip(clipId)) },
+            onQuality = { clipId -> nav.open(Sheet.Quality(clipId)) },
+            onCancel = model::cancel,
+            onDismiss = model::dismiss,
+            onMobileData = model::useMobileData,
+            onTry = model::tryAgain,
+            onCheckNow = model::checkNow,
+            onCopyDetails = { jobId -> model.details.value[jobId]?.let(outside::copyDetails) },
+            onNotificationSettings = {
+                context.startSafely(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
+            },
+            onCloseHint = model::closeHint,
+        )
+    }
+    DownloadsScreen(
+        state, progress = { id -> container.jobRunner.progress.value[id]?.percent }, details = details, checking = checking,
+        mayNotify = mayNotify, actions = actions, padding = padding,
+    )
+}
+
+/** Android's own question about notifications, asked once: at the first download that is queued or running. */
+@Composable
+private fun NotificationAsk(container: AppContainer) {
+    val context = LocalContext.current
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(container) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@LaunchedEffect
+        container.jobRepository.observe().first { items -> items.any { it.state == JobState.QUEUED || it.state == JobState.RUNNING } }
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        // The download starts whatever the answer is: nothing waits for the dialog.
+        askForNotifications(container.settingsRepository, granted) { ask.launch(Manifest.permission.POST_NOTIFICATIONS) }
+    }
+}
+
+/** Notifications may show: switched on for the app, and allowed by Android from Android 13. Checked again on resume. */
+@Composable
+private fun rememberNotificationsAllowed(): Boolean {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(notificationsAllowed(context)) }
+    LifecycleResumeEffect(context) {
+        allowed = notificationsAllowed(context)
+        onPauseOrDispose { }
+    }
+    return allowed
+}
+
+private fun notificationsAllowed(context: Context): Boolean =
+    NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+        (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
 
 @Composable
 private fun Settings(nav: AppNavState, padding: PaddingValues) {
@@ -257,8 +348,23 @@ private fun Sheets(container: AppContainer, nav: AppNavState, library: LibraryVi
                 RenameSheet(found.row.title.orEmpty(), { name -> container.appScope.launch { container.clipRepository.rename(sheet.clipId, name) } }, nav::closeSheet)
             }
         }
+        is Sheet.Quality -> {
+            // A ViewModel of its own, for the clip the sheet was opened for. Its work goes on in the app's scope.
+            val owner = rememberViewModelStoreOwner()
+            val model = viewModel<ClipViewModel>(owner, factory = viewModelFactory { app, _ -> app.clipViewModel(container.movedClips.current(sheet.clipId)) })
+            val state by model.state.collectAsStateWithLifecycle()
+            (state as? ClipUiState.Ready)?.let { ready ->
+                QualitySheet(
+                    ready.clip.row.platform,
+                    ready.clip.sizes,
+                    ready.quality,
+                    onGet = { quality, remember -> nav.closeSheet(); model.getVideo(quality, remember) },
+                    onClose = nav::closeSheet,
+                )
+            }
+        }
         // Their phases add them here.
-        is Sheet.Quality, is Sheet.Share, is Sheet.TextHelp, is Sheet.AddText -> Unit
+        is Sheet.Share, is Sheet.TextHelp, is Sheet.AddText -> Unit
     }
 }
 
@@ -279,7 +385,13 @@ private fun AppInFront(container: AppContainer) {
             // Also for clips that wait since their work was lost, for example after "Force stop".
             container.workDetails.schedule()
         }
-        onStopOrDispose { work.cancel() }
+        container.isInFront.value = true
+        val queue = container.appScope.launch { container.downloadQueue.appInFront() }
+        onStopOrDispose {
+            container.isInFront.value = false
+            work.cancel()
+            queue.cancel()
+        }
     }
 }
 
@@ -302,6 +414,11 @@ private class Outside(private val context: Context, private val container: AppCo
             container.finishedPrompt.forget(listOf(clipId))
             container.messages.show(listOf(Words.text(R.string.clip_no_app)), R.string.action_copy_link) { copyLink(clip) }
         }
+    }
+
+    fun copyDetails(text: String) {
+        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, text))
+        container.messages.show(Words.text(R.string.snack_details_copied))
     }
 
     fun copyLink(clip: ClipView) {

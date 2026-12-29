@@ -633,6 +633,7 @@
     <string name="a11y_filter">Show and sort</string>
     <string name="a11y_clear">Clear</string>
     <string name="a11y_cancel_job">Cancel %1$s</string>
+    <string name="a11y_dismiss_job">Take %1$s off the list</string>
     <plurals name="a11y_filter_on">
         <item quantity="one">Show and sort, %1$d filter on</item>
         <item quantity="other">Show and sort, %1$d filters on</item>

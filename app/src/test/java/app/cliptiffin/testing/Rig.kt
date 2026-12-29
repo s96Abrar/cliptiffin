@@ -22,6 +22,7 @@ import app.cliptiffin.data.db.ClipEntity
 import app.cliptiffin.data.db.ClipFtsEntity
 import app.cliptiffin.data.db.ClipTiffinDatabase
 import app.cliptiffin.data.db.MediaFileEntity
+import app.cliptiffin.engine.EngineProgress
 import app.cliptiffin.fakes.FakeClock
 import app.cliptiffin.fakes.FakeFreeSpace
 import app.cliptiffin.fakes.FakeMediaTarget
@@ -43,6 +44,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
@@ -80,6 +82,9 @@ class Rig {
     val outside = OpenOutside(context)
     val messages = Messages(clock, appScope) { it }
     val transfer = LibraryTransfer(db, details, clock, dispatchers)
+    /** What the running jobs report, and what a failed one says for "Copy details". Tests set them. */
+    val progress = MutableStateFlow<Map<Long, EngineProgress>>(emptyMap())
+    val jobDetails = MutableStateFlow<Map<Long, String>>(emptyMap())
 
     /** A new process has a new one: it doesn't know yet that the app came to the front. */
     var finished = prompt()
@@ -87,7 +92,7 @@ class Rig {
     val deleted = DeletedClips(clips, media, clock, laterScope)
 
     fun library(saved: SavedStateHandle = SavedStateHandle()) = LibraryViewModel(clips, jobs, finished, deleted, messages, network, details, appScope, saved)
-    fun clipPage(id: Long) = ClipViewModel(id, clips, finished, deleted, messages, moved, network, appScope)
+    fun clipPage(id: Long) = ClipViewModel(id, clips, finished, deleted, messages, moved, network, media, jobs, settings, progress, jobDetails, appScope)
     fun save(saved: SavedStateHandle = SavedStateHandle()) = SaveViewModel(clips, settings, network, finished, moved, appScope, saved)
 
     /** [n]: 1 to 9. Saved [n] minutes ago, so 1 is the newest. */

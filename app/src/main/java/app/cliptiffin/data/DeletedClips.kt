@@ -16,6 +16,8 @@ class DeletedClips(
     private val media: MediaRepository,
     private val clock: Clock,
     private val scope: CoroutineScope,
+    /** Work folders of the jobs that went with the clips. */
+    private val afterwards: suspend () -> Unit = {},
 ) {
     private val started = AtomicBoolean()
     private var waiting: Job? = null
@@ -42,6 +44,7 @@ class DeletedClips(
         clips.purgeDeleted(now)
         media.purgeRemoved(now)
         media.emptyTrash()
+        afterwards()
     }
 
     private companion object {
