@@ -6,7 +6,7 @@ Date: 2026-12-29. Branch `phase-9-storage-settings`, on the final phase 8.
 | Run | Result |
 |---|---|
 | `check assembleRelease assembleDebugAndroidTest` before any change | Passed |
-| The same at the end | Passed. 940 JVM tests, 0 failed. Device tests compiled, not run here |
+| The same at the end | Passed. 942 JVM tests, 0 failed. Device tests compiled, not run here |
 | Pictures of phase 9, all of them looked at; those that changed, recorded again and looked at | Defects 1 and 4 to 10 |
 | New tests with the fixes taken out | 7 of 7 failed (`Phase9LooksTest`, `StorageViewModelTest`); the new one in `CleanupTest` failed too |
 | yt-dlp inside the shipped `youtubedl-android` 0.18.1, opened and read | 2025.11.12, as Licences says. Settings shows the engine that runs, which an update replaces |
@@ -32,6 +32,13 @@ Date: 2026-12-29. Branch `phase-9-storage-settings`, on the final phase 8.
 | 13 | Low | With the rule on and nothing stored, the switch is not on the page (as the brief says), so it can't be switched off then | Open: a question for the brief |
 | 14 | Low | With a longer "time to take action" than 10 s set in Android, the tidy-up of a fresh start could delete a file while its Undo still shows | Open. Read from the code, not reproduced |
 | 15 | Low | The arrow of the search screen stands inside the search field, 20 dp from the edge, not at 4 dp | Open: that is the field's design (S-08) |
+| 16 | **Critical** | The minified app closed as soon as the engine was started: R8 had taken away the constructors of the zip fields that Commons Compress makes from their classes. In every minified build since phase 5, so also in the preview app: no download could work there. The debug build, which the device tests use, was never affected. Found by the first smoke test that starts the engine (TC-REL-1) | Fixed: a keep rule; and a library that can't be loaded is now a failed download, not the end of the app |
+
+## First round on the emulators
+36 of 37 tests passed on both Android 16 emulators, 35 of 37 on Android 10. What failed:
+- The smoke test: defect 16.
+- The walk on Android 16: an invented download "waiting for an update" was queued again when Settings started the engine, and Android's question about notifications covered the app. A fault of the test; the entry is now removed first. For about a second that download may have asked YouTube for a video that doesn't exist.
+- The walk and the import on Android 10: rows were tapped behind the navigation bar. A fault of the tests.
 
 ## Code broken on purpose
 Each was caught by a test.

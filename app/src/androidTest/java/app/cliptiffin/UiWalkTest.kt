@@ -1,7 +1,9 @@
 package app.cliptiffin
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelectable
@@ -10,6 +12,7 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -45,8 +48,18 @@ class UiWalkTest {
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
     private fun tapIcon(name: String) = compose.onNode(hasContentDescription(name) and hasClickAction()).performClick()
-    /** A row of the settings page may be below the fold on a small phone: the page scrolls to it first. */
-    private fun tapScrolled(text: String) = compose.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
+
+    /**
+     * A row of the settings page may be below the fold on a small phone: the page scrolls to it first. The page runs on
+     * behind the navigation bar, so a row that has just come into view is scrolled further, clear of the bar.
+     */
+    private fun tapScrolled(text: String) {
+        val row = compose.onNode(hasText(text) and hasClickAction()).performScrollTo()
+        val bar = compose.onNode(hasText("Library") and isSelectable()).fetchSemanticsNode().boundsInRoot.top
+        val behind = row.fetchSemanticsNode().boundsInRoot.bottom - bar
+        if (behind > 0) compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, behind) }
+        row.performClick()
+    }
 
     @Test
     fun TC_UI_2_walk_through_every_screen() = runTest {
@@ -132,6 +145,8 @@ class UiWalkTest {
             tap("Downloads")
             compose.wait(hasText(clean.app.getString(R.string.dl_needs_you)))
             savePhoneScreenshot("walk-10-downloads")
+            // Settings starts the engine for its version, and a started engine takes up what waited for one: no test may ask YouTube.
+            clean.app.container.database.openHelper.writableDatabase.execSQL("DELETE FROM job WHERE error_code = 'EXTRACTOR_OUTDATED'")
             // Without the notification permission the page has a "Settings" button of its own: take the one in the bar.
             compose.onNode(hasText("Settings") and isSelectable()).performClick()
             compose.wait(hasText("Export library"))
