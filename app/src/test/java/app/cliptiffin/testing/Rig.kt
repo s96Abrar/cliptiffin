@@ -19,16 +19,20 @@ import app.cliptiffin.data.DeletedClips
 import app.cliptiffin.data.LibraryTransfer
 import app.cliptiffin.data.MediaRepository
 import app.cliptiffin.data.MovedClips
+import app.cliptiffin.data.SearchRepository
 import app.cliptiffin.data.SettingsRepository
+import app.cliptiffin.data.TranscriptRepository
 import app.cliptiffin.data.db.ClipEntity
 import app.cliptiffin.data.db.ClipFtsEntity
 import app.cliptiffin.data.db.ClipTiffinDatabase
 import app.cliptiffin.data.db.MediaFileEntity
 import app.cliptiffin.engine.EngineProgress
+import app.cliptiffin.fakes.FakeCipher
 import app.cliptiffin.fakes.FakeClock
 import app.cliptiffin.fakes.FakeFreeSpace
 import app.cliptiffin.fakes.FakeMediaTarget
 import app.cliptiffin.fakes.FakeNetwork
+import app.cliptiffin.fakes.FakeTranscriptService
 import app.cliptiffin.fakes.RecordingQueueScheduler
 import app.cliptiffin.fakes.RecordingScheduler
 import app.cliptiffin.jobs.JobRepository
@@ -42,7 +46,12 @@ import app.cliptiffin.ui.library.LibraryUiState
 import app.cliptiffin.ui.library.LibraryViewModel
 import app.cliptiffin.ui.save.SaveUiState
 import app.cliptiffin.ui.save.SaveViewModel
+import app.cliptiffin.transcript.ServiceKeyStore
+import app.cliptiffin.ui.search.SearchViewModel
 import app.cliptiffin.ui.shareout.ShareViewModel
+import app.cliptiffin.ui.transcript.AddTextViewModel
+import app.cliptiffin.ui.transcript.ServiceViewModel
+import app.cliptiffin.ui.transcript.TranscriptViewModel
 import app.cliptiffin.watch.FinishedPrompt
 import app.cliptiffin.watch.PlayFile
 import java.io.File
@@ -85,14 +94,18 @@ class Rig {
     val gallery = FakeMediaTarget()
     val privateFiles = FakeMediaTarget()
     val clips = ClipRepository(db, details, clock)
+    val transcripts = TranscriptRepository(db, clock)
     val media = MediaRepository(db, gallery, privateFiles, FakeFreeSpace(), clock)
     val jobs = JobRepository(db, queue, { }, clock)
     private val store = PreferenceDataStoreFactory.create(scope = appScope) { File(context.filesDir, "rig.preferences_pb") }
     val settings = SettingsRepository(store)
+    val cipher = FakeCipher()
+    val keys = ServiceKeyStore(PreferenceDataStoreFactory.create(scope = appScope) { File(context.filesDir, "rig_key.preferences_pb") }, cipher, dispatchers)
+    val service = FakeTranscriptService()
     val moved = MovedClips()
     val outside = OpenOutside(context)
     val messages = Messages(clock, appScope) { it }
-    val shareOut = ShareOut(context, media, dispatchers)
+    val shareOut = ShareOut(context, media, transcripts, dispatchers)
     val openFile = OpenFile(shareOut)
     val transfer = LibraryTransfer(db, details, clock, dispatchers)
     /** What the running jobs report, and what a failed one says for "Copy details". Tests set them. */
@@ -111,10 +124,16 @@ class Rig {
     fun <T : ViewModel> page(model: T): T = model.also { pages += it }
 
     fun library(saved: SavedStateHandle = SavedStateHandle()) = page(LibraryViewModel(clips, jobs, finished, deleted, messages, network, details, appScope, saved))
-    fun clipPage(id: Long) = page(ClipViewModel(id, clips, finished, deleted, messages, moved, network, media, jobs, settings, progress, jobDetails, appScope))
+    fun clipPage(id: Long) = page(ClipViewModel(id, clips, finished, deleted, messages, moved, network, media, jobs, settings, transcripts, keys, progress, jobDetails, appScope))
     fun save(saved: SavedStateHandle = SavedStateHandle()) = page(SaveViewModel(clips, settings, network, finished, moved, appScope, saved))
 
     fun sharePage(id: Long, first: ShareKind? = null) = page(ShareViewModel(id, first, clips, media, jobs, shareOut, messages, moved, dispatchers, appScope))
+
+    fun serviceSheet(id: Long?, saved: SavedStateHandle = SavedStateHandle()) = page(ServiceViewModel(id, service, keys, settings, jobs, moved, messages, saved, appScope))
+    fun addText(id: Long) = page(AddTextViewModel(id, transcripts, jobs, context.contentResolver, messages, moved, dispatchers, appScope))
+    fun reader(id: Long, atMs: Long? = null, line: Int? = null, saved: SavedStateHandle = SavedStateHandle()) =
+        page(TranscriptViewModel(id, atMs, line, clips, transcripts, jobs, finished, context.contentResolver, messages, moved, dispatchers, saved, appScope))
+    fun searchPage(saved: SavedStateHandle = SavedStateHandle(), pause: suspend () -> Unit = { }) = page(SearchViewModel(SearchRepository(db), settings, saved, appScope, pause))
 
     /** [n]: 1 to 9. Saved [n] minutes ago, so 1 is the newest. */
     suspend fun clip(

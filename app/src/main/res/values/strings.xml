@@ -255,6 +255,7 @@
     <string name="text_find_hint">Find in this text</string>
     <string name="text_find_count">%1$d of %2$d</string>
     <string name="text_find_none">No “%1$s” in this text</string>
+    <string name="text_too_long_copy">Too long to copy. Tap Share to send it as a file.</string>
     <string name="snack_text_saved">Text saved</string>
     <string name="text_gone">This text isn’t here any more</string>
     <string name="text_gone_button">Get text</string>

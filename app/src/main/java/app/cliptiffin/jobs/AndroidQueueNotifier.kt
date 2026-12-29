@@ -59,11 +59,15 @@ class AndroidQueueNotifier(private val context: Context) : QueueNotifier {
         }
         val code = clipId.toInt()
         val share = context.getString(R.string.action_share) to open(code, MainActivity.sharing(context, clipId, type))
-        val play = context.getString(R.string.action_play) to open(code, MainActivity.playing(context, clipId, soundOnly = type == JobType.AUDIO))
+        val use = if (type == JobType.TRANSCRIPT) {
+            context.getString(R.string.action_read) to open(code, MainActivity.reading(context, clipId))
+        } else {
+            context.getString(R.string.action_play) to open(code, MainActivity.playing(context, clipId, soundOnly = type == JobType.AUDIO))
+        }
         val buttons = when {
-            !Ready.WATCH_AND_SHARE || type == JobType.TRANSCRIPT -> emptyList()     // phase 8: Read and Share
-            offerShare -> listOf(share, play)                           // the owner asked for this file to share it
-            else -> listOf(play, share)
+            !(if (type == JobType.TRANSCRIPT) Ready.TEXT else Ready.WATCH_AND_SHARE) -> emptyList()
+            offerShare -> listOf(share, use)                            // the owner asked for this file to share it
+            else -> listOf(use, share)
         }
         ended(READY, R.plurals.notif_ready_n, clipId, context.getString(ready), title, open(code, MainActivity.openingClip(context, clipId)), buttons)
     }

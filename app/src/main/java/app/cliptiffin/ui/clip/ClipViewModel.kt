@@ -4,12 +4,14 @@ import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.cliptiffin.R
+import app.cliptiffin.core.ErrorCode
 import app.cliptiffin.core.JobState
 import app.cliptiffin.core.JobType
 import app.cliptiffin.core.MediaKind
 import app.cliptiffin.core.NetworkMonitor
 import app.cliptiffin.core.NetworkState
 import app.cliptiffin.core.Platform
+import app.cliptiffin.core.ServiceId
 import app.cliptiffin.core.VideoQuality
 import app.cliptiffin.core.WatchState
 import app.cliptiffin.data.ClipRepository
@@ -19,10 +21,12 @@ import app.cliptiffin.data.MediaRepository
 import app.cliptiffin.data.MovedClips
 import app.cliptiffin.data.Settings
 import app.cliptiffin.data.SettingsRepository
+import app.cliptiffin.data.TranscriptRepository
 import app.cliptiffin.engine.EngineProgress
 import app.cliptiffin.jobs.DownloadItem
 import app.cliptiffin.jobs.JobRepository
 import app.cliptiffin.jobs.slowJobs
+import app.cliptiffin.transcript.ServiceKeyStore
 import app.cliptiffin.ui.components.Messages
 import app.cliptiffin.ui.components.WaitingFor
 import app.cliptiffin.ui.components.Words
@@ -73,6 +77,8 @@ class ClipViewModel(
     private val media: MediaRepository,
     private val jobs: JobRepository,
     private val settings: SettingsRepository,
+    private val transcripts: TranscriptRepository,
+    private val keys: ServiceKeyStore,
     /** Percentages and details of the running and failed jobs, read only while drawing (TRD section 7.7). */
     val progress: StateFlow<Map<Long, EngineProgress>>,
     val details: StateFlow<Map<Long, String>>,
@@ -101,7 +107,7 @@ class ClipViewModel(
             val byType = items.associateBy { it.type }
             ClipUiState.Ready(
                 clip, toAsk == clip.row.id, showSlotHint = !c.saved.slotHintDone, offline = c.net == NetworkState.OFFLINE,
-                slow = byType.values.any { it.jobId in c.slow }, finishSetup = false,
+                slow = byType.values.any { it.jobId in c.slow }, finishSetup = c.saved.serviceSetupStarted && byType[JobType.TRANSCRIPT]?.error?.code == ErrorCode.SERVICE_KEY_NEEDED,
                 jobs = byType,
                 waiting = byType.mapNotNull { (type, item) -> waitingFor(item, c.net, c.saved.wifiOnly)?.let { type to it } }.toMap(),
                 quality = when (clip.row.platform) {
@@ -129,6 +135,29 @@ class ClipViewModel(
             val quality = ready.quality.takeIf { type == JobType.VIDEO }
             appScope.launch { jobs.enqueue(clip, type, quality) }
         }
+    }
+
+    /**
+     * A tap on a Text box that failed for want of a code. Groq may have been set up meanwhile for another clip: then this one
+     * is simply asked for again. Otherwise S-12 opens; after "code not accepted" at the step where a new one is pasted.
+     */
+    fun getTextHelp(onHelp: () -> Unit) {
+        val clip = id.value
+        val rejected = (state.value as? ClipUiState.Ready)?.jobs?.get(JobType.TRANSCRIPT)?.error?.code == ErrorCode.SERVICE_KEY_REJECTED
+        viewModelScope.launch {
+            if (!rejected && settings.settings.first().consentedService == ServiceId.GROQ && keys.read() != null) {
+                appScope.launch { jobs.enqueue(clip, JobType.TRANSCRIPT) }
+            } else {
+                if (rejected) settings.update { it.copy(serviceSetupStarted = true) }
+                onHelp()
+            }
+        }
+    }
+
+    /** After the question "Remove the text?". */
+    fun removeText() {
+        val clip = id.value
+        appScope.launch { transcripts.remove(clip) }
     }
 
     /** S-05's "Get video". [remember] saves the quality for this site. A video that waits or runs is cancelled first. */

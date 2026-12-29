@@ -3,8 +3,10 @@ package app.cliptiffin.data
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.cliptiffin.core.Platform
+import app.cliptiffin.core.TranscriptSource
 import app.cliptiffin.data.db.ClipEntity
 import app.cliptiffin.data.db.ClipFtsEntity
+import app.cliptiffin.transcript.Segment
 import app.cliptiffin.data.db.ClipTiffinDatabase
 import app.cliptiffin.fakes.FakeClock
 import app.cliptiffin.fakes.RecordingScheduler
@@ -61,9 +63,30 @@ class SearchSpeedTest {
         println("TC-PERF-3 rare word: ${rare.elapsedNow().inWholeMilliseconds} ms, ${rareHits.size} hits")
         assertThat(rareHits).hasSize(1)
 
+        // The same with what the owner will have: 2,000 clips, each with the text of a ten-minute video.
+        val transcripts = TranscriptRepository(db, clock)
+        for (n in 1_001..2_000) {
+            val id = db.clips().insert(
+                ClipEntity(
+                    mediaKey = "yt:c$n", platform = Platform.YOUTUBE, canonicalUrl = "https://www.youtube.com/watch?v=c$n",
+                    originalUrl = "https://youtu.be/c$n", needsResolve = false, savedAt = n.toLong(),
+                ),
+            )
+            db.clips().insertSearchRow(ClipFtsEntity(id, "", "", ""))
+        }
+        for (id in 1L..2_000L) {
+            transcripts.replace(id, "bn", TranscriptSource.CAPTIONS, List(150) { Segment(it * 4_000L, it * 4_000L + 3_900, "আগে চাল ধুয়ে নিন তারপর ভিজিয়ে রাখুন $it word${id % 50}") })
+        }
+        for (words in listOf("চাল", "চা", "word7", "চাল word12 149")) {
+            val time = TimeSource.Monotonic.markNow()
+            val hits = search.search(words)
+            println("TC-PERF-3 ${words.length} letters in 2,000 texts: ${time.elapsedNow().inWholeMilliseconds} ms, ${hits.size} hits")
+            assertThat(hits).isNotEmpty()
+        }
+
         val list = TimeSource.Monotonic.markNow()
         val rows = repo.library(LibraryFilter(tab = LibraryTab.ALL)).first()
         println("TC-PERF-3 library list: ${list.elapsedNow().inWholeMilliseconds} ms, ${rows.size} rows")
-        assertThat(rows).hasSize(1_000)
+        assertThat(rows).hasSize(2_000)
     }
 }

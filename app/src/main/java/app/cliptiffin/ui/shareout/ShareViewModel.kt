@@ -79,7 +79,7 @@ class ShareViewModel(
             when (val answer = out.intent(clip, kind, target)) {
                 is Outcome.Err -> {
                     media.dropMissing(clipId)
-                    messages.show(Words.text(R.string.file_gone))
+                    messages.show(Words.text(if (kind == ShareKind.TEXT) R.string.text_gone else R.string.file_gone))
                 }
                 is Outcome.Ok -> {
                     val started = start(answer.value) || target != null && (out.intent(clip, kind, null) as? Outcome.Ok)?.let { start(it.value) } == true

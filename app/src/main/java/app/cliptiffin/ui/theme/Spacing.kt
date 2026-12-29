@@ -42,6 +42,8 @@ object Sizes {
     val tiffinCellStacked = 72.dp
     val tiffinEdge = 2.dp
     val pill = 28.dp
+    val timePillWidth = 50.dp
+    val timePillHeight = 26.dp
 
     val rowPicture = 120.dp
     val continuePicture = 160.dp

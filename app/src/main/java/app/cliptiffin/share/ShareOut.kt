@@ -20,7 +20,13 @@ import app.cliptiffin.core.Outcome
 import app.cliptiffin.data.ClipView
 import app.cliptiffin.data.MediaRepository
 import app.cliptiffin.data.db.MediaFileEntity
+import app.cliptiffin.data.TranscriptRepository
 import app.cliptiffin.data.oneLine
+import app.cliptiffin.files.FileNames
+import app.cliptiffin.transcript.TranscriptExporter
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 enum class ShareKind { LINK, VIDEO, AUDIO, TEXT }
@@ -32,10 +38,9 @@ data class ShareTarget(val packageName: String, val label: String)
 const val LARGE_VIDEO_BYTES = 100_000_000L
 
 /**
- * Hands one thing to another app: a link, or one file that only the chosen app may read. TRD section 10.
- * Text joins in phase 8; until then [ShareKind.TEXT] is an error, and no screen offers it.
+ * Hands one thing to another app: a link, a text, or one file that only the chosen app may read. TRD section 10.
  */
-class ShareOut(context: Context, private val media: MediaRepository, private val dispatchers: AppDispatchers) {
+class ShareOut(context: Context, private val media: MediaRepository, private val transcripts: TranscriptRepository, private val dispatchers: AppDispatchers) {
     private val context: Context = context.applicationContext
     private val packages: PackageManager = context.packageManager
 
@@ -66,7 +71,7 @@ class ShareOut(context: Context, private val media: MediaRepository, private val
             ShareKind.LINK -> link(clip)
             ShareKind.VIDEO -> file(clip.video)
             ShareKind.AUDIO -> file(clip.audio)
-            ShareKind.TEXT -> null
+            ShareKind.TEXT -> text(clip)
         } ?: return@withContext Outcome.Err(AppError(ErrorCode.UNKNOWN))
         val own = target?.let { Intent(send).setPackage(it.packageName) }
         Outcome.Ok(if (own != null && takes(own)) own else menu(send))
@@ -79,18 +84,40 @@ class ShareOut(context: Context, private val media: MediaRepository, private val
     private suspend fun file(file: MediaFileEntity?): Intent? {
         val address = file?.let { addressToRead(it) } ?: return null
         media.touch(file.id)
-        return Intent(Intent.ACTION_SEND)
-            .setType(typeOf(if (file.kind == MediaKind.VIDEO) ShareKind.VIDEO else ShareKind.AUDIO))
-            .putExtra(Intent.EXTRA_STREAM, address)
-            // Android gives the permission to what is in the ClipData: this one address.
-            .apply { clipData = ClipData.newRawUri(null, address) }
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        return handing(address, typeOf(if (file.kind == MediaKind.VIDEO) ShareKind.VIDEO else ShareKind.AUDIO))
     }
 
     /** The address another app can read [file] under, or null when the file is gone. [OpenFile] hands out the same. */
     internal suspend fun addressToRead(file: MediaFileEntity): Uri? = withContext(dispatchers.io) {
         if (media.isThere(file)) addressOf(file) else null
     }
+
+    /** Without times. A long one goes as a file: Android closes an app that hands over too much at once. */
+    private suspend fun text(clip: ClipView): Intent? {
+        val lines = transcripts.transcript(clip.row.id).first()?.segments ?: return null
+        val text = TranscriptExporter.toTxt(lines, withTimes = false)
+        if (text.length <= MOST_TEXT) return Intent(Intent.ACTION_SEND).setType(TEXT).putExtra(Intent.EXTRA_TEXT, text)
+        val address = try {
+            // StartupRecovery removes it after a day.
+            val folder = File(context.cacheDir, "export/${clip.row.id}").apply { mkdirs() }
+            val file = File(folder, FileNames.forMedia(clip.row.title, "", "txt"))
+            val fresh = File.createTempFile("text", ".part", folder)
+            fresh.writeText(text)
+            // Whoever still reads the last one keeps it.
+            if (!fresh.renameTo(file)) return null
+            FileProvider.getUriForFile(context, authority(context), file)
+        } catch (_: IOException) {
+            return null                                                 // no space
+        }
+        return handing(address, TEXT)
+    }
+
+    private fun handing(address: Uri, type: String) = Intent(Intent.ACTION_SEND)
+        .setType(type)
+        .putExtra(Intent.EXTRA_STREAM, address)
+        // Android gives the permission to what is in the ClipData: this one address.
+        .apply { clipData = ClipData.newRawUri(null, address) }
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
     /** A gallery item has an address that others can use. A private file gets one from the FileProvider. */
     private fun addressOf(file: MediaFileEntity): Uri? {
@@ -127,6 +154,8 @@ class ShareOut(context: Context, private val media: MediaRepository, private val
 
     companion object {
         private const val TEXT = "text/plain"
+        /** TRD section 10. */
+        const val MOST_TEXT = 50_000
         private const val WHATSAPP = "com.whatsapp"
         private const val WHATSAPP_BUSINESS = "com.whatsapp.w4b"
         private const val FACEBOOK = "com.facebook.katana"

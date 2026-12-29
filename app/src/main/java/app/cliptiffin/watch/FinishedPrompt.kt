@@ -42,10 +42,10 @@ class FinishedPrompt(
     /**
      * What to start for watching the clip on its own site, or null when nothing can.
      */
-    suspend fun open(clipId: Long): Intent? {
+    suspend fun open(clipId: Long, atSeconds: Int? = null): Intent? {
         before = null
         val clip = clips.clip(clipId).first() ?: return null
-        val intent = outside.intent(clip) ?: return null
+        val intent = outside.intent(clip, atSeconds) ?: return null
         opening(clip)
         return intent
     }

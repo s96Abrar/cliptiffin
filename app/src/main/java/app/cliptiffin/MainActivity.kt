@@ -22,6 +22,7 @@ sealed interface Opening {
     data object Downloads : Opening
     data class Clip(val clipId: Long) : Opening
     data class Play(val clipId: Long, val soundOnly: Boolean) : Opening
+    data class Read(val clipId: Long) : Opening
     data class Share(val clipId: Long, val type: JobType) : Opening
 }
 
@@ -56,8 +57,10 @@ class MainActivity : ComponentActivity() {
         private const val DOWNLOADS = "app.cliptiffin.DOWNLOADS"
         private const val PLAY_VIDEO = "app.cliptiffin.PLAY_VIDEO"
         private const val PLAY_AUDIO = "app.cliptiffin.PLAY_AUDIO"
+        private const val READ_TEXT = "app.cliptiffin.READ_TEXT"
         private const val SHARE_VIDEO = "app.cliptiffin.SHARE_VIDEO"
         private const val SHARE_AUDIO = "app.cliptiffin.SHARE_AUDIO"
+        private const val SHARE_TEXT = "app.cliptiffin.SHARE_TEXT"
 
         /** The activity-alias in the manifest: a second name for this activity, and not exported. */
         private const val OWN_DOOR = "app.cliptiffin.FromNotification"
@@ -72,8 +75,18 @@ class MainActivity : ComponentActivity() {
         /** "Play" in a notification. The action differs for each thing to do, or Android would take two PendingIntents for one. */
         fun playing(context: Context, clipId: Long, soundOnly: Boolean): Intent = ownDoor(context, if (soundOnly) PLAY_AUDIO else PLAY_VIDEO, clipId)
 
+        /** "Read" in a notification. */
+        fun reading(context: Context, clipId: Long): Intent = ownDoor(context, READ_TEXT, clipId)
+
         /** "Share" in a notification. */
-        fun sharing(context: Context, clipId: Long, type: JobType): Intent = ownDoor(context, if (type == JobType.AUDIO) SHARE_AUDIO else SHARE_VIDEO, clipId)
+        fun sharing(context: Context, clipId: Long, type: JobType): Intent {
+            val action = when (type) {
+                JobType.VIDEO -> SHARE_VIDEO
+                JobType.AUDIO -> SHARE_AUDIO
+                JobType.TRANSCRIPT -> SHARE_TEXT
+            }
+            return ownDoor(context, action, clipId)
+        }
 
         private fun ownDoor(context: Context, action: String, clipId: Long) =
             Intent(action).setComponent(ComponentName(context, OWN_DOOR)).putExtra(CLIP, clipId).addFlags(FLAGS)
@@ -93,6 +106,8 @@ class MainActivity : ComponentActivity() {
             return when (intent.action) {
                 PLAY_VIDEO -> Opening.Play(clip, soundOnly = false)
                 PLAY_AUDIO -> Opening.Play(clip, soundOnly = true)
+                READ_TEXT -> Opening.Read(clip)
+                SHARE_TEXT -> Opening.Share(clip, JobType.TRANSCRIPT)
                 SHARE_VIDEO -> Opening.Share(clip, JobType.VIDEO)
                 SHARE_AUDIO -> Opening.Share(clip, JobType.AUDIO)
                 else -> Opening.Clip(clip)

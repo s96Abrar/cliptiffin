@@ -6,9 +6,10 @@ object FileNames {
     private const val FALLBACK = "Clip"
     private val UNSAFE = "\\/:*?\"<>|".map { it.code }.toSet()
 
+    /** Without a [siteId], as for a text: "Title.txt". */
     fun forMedia(title: String?, siteId: String, extension: String): String {
         val site = siteId.filter { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it == '_' || it == '-' }
-        return "${cleanTitle(title)} [$site].$extension"
+        return cleanTitle(title) + (if (site.isEmpty()) "" else " [$site]") + ".$extension"
     }
 
     private fun cleanTitle(title: String?): String {

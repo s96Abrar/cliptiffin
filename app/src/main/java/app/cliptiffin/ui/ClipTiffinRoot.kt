@@ -120,6 +120,11 @@ fun ClipTiffinRoot(container: AppContainer, toOpen: Opening?, onOpened: () -> Un
                 nav.open(Route.Clip(toOpen.clipId))
                 outside.play(toOpen.clipId, toOpen.soundOnly)
             }
+            is Opening.Read -> {
+                container.queueNotifier.opened(toOpen.clipId)
+                nav.open(Route.Clip(toOpen.clipId))
+                if (Ready.TEXT) nav.open(Route.Transcript(toOpen.clipId))
+            }
             is Opening.Share -> {
                 container.queueNotifier.opened(toOpen.clipId)
                 nav.open(Route.Clip(toOpen.clipId))

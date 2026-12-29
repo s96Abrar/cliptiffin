@@ -57,6 +57,10 @@ import app.cliptiffin.transcript.ServiceKeyStore
 import app.cliptiffin.transcript.TranscriptJob
 import app.cliptiffin.transcript.TranscriptService
 import app.cliptiffin.transcript.serviceKeyFile
+import app.cliptiffin.ui.search.SearchViewModel
+import app.cliptiffin.ui.transcript.AddTextViewModel
+import app.cliptiffin.ui.transcript.ServiceViewModel
+import app.cliptiffin.ui.transcript.TranscriptViewModel
 import app.cliptiffin.ui.clip.ClipViewModel
 import app.cliptiffin.ui.components.Messages
 import app.cliptiffin.ui.downloads.DownloadsViewModel
@@ -142,12 +146,12 @@ open class AppContainer(private val context: Context) {
     fun saveViewModel(saved: SavedStateHandle) = SaveViewModel(clipRepository, settingsRepository, network, finishedPrompt, movedClips, appScope, saved)
     fun libraryViewModel(saved: SavedStateHandle) = LibraryViewModel(clipRepository, jobRepository, finishedPrompt, deletedClips, messages, network, workDetails, appScope, saved)
     fun clipViewModel(clipId: Long) =
-        ClipViewModel(clipId, clipRepository, finishedPrompt, deletedClips, messages, movedClips, network, mediaRepository, jobRepository, settingsRepository, jobRunner.progress, jobRunner.details, appScope)
+        ClipViewModel(clipId, clipRepository, finishedPrompt, deletedClips, messages, movedClips, network, mediaRepository, jobRepository, settingsRepository, transcriptRepository, serviceKeys, jobRunner.progress, jobRunner.details, appScope)
     fun settingsViewModel() = SettingsViewModel(transfer, context.contentResolver, messages, clock, dispatchers, appScope)
 
     // --- Watching and sharing (phase 7) ---
 
-    val shareOut: ShareOut by lazy { ShareOut(context, mediaRepository, dispatchers) }
+    val shareOut: ShareOut by lazy { ShareOut(context, mediaRepository, transcriptRepository, dispatchers) }
 
     val playFile: PlayFile by lazy { PlayFile(clipRepository, mediaRepository, jobRepository, finishedPrompt, OpenFile(shareOut), messages) }
 
@@ -209,6 +213,14 @@ open class AppContainer(private val context: Context) {
             phoneLanguages = { context.resources.configuration.locales.let { list -> List(list.size()) { list[it].language } } },
         )
     }
+
+    fun serviceViewModel(clipId: Long?, saved: SavedStateHandle) =
+        ServiceViewModel(clipId, transcriptService, serviceKeys, settingsRepository, jobRepository, movedClips, messages, saved, appScope)
+    fun addTextViewModel(clipId: Long) =
+        AddTextViewModel(clipId, transcriptRepository, jobRepository, context.contentResolver, messages, movedClips, dispatchers, appScope)
+    fun transcriptViewModel(clipId: Long, atMs: Long?, line: Int?, saved: SavedStateHandle) =
+        TranscriptViewModel(clipId, atMs, line, clipRepository, transcriptRepository, jobRepository, finishedPrompt, context.contentResolver, messages, movedClips, dispatchers, saved, appScope)
+    fun searchViewModel(saved: SavedStateHandle) = SearchViewModel(searchRepository, settingsRepository, saved, appScope)
 
     val jobRunner: JobRunner by lazy {
         JobRunner(
