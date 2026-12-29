@@ -1,0 +1,44 @@
+package app.cliptiffin.fakes
+
+import app.cliptiffin.core.MediaKind
+import app.cliptiffin.files.MediaTarget
+import java.io.FileDescriptor
+
+/** Keeps everything in memory. [stuck]: uris whose delete answers false. [calls] lists what was asked, in order. */
+class FakeMediaTarget : MediaTarget {
+    val files = mutableMapOf<String, Long>()
+    val pending = mutableSetOf<String>()
+    val stuck = mutableSetOf<String>()
+    val calls = mutableListOf<String>()
+    val sizes = mutableMapOf<String, Long>()
+
+    override suspend fun createPending(kind: MediaKind, fileName: String, mime: String): String {
+        calls += "create $fileName"
+        return "content://fake/$fileName".also { pending += it }
+    }
+
+    override suspend fun <T> write(uri: String, block: suspend (FileDescriptor) -> T): T {
+        calls += "write $uri"
+        return block(FileDescriptor())
+    }
+
+    override suspend fun finish(uri: String): Long {
+        calls += "finish $uri"
+        pending -= uri
+        val size = sizes[uri] ?: 0L
+        files[uri] = size
+        return size
+    }
+
+    override suspend fun delete(uri: String): Boolean {
+        calls += "delete $uri"
+        if (uri in stuck) return false
+        pending -= uri
+        files -= uri
+        return true
+    }
+
+    override suspend fun exists(uri: String): Boolean = uri in files || uri in pending
+
+    override suspend fun pendingUris(): List<String> = pending.toList()
+}

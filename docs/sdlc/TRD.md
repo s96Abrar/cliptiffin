@@ -254,26 +254,26 @@ data class TrashEntity(
 abstract class ClipTiffinDatabase : RoomDatabase()
 ```
 
-`FTS_TOKENCHARS` is a `const val` equal to `"tokenchars="` followed by the one line in `docs/testing/fixtures/fts-tokenchars.txt`: 224 vowel signs and marks of the Indian scripts, plus the two joiners. Without it, Bangla words are cut at every vowel sign **[checked]**.
+`FTS_TOKENCHARS` is a `const val` equal to `"tokenchars="` followed by the one line in `docs/testing/fixtures/fts-tokenchars.txt`: 224 vowel signs and marks of the Indian scripts, plus the two joiners. Without it, Bangla words are cut at every vowel sign **[checked]**. Arabic vowel marks and the stretching line are taken out of the index and of the typed words instead (`searchable`), because most people type without them; the transcript and the title keep them.
 
 ### 3.2 Rules for the tables
 | ID | Table | Rules |
 |---|---|---|
 | DATA-1 | `clip` | Every query that shows clips has `deleted_at IS NULL`. Shown title: `title`, else `shared_title`, else the fallback in design brief S-01 |
 | DATA-2 | `media_file` | One row per clip and kind. Every query that shows files has `deleted_at IS NULL`. A new download of the same kind replaces the row; the old uri goes to `file_trash` in the same transaction |
-| DATA-3 | `job` | **One row per clip and type.** Asking again reuses the row: state `QUEUED`, all counters and errors cleared, new `created_at`. If the state is `QUEUED` or `RUNNING`, nothing changes and the answer is `AlreadyActive`. If the quality differs from last time, the work folder is emptied first. Progress is never stored |
+| DATA-3 | `job` | **One row per clip and type.** Asking again reuses the row: state `QUEUED`, all counters and errors cleared, new `created_at`. If the state is `QUEUED` or `RUNNING`, nothing changes and the answer is `AlreadyActive`. If the quality differs from last time, the work folder is emptied first: `JobRunner` writes the quality into a file `quality` in the folder and compares it when the job starts. Progress is never stored |
 | DATA-4, 5 | `transcript`, `transcript_segment` | One transcript per clip. Replacing deletes the old rows in the same transaction. Line breaks inside a segment become spaces |
-| DATA-6 | `clip_fts` | Written by the repositories in the same transaction as the clip or transcript, not by triggers. `title` holds the shown title or `""`. `author` or `""`. A deleted clip's row is removed when the clip is purged |
+| DATA-6 | `clip_fts` | Written by the repositories in the same transaction as the clip or transcript, not by triggers. `title` holds the shown title or `""`. `author` or `""`. All three columns, and every search, use one spelling: Unicode NFC, without U+200C and U+200D. Keyboards write য় as one character or as two, and one would not find the other **[checked]**. A deleted clip's row is removed when the clip is purged |
 | DATA-7 | Settings | DataStore, §3.4 |
 | DATA-8 | Transcript key | Own DataStore file `service_key.preferences_pb`, sealed with an Android Keystore AES-GCM key |
-| DATA-9 | `file_trash` | Files that must still be deleted from the phone. Filled in the same transaction that removes the row pointing at them; a row leaves when its file is gone. `StartupRecovery` empties it, so a crash can't leave a forgotten video in the gallery |
+| DATA-9 | `file_trash` | Files that must still be deleted from the phone. Filled in the same transaction that removes the row pointing at them; a row leaves when its file is gone. `StartupRecovery` empties it, so a crash can't leave a forgotten video in the gallery. Besides addresses it holds two short names, which `PrivateTarget.delete` understands: `thumbs/<clipId>.jpg` (in `filesDir`) and `export/<clipId>` (in `cacheDir`) |
 
 ### 3.3 Saving, deleting and undoing
 - **Save.** One transaction: insert the clip if `media_key` is new. If it exists, set `saved_at = now` and return `AlreadySaved`. If the existing row has `deleted_at` set, clear it, set `saved_at = now`, keep its files and transcript, and return `Saved`.
-- **Delete a clip.** Set `deleted_at = now`, after cancelling its active jobs. Undo clears it. `purgeDeleted(now)` runs 10 s later and at start. In one transaction: select clips with `deleted_at <= now - 10_000`, put their file uris in `file_trash`, delete their `clip_fts` rows, then delete the clips **with the same condition**. Only after the transaction are files deleted.
+- **Delete a clip.** Set `deleted_at = now`, after cancelling its active jobs. Undo clears it. `purgeDeleted(now)` runs 10 s later and at start. In one transaction: select clips with `deleted_at <= now - 10_000`, put their file uris, unfinished outputs, picture and export folder in `file_trash`, delete their `clip_fts` rows, then delete the clips **with the same condition**. Only after the transaction are files deleted.
 - **Remove a file.** The same pattern on `media_file.deleted_at`, `purgeRemoved(now)` and `file_trash`. The clip, its status and its transcript stay.
 - **Rename.** `rename(id, "text")` sets `title` and `title_edited = 1`. Fetched details then never change the title. `rename(id, null)` sets `title_edited = 0`, `title = NULL`, `meta_state = PENDING`, so the site's title is fetched again.
-- **Merge** (a Facebook link resolves to a clip that exists already). Keep the clip with the smaller id. Copy the newer `saved_at`; take `shared_title` and an edited title where it has none; clear its `deleted_at`. Move the other clip's files, jobs and transcript. Where both have one of the same kind, keep the older clip's and send the other file to `file_trash`. Delete the other clip. All in one transaction.
+- **Merge** (a Facebook link resolves to a clip that exists already). Keep the clip with the smaller id. Copy the newer `saved_at`; take `shared_title` and an edited title where it has none; clear its `deleted_at`. Move the other clip's files, jobs and transcript. Where both have one of the same kind, keep the older clip's and send the other file to `file_trash`. Two exceptions, so that nothing the owner did is lost: a hidden file gives way to one that is there, and a job that has ended gives way to one that is waiting or running, unless the older clip already had that file or transcript before the merge. Keep the further watching status with its `watched_at`, and the later `last_opened_at`. Delete the other clip. All in one transaction. A clip that is itself deleted is never resolved or merged.
 
 ### 3.4 Settings
 DataStore file `settings.preferences_pb`. Type and defaults: `data class Settings` in §5. A damaged file gives the defaults. Key names equal the property names. `recentSearches` is a JSON list. `pendingFinish` is stored as two keys, `pendingFinishClipId` and `openedOutsideAt`.
@@ -478,14 +478,16 @@ class StartupRecovery(db: ClipTiffinDatabase, workDirs: WorkDirs, gallery: Media
 // jobs/
 data class DownloadItem(
     val jobId: Long, val clipId: Long, val clipTitle: String, val thumbPath: String?, val type: JobType,
-    val state: JobState, val stage: JobStage?, val quality: VideoQuality?, val waitingForWifi: Boolean,
+    val state: JobState, val stage: JobStage?, val quality: VideoQuality?,
+    val waitingForWifi: Boolean,                                        // QUEUED and only allowed on Wi-Fi. Show it only with wifiOnly on mobile data
     val error: AppError?, val updatedAt: Long,
 )
 sealed interface EnqueueResult {
     data class Added(val jobId: Long) : EnqueueResult
     data class AlreadyActive(val jobId: Long) : EnqueueResult
 }
-class JobRepository(db: ClipTiffinDatabase, scheduler: QueueScheduler, runner: JobRunner, clock: Clock) {
+fun interface JobCanceller { fun cancel(jobId: Long) }                  // JobRunner; a stand-in until phase 6 and in tests
+class JobRepository(db: ClipTiffinDatabase, scheduler: QueueScheduler, runner: JobCanceller, clock: Clock) {
     fun observe(): Flow<List<DownloadItem>>
     suspend fun enqueue(clipId: Long, type: JobType, quality: VideoQuality? = null, thenShare: Boolean = false): EnqueueResult
     suspend fun enqueueAll(clipIds: List<Long>, type: JobType): Int     // returns how many were added
@@ -501,10 +503,10 @@ class JobRunner(
     db: ClipTiffinDatabase, engine: VideoEngine, resolver: LinkResolver, updater: EngineUpdater,
     publisher: MediaPublisher, transcripts: TranscriptJob, workDirs: WorkDirs, network: NetworkMonitor,
     settings: SettingsRepository, freeSpace: FreeSpace, clock: Clock,
-) {
+) : JobCanceller {
     val progress: StateFlow<Map<Long, EngineProgress>>                  // in memory only
     suspend fun runEligible()                                           // loops until no job may run now
-    fun cancel(jobId: Long)                                             // cancels that job's coroutine, not the worker
+    override fun cancel(jobId: Long)                                    // cancels that job's coroutine, not the worker
 }
 interface QueueNotifier {
     fun foregroundInfo(running: DownloadItem?, waiting: Int): ForegroundInfo
@@ -567,7 +569,7 @@ enum class LibrarySort { NEWEST, OLDEST, SHORTEST }
 data class LibraryFilter(
     val tab: LibraryTab = LibraryTab.NOT_WATCHED, val platform: Platform? = null, val stored: Set<JobType> = emptySet(),
     val nothingStored: Boolean = false, val underThreeMinutes: Boolean = false, val sort: LibrarySort = LibrarySort.NEWEST,
-)
+)                                                                       // stored and nothingStored: a clip that fits any chosen one is shown
 enum class SlotStatus { EMPTY, QUEUED, WORKING, STORED, FAILED }
 data class Slot(val type: JobType, val status: SlotStatus, val jobId: Long? = null, val error: ErrorCode? = null, val sizeBytes: Long? = null)
 data class ClipRow(
@@ -591,7 +593,7 @@ class ClipRepository(db: ClipTiffinDatabase, scheduler: DetailsScheduler, clock:
     suspend fun applyDetails(id: Long, details: ClipDetails)
     suspend fun applyThumbnail(id: Long, path: String, width: Int, height: Int, averageColor: Int)
     suspend fun applyDetailsError(id: Long, code: ErrorCode)
-    suspend fun retryDetails(id: Long? = null)                          // null: every clip that may be retried
+    suspend fun retryDetails(id: Long? = null, atOnce: Boolean = false) // null: every clip that may be retried; atOnce: without the hour of §7.6
     suspend fun watch(ids: List<Long>, event: WatchEvent): Map<Long, WatchState>   // previous states, for Undo
     suspend fun restoreWatch(previous: Map<Long, WatchState>)
     suspend fun setPosition(id: Long, positionMs: Long)
@@ -767,7 +769,7 @@ yt-dlp's Facebook extractor does not recognise `share/` or `fb.watch` links **[c
 ### 6.2 LinkResolver
 Ground truth: `redirect-cases.json`, 19 cases.
 
-- Follow redirects by hand (`followRedirects(false)`, `followSslRedirects(false)`): at most 5 requests, 10 s each, HTTPS only. Send no cookies. Read no response body.
+- Follow redirects by hand (`followRedirects(false)`, `followSslRedirects(false)`): at most 5 requests, 10 s each, HTTPS only. Send no cookies. Read no response body: cancel the call before closing the response, because closing alone reads on for up to 100 ms **[checked]**. Only port 443 and no user name in an address.
 - Before each request, the host must be one of the five Facebook hosts in NET-2 (not `fbcdn.net`). Any other host is never contacted.
 - For each `Location`, in this order: another host or not HTTPS → `UNKNOWN`. A path whose first part is `login` or `login.php` → parse the `next` parameter with `LinkParser`; a video there is the answer, otherwise `LOGIN_REQUIRED`. A link that `LinkParser` accepts with `needsResolve = false` → the answer. Otherwise follow it.
 - `LOGIN_REQUIRED` comes **only** from a real sign-in address. A normal page, a server error, a missing `Location` or a sixth request is `UNKNOWN`. Status 429 is `RATE_LIMITED`. No connection or a timeout is `OFFLINE`.
@@ -865,7 +867,7 @@ stateDiagram-v2
 - For a clip in `PENDING` or `BASIC`, stop at the first failure: (1) resolve if needed, (2) for YouTube in `PENDING`: oEmbed, picture, state `BASIC`, (3) engine details, picture, state `OK`.
 - Until phase 5 there is no engine: step 3 is skipped and nothing is counted as failed.
 - An error with policy `AUTO` or `UPDATE_ENGINE`, or `UNKNOWN`: `meta_attempts + 1`; at 3, `FAILED`. Any other error: `FAILED` at once. `meta_error` holds the code.
-- `retryDetails()` sets clips back to `PENDING` (or `BASIC` if they have a title) with `meta_attempts = 0`. It runs when the app comes to the front while online, for `FAILED` clips whose policy is not `NEVER` and whose `meta_checked_at` is over an hour old; on pull-to-refresh, without the hour; after an engine update; and for one clip from "Check again", whatever its code.
+- `retryDetails()` sets clips back to `PENDING` (or `BASIC` if they have the site's title) with `meta_attempts = 0`. It runs when the app comes to the front while online, for `FAILED` clips whose policy is not `NEVER` and whose `meta_checked_at` is over an hour old; on pull-to-refresh and after an engine update, without the hour (`atOnce = true`); and for one clip from "Check again", whatever its code.
 - Details never overwrite an edited title, and never bring back a deleted clip: every update has `WHERE id=? AND deleted_at IS NULL`.
 
 ### 7.7 Progress
@@ -1053,6 +1055,7 @@ Address, model and file types **[checked]** in Groq's official client.
 ### 9.5 Export and search
 - `toSrt` numbers from 1 and separates with a blank line. Unknown times are written as one second per line from 0. `toTxt` puts `[m:ss] ` or `[h:mm:ss] ` before each line when times are wanted and known.
 - **Search query:** split the typed text on spaces; remove `"` and `*` from each word; skip empty words; write each as `"word*"`, with the star **inside** the quotes; join with spaces. `"word"*` finds nothing **[checked]**.
+- **Speed:** find and order the clips with `matchinfo(clip_fts, 'b')`, which reads only the index, and ask for `offsets` only for the best 100. `offsets` for every hit took 220 ms with 1,000 clips where this takes 11 ms **[checked]**. Write `CROSS JOIN clip`, or SQLite may search once for every clip.
 - **Matching line:** from `offsets(clip_fts)` take the first hit in column 2 (`body`) and count the `\n` bytes before its **byte** offset in `body` as UTF-8. That number is the segment's `idx`.
 - Order: hits in the title, then the author, then the text; newest first in each.
 

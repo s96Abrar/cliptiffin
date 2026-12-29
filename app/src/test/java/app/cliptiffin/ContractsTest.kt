@@ -104,6 +104,22 @@ class ContractsTest {
             .containsExactly(false, false, false, false)
     }
 
+    @Test
+    fun `TC-LNK-1 parsed link type`() {
+        val link = app.cliptiffin.link.ParsedLink(
+            Platform.YOUTUBE, "yt:dQw4w9WgXcQ", "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://youtu.be/dQw4w9WgXcQ", needsResolve = false,
+        )
+        assertThat(link.copy(needsResolve = true).needsResolve).isTrue()
+    }
+
+    @Test
+    fun `TC-FILE-1 storage types`() {
+        val usage = app.cliptiffin.files.StorageUsage(1, 2, 3)
+        val file = app.cliptiffin.files.StoredFile(1, 2, 3, false, 4, WatchState.WATCHED, 5, false)
+        assertThat(listOf(usage.freeBytes, file.sizeBytes)).containsExactly(3L, 3L).inOrder()
+    }
+
     private fun describe(outcome: Outcome<Int>): String = when (outcome) {
         is Outcome.Ok -> outcome.value.toString()
         is Outcome.Err -> with(outcome.error) { "$code $detail $retryAtMs $bytesNeeded" }
