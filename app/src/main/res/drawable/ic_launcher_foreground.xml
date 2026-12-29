@@ -1,16 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Two stacked tins, the Library icon in the mockups. Kept inside the 66 dp safe circle. -->
+<!-- A tiffin carrier. Drawn on a 48 grid and kept inside the 66 dp safe circle. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:pathData="M38,34 H70 A5,5 0 0 1 75,39 V46 A5,5 0 0 1 70,51 H38 A5,5 0 0 1 33,46 V39 A5,5 0 0 1 38,34 Z"
-        android:strokeColor="@color/launcher_foreground"
-        android:strokeWidth="5" />
-    <path
-        android:pathData="M38,57 H70 A5,5 0 0 1 75,62 V69 A5,5 0 0 1 70,74 H38 A5,5 0 0 1 33,69 V62 A5,5 0 0 1 38,57 Z"
-        android:strokeColor="@color/launcher_foreground"
-        android:strokeWidth="5" />
+    <group
+        android:scaleX="1.4"
+        android:scaleY="1.4"
+        android:translateX="20.4"
+        android:translateY="20.4">
+        <path
+            android:pathData="M8 38V17C8 9 15 4 24 4s16 5 16 13v21"
+            android:strokeColor="@color/launcher_foreground"
+            android:strokeLineCap="round"
+            android:strokeWidth="3" />
+        <path
+            android:fillColor="@color/launcher_foreground"
+            android:pathData="M13 20v-1a6 6 0 0 1 6-6h10a6 6 0 0 1 6 6v1z" />
+        <path
+            android:fillColor="@color/launcher_accent"
+            android:pathData="M15 22h18a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H15a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z" />
+        <path
+            android:fillColor="@color/launcher_foreground"
+            android:pathData="M14.5 32h19a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1-1.5 1.5h-19a1.5 1.5 0 0 1-1.5-1.5v-2a1.5 1.5 0 0 1 1.5-1.5z" />
+        <path
+            android:fillColor="@color/launcher_foreground"
+            android:pathData="M13 39h22a5 5 0 0 1-5 5H18a5 5 0 0 1-5-5z" />
+    </group>
 </vector>

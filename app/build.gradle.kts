@@ -44,6 +44,11 @@ kotlin {
     }
 }
 
+composeCompiler {
+    // Lists and the data classes of core and data never change once made. Compose can't see that by itself.
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("config/compose-stability.conf"))
+}
+
 android {
     namespace = "app.cliptiffin"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -164,6 +169,7 @@ dependencies {
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.compose.ui.test.junit4.accessibility)
     testImplementation(libs.room.testing)
     testImplementation(libs.work.testing)
     testImplementation(libs.okhttp.mockwebserver)

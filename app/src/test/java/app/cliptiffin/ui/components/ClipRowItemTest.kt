@@ -1,0 +1,93 @@
+package app.cliptiffin.ui.components
+
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import app.cliptiffin.core.ErrorCode
+import app.cliptiffin.core.JobType
+import app.cliptiffin.data.ClipRow
+import app.cliptiffin.data.Slot
+import app.cliptiffin.data.SlotStatus
+import app.cliptiffin.ui.Samples
+import app.cliptiffin.ui.theme.ClipTiffinTheme
+import com.google.common.truth.Truth.assertThat
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class ClipRowItemTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val opened = mutableListOf<Long>()
+    private val played = mutableListOf<Long>()
+    private val held = mutableListOf<Long>()
+
+    @Before
+    fun pictures() = Samples.loadPicturesAtOnce()
+
+    private fun show(row: ClipRow, meta: String, selected: Boolean = false, actions: List<CustomAccessibilityAction> = emptyList()) = compose.setContent {
+        ClipTiffinTheme(darkTheme = false, reducedMotion = true) {
+            ClipRowItem(row, meta, { played += it }, { opened += it }, { held += it }, progress = { _: Long, _: JobType -> 62 }, selected = selected, actions = actions)
+        }
+    }
+
+    @Test
+    fun `TC-A11Y-6 a row is one sentence after the other`() {
+        show(Samples.redis, "Stopped at 7:58")
+        compose.onNodeWithContentDescription(
+            "Redis caching patterns you will actually use. Dev Notes. Stopped at 7:58. 18 minutes 6 seconds. " +
+                "Video on this phone. Audio on this phone. Text on this phone",
+        ).assertExists()
+    }
+
+    @Test
+    fun `TC-A11Y-6 a working row says steps of 25 percent`() {
+        show(Samples.ridge, "YouTube, saved yesterday")
+        compose.onNodeWithContentDescription("Video, 50 percent", substring = true).assertExists()
+    }
+
+    @Test
+    fun `TC-A11Y-6 a failed row says why`() {
+        show(Samples.bike, "Opened in Facebook")
+        compose.onNodeWithContentDescription("Video failed, Not enough space", substring = true).assertExists()
+    }
+
+    @Test
+    fun `TC-A11Y-6 a row that can't know the time to try again never says a half sentence`() {
+        val slot = Slot(JobType.VIDEO, SlotStatus.FAILED, error = ErrorCode.RATE_LIMITED)
+        show(Samples.bike.copy(slots = listOf(slot)), "Opened in Facebook")
+        compose.onNodeWithContentDescription("Video failed, Too many requests", substring = true).assertExists()
+    }
+
+    @Test
+    fun `TC-A11Y-6 a row without details says so, with its actions`() {
+        show(Samples.pending, "Getting the title…", selected = true, actions = listOf(CustomAccessibilityAction("Mark as watched") { true }))
+        val row = compose.onNodeWithContentDescription("Facebook reel. Getting the title").assertIsSelected().fetchSemanticsNode()
+        assertThat(row.config[SemanticsActions.CustomActions].map { it.label }).containsExactly("Mark as watched")
+        assertThat(row.config[SemanticsActions.OnLongClick].label).isEqualTo("Select")
+        assertThat(row.config[SemanticsProperties.ContentDescription]).hasSize(1)
+    }
+
+    @Test
+    fun `the picture plays, the rest opens, holding selects`() {
+        show(Samples.redis, "Stopped at 7:58")
+        val row = compose.onNodeWithContentDescription("Redis", substring = true)
+        row.performClick()
+        row.performTouchInput { longClick() }
+        row.performTouchInput { down(percentOffset(0.1f, 0.3f)); up() }
+        assertThat(opened).containsExactly(4L)
+        assertThat(held).containsExactly(4L)
+        assertThat(played).containsExactly(4L)
+    }
+}

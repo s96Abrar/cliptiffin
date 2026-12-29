@@ -19,9 +19,9 @@ class MainActivityTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun appStartsAndShowsItsName() {
+    fun appStartsAndShowsTheLibrary() {
         assertThat(FakeClock(time = 1).now()).isEqualTo(1)
-        compose.onNodeWithText("ClipTiffin").assertIsDisplayed()
-        compose.onRoot().saveDeviceScreenshot("placeholder")
+        compose.onNodeWithText("Nothing saved yet").assertIsDisplayed()
+        compose.onRoot().saveDeviceScreenshot("library")
     }
 }

@@ -22,6 +22,9 @@ import app.cliptiffin.core.ThemeChoice
 import app.cliptiffin.core.TranscriptSource
 import app.cliptiffin.core.VideoQuality
 import app.cliptiffin.core.WatchState
+import app.cliptiffin.data.ClipRow
+import app.cliptiffin.data.Slot
+import app.cliptiffin.data.SlotStatus
 import app.cliptiffin.fakes.FakeClock
 import app.cliptiffin.fakes.FakeNetwork
 import com.google.common.truth.Truth.assertThat
@@ -104,6 +107,19 @@ class ContractsTest {
     private fun describe(outcome: Outcome<Int>): String = when (outcome) {
         is Outcome.Ok -> outcome.value.toString()
         is Outcome.Err -> with(outcome.error) { "$code $detail $retryAtMs $bytesNeeded" }
+    }
+
+    @Test
+    fun `TC-CON-1 a library row and its slots`() {
+        val slot = Slot(JobType.VIDEO, SlotStatus.STORED, jobId = 3, error = null, sizeBytes = 9)
+        val row = ClipRow(
+            id = 1, platform = Platform.YOUTUBE, title = "Title", author = null, durationMs = 60_000, thumbPath = null,
+            thumbWidth = null, thumbHeight = null, averageColor = null, metaState = MetaState.OK, savedAt = 5,
+            watchState = WatchState.WATCHING, positionMs = 7, slots = listOf(slot),
+        )
+
+        assertThat(row.slots.single()).isEqualTo(slot)
+        assertThat(SlotStatus.entries.map { it.name }).containsExactly("EMPTY", "QUEUED", "WORKING", "STORED", "FAILED").inOrder()
     }
 
     private fun names(entries: EnumEntries<*>): String = entries.joinToString(" ") { it.name }

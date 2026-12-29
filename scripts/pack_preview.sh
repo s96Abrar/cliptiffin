@@ -32,6 +32,8 @@ file="cliptiffin-preview-$code.apk"
 rm -rf "$out"
 mkdir -p "$out"
 cp "$apk" "$out/$file"
+cp "$here/../LICENSE" "$out/LICENSE.txt"
+cp "$here/../docs/legal/licences.md" "$out/LICENCES.md"
 (cd "$out" && sha256sum "$file" > SHA256SUMS.txt)
 cat > "$out/INSTALL.txt" <<TXT
 ClipTiffin Preview $version ($code)
@@ -49,6 +51,9 @@ first. That deletes everything saved in it.
 
 To check the download on a computer: sha256sum -c SHA256SUMS.txt
 Take test builds only from this project's Actions page: their signing key is public.
+
+Free software under GPL-3.0 (LICENSE.txt). The parts it contains: LICENCES.md.
+The source of exactly this build: https://github.com/s96Abrar/cliptiffin/tree/$(git rev-parse HEAD)
 TXT
 
 echo "OK: $id $version ($code), $abis, signed with the preview key"
