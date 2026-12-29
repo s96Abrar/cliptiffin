@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.cliptiffin.R
+import app.cliptiffin.core.ErrorCode
 import app.cliptiffin.core.JobType
 import app.cliptiffin.data.ClipRow
 import app.cliptiffin.data.SlotStatus
@@ -44,6 +45,7 @@ import app.cliptiffin.ui.theme.LargeText
 import app.cliptiffin.ui.theme.Sizes
 import app.cliptiffin.ui.theme.Spacing
 import app.cliptiffin.ui.theme.errorShort
+import app.cliptiffin.ui.theme.errorTitle
 
 /**
  * One clip in a list, from edge to edge: it brings its own side and vertical padding, so a list needs none
@@ -160,11 +162,18 @@ private fun rowDescription(row: ClipRow, meta: String, progress: (Long, JobType)
                 !slot.hasPill -> Unit
                 slot.status == SlotStatus.STORED -> add(stringResource(R.string.a11y_stored, kind))
                 slot.status == SlotStatus.WORKING -> add(stringResource(R.string.a11y_working, kind, quarterStep(row.id, slot.type, progress)))
-                else -> add(stringResource(R.string.a11y_failed, kind, slot.error?.let { errorShort(it, site) }.orEmpty()))
+                else -> add(stringResource(R.string.a11y_failed, kind, rowReason(slot.error ?: ErrorCode.UNKNOWN, site)))
             }
         }
     }
     return remember(parts) { parts.joinToString(". ") }
+}
+
+/** A row doesn't know when to try again, so for those errors it says the title, not "Try after". */
+@Composable
+private fun rowReason(code: ErrorCode, site: String): String = when (code) {
+    ErrorCode.BOT_CHECK, ErrorCode.RATE_LIMITED, ErrorCode.SERVICE_LIMIT -> errorTitle(code, site)
+    else -> errorShort(code, site)
 }
 
 /** 0, 25, 50, 75 or 100, so TalkBack isn't told every percent and the row isn't composed for it. */

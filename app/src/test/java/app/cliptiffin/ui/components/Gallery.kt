@@ -43,7 +43,10 @@ private const val LONG = "How we rebuilt a 1960s wooden sailing boat in a very s
 
 private val percent = { _: Long, _: JobType -> 62 }
 
-private fun box(vararg slots: SlotUi) = @Composable { TiffinBox(slots.toList(), { 62 }, {}, {}) }
+private fun box(vararg slots: SlotUi) = @Composable {
+    // No percentage comes while a download is still being looked up.
+    TiffinBox(slots.toList(), { type -> if (slots.any { it.slot.type == type && it.stage == JobStage.FETCHING }) null else 62 }, {}, {})
+}
 
 private fun slot(type: JobType, status: SlotStatus, stage: JobStage? = null, error: ErrorCode? = null) =
     SlotUi(Slot(type, status, error = error), Platform.YOUTUBE, quality = VideoQuality.P720, stage = stage)

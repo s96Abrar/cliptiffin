@@ -33,7 +33,7 @@ fun QuestionCard(
     onYes: () -> Unit,
     onNo: () -> Unit,
     modifier: Modifier = Modifier,
-    announcement: String = title,
+    announcement: String? = null,
     bodyLines: Int = Int.MAX_VALUE,
     yesIcon: Int? = null,
     picture: PictureUi? = null,
@@ -49,7 +49,8 @@ fun QuestionCard(
             if (picture != null) ClipPicture(picture, Modifier.size(48.dp), showLength = false, showDisc = false, showPlayed = false)
             Column(
                 Modifier.weight(1f).semantics(mergeDescendants = true) {
-                    contentDescription = announcement
+                    // Only when given: a description stands in for the words, and the body would not be read.
+                    if (announcement != null) contentDescription = announcement
                     liveRegion = LiveRegionMode.Polite
                 },
             ) {

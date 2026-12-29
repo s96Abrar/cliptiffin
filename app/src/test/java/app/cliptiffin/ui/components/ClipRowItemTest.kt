@@ -9,8 +9,11 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import app.cliptiffin.core.ErrorCode
 import app.cliptiffin.core.JobType
 import app.cliptiffin.data.ClipRow
+import app.cliptiffin.data.Slot
+import app.cliptiffin.data.SlotStatus
 import app.cliptiffin.ui.Samples
 import app.cliptiffin.ui.theme.ClipTiffinTheme
 import com.google.common.truth.Truth.assertThat
@@ -58,6 +61,13 @@ class ClipRowItemTest {
     fun `TC-A11Y-6 a failed row says why`() {
         show(Samples.bike, "Opened in Facebook")
         compose.onNodeWithContentDescription("Video failed, Not enough space", substring = true).assertExists()
+    }
+
+    @Test
+    fun `TC-A11Y-6 a row that can't know the time to try again never says a half sentence`() {
+        val slot = Slot(JobType.VIDEO, SlotStatus.FAILED, error = ErrorCode.RATE_LIMITED)
+        show(Samples.bike.copy(slots = listOf(slot)), "Opened in Facebook")
+        compose.onNodeWithContentDescription("Video failed, Too many requests", substring = true).assertExists()
     }
 
     @Test
