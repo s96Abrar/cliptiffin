@@ -58,7 +58,9 @@ object Sizes {
     val playerIcon = 40.dp
     val shareKind = 68.dp
     val shareCircle = 56.dp
-    val shareWay = 72.dp
+    val shareColumn = 60.dp
+    /** With large text a name needs this much to stay whole. */
+    val shareColumnLarge = 150.dp
     val pictureInset = 6.dp
     val playbackBar = 4.dp
     val wavyStroke = 4.dp

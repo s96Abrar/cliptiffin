@@ -20,6 +20,7 @@ import app.cliptiffin.core.Outcome
 import app.cliptiffin.data.ClipView
 import app.cliptiffin.data.MediaRepository
 import app.cliptiffin.data.db.MediaFileEntity
+import app.cliptiffin.data.oneLine
 import kotlinx.coroutines.withContext
 
 enum class ShareKind { LINK, VIDEO, AUDIO, TEXT }
@@ -73,7 +74,7 @@ class ShareOut(context: Context, private val media: MediaRepository, private val
 
     /** Always the tidied address: the shared one can carry marks that say who shared it. */
     private fun link(clip: ClipView) = Intent(Intent.ACTION_SEND).setType(TEXT)
-        .putExtra(Intent.EXTRA_TEXT, listOfNotNull(clip.row.title?.ifBlank { null }, clip.canonicalUrl).joinToString("\n"))
+        .putExtra(Intent.EXTRA_TEXT, listOfNotNull(clip.row.title?.let { oneLine(it).trim().ifEmpty { null } }, clip.canonicalUrl).joinToString("\n"))
 
     private suspend fun file(file: MediaFileEntity?): Intent? {
         if (file == null || !media.isThere(file)) return null

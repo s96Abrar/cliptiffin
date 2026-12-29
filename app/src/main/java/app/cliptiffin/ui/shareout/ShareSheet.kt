@@ -8,14 +8,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
@@ -79,20 +79,42 @@ internal fun ShareBody(state: ShareUiState, actions: ShareActions, icon: suspend
         }
         Text(explain(state), Modifier.padding(top = Spacing.large), color = quiet, style = MaterialTheme.typography.bodyMedium)
         if (state.large) Text(stringResource(R.string.share_large), Modifier.padding(top = Spacing.inset), color = quiet, style = MaterialTheme.typography.bodyMedium)
-        FlowRow(Modifier.fillMaxWidth().padding(top = Spacing.large), Arrangement.spacedBy(Spacing.small), Arrangement.spacedBy(Spacing.item)) {
-            val pixels = with(LocalDensity.current) { Sizes.shareCircle.roundToPx() }
+        val pixels = with(LocalDensity.current) { Sizes.shareCircle.roundToPx() }
+        val ways = buildList<@Composable (Modifier) -> Unit> {
             state.targets.forEach { target ->
-                val picture by produceState<Bitmap?>(null, target, pixels) { value = icon(target, pixels) }
-                Way(target.label, { actions.onSend(target) }) {
-                    picture?.let { Image(remember(it) { it.asImageBitmap() }, null, Modifier.size(Sizes.shareCircle).clip(Corners.full)) }
+                add { modifier ->
+                    val picture by produceState<Bitmap?>(null, target, pixels) { value = icon(target, pixels) }
+                    Way(target.label, { actions.onSend(target) }, modifier) {
+                        picture?.let { Image(remember(it) { it.asImageBitmap() }, null, Modifier.size(Sizes.shareCircle).clip(Corners.full)) }
+                    }
                 }
             }
             // A file can't be put on the clipboard in a way that other apps understand.
-            if (state.kind == ShareKind.LINK || state.kind == ShareKind.TEXT) Way(stringResource(R.string.action_copy), actions.onCopy) { Sign(R.drawable.ic_content_copy) }
-            Way(stringResource(R.string.share_more), { actions.onSend(null) }) { Sign(R.drawable.ic_more_horiz) }
+            if (state.kind == ShareKind.LINK || state.kind == ShareKind.TEXT) add { Way(stringResource(R.string.action_copy), actions.onCopy, it) { Sign(R.drawable.ic_content_copy) } }
+            add { Way(stringResource(R.string.share_more), { actions.onSend(null) }, it) { Sign(R.drawable.ic_more_horiz) } }
+        }
+        Columns(ways)
+    }
+}
+
+/** Equal columns, as many as there is room for, five at most. Larger text needs wider ones. */
+@Composable
+private fun Columns(ways: List<@Composable (Modifier) -> Unit>) {
+    val narrowest = if (LargeText.stacks) Sizes.shareColumnLarge else Sizes.shareColumn * LocalDensity.current.fontScale.coerceAtLeast(1f)
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = Spacing.large)) {
+        val perLine = (maxWidth / narrowest).toInt().coerceIn(1, MOST_COLUMNS)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
+            ways.chunked(perLine).forEach { line ->
+                Row {
+                    line.forEach { way -> way(Modifier.weight(1f)) }
+                    repeat(perLine - line.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
         }
     }
 }
+
+private const val MOST_COLUMNS = 5
 
 /** Two by two, or rows when the text is large. */
 @Composable
@@ -138,9 +160,9 @@ private fun Cell(kind: ShareKind, below: String, selected: Boolean, shape: Shape
 
 /** One way to send it: a circle and its name, one target. */
 @Composable
-private fun Way(name: String, onClick: () -> Unit, circle: @Composable () -> Unit) {
+private fun Way(name: String, onClick: () -> Unit, modifier: Modifier, circle: @Composable () -> Unit) {
     Column(
-        Modifier.clip(MaterialTheme.shapes.large).clickable(role = Role.Button, onClick = onClick).widthIn(min = Sizes.shareWay, max = Sizes.shareWay * 2).padding(vertical = Spacing.inset),
+        modifier.clip(MaterialTheme.shapes.large).clickable(role = Role.Button, onClick = onClick).padding(vertical = Spacing.inset),
         Arrangement.spacedBy(Spacing.inset), Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(Sizes.shareCircle), Alignment.Center) { circle() }

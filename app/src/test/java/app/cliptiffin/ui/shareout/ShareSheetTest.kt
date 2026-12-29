@@ -3,6 +3,7 @@ package app.cliptiffin.ui.shareout
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -72,5 +73,16 @@ class ShareSheetTest {
         compose.onNode(hasText("More")).assertDoesNotExist()
         compose.onNode(hasText("Get video, then share")).performClick()
         assertThat(did).containsExactly("get")
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h900dp")
+    fun `five ways are one row of equal columns on a normal phone`() {
+        val apps = listOf(whatsApp, ShareTarget("com.whatsapp.w4b", "WhatsApp Business"), ShareTarget("com.facebook.katana", "Facebook"))
+        val clip = ClipView(Samples.ridge, "https://example.com/", "https://example.com/", null, emptyMap(), null, null, false)
+        compose.setContent { ClipTiffinTheme { ShareBody(stateOf(clip, ShareKind.LINK, apps), ShareActions()) { _, _ -> null } } }
+        val places = listOf("WhatsApp", "WhatsApp Business", "Facebook", "Copy", "More").map { compose.onNode(hasText(it) and hasClickAction()).fetchSemanticsNode().boundsInRoot }
+        assertThat(places.map { it.top }.toSet()).hasSize(1)
+        assertThat(places.map { it.width.toInt() }.let { it.max() - it.min() }).isAtMost(1)
     }
 }

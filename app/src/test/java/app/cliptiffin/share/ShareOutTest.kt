@@ -58,6 +58,10 @@ class ShareOutTest {
         assertThat(sent.getStringExtra(Intent.EXTRA_TEXT)).isEqualTo("A title\nhttps://www.facebook.com/share/r/abc/")
         assertThat(sent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION).isEqualTo(0)
 
+        // A title is one line, so that the address stays alone on the last one.
+        val wild = rig.clip(3, title = " One\r\ntwo\u2028three\n")
+        assertThat(rig.send(wild, ShareKind.LINK, whatsApp).getStringExtra(Intent.EXTRA_TEXT)).isEqualTo("One two three\nhttps://www.youtube.com/watch?v=aaaaaaaaaa3")
+
         val untitled = rig.clip(2, title = null)
         assertThat(rig.send(untitled, ShareKind.LINK, whatsApp).getStringExtra(Intent.EXTRA_TEXT)).isEqualTo("https://www.youtube.com/watch?v=aaaaaaaaaa2")
     }
