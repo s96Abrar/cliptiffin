@@ -8,7 +8,8 @@ Date: 2026-12-29. Branch `phase-7-watch-share`.
 | `check assembleRelease assembleDebugAndroidTest` at the end | Passed. 654 JVM tests, 0 failed (650 before). Device tests compiled, not run here |
 | Share sheet pictures, recorded again and looked at | One row of equal columns (light, dark, RTL); two columns with whole names at 200 % text |
 | Code broken on purpose, one place at a time | See below |
-| GitHub jobs | |
+| GitHub jobs, first run | API 36 and 16 KB: 29 of 31 passed; two player tests ended with the player still open, so its last work ran on the test's thread. API 29 hung until the job's limit, with no hint where. `check`: a race in one Library test |
+| GitHub jobs, second run | All green: 31 device tests each on API 36, API 29 and 16 KB pages. The player tests now leave the player first. Whether that was also what hung on API 29 is likely but not proven; from now on a hang prints the test and what the app's threads wait for |
 
 ## Defects
 | # | Severity | Defect | State |

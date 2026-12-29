@@ -166,6 +166,7 @@ class PlayerDeviceTest {
             open(clip, soundOnly = true).use {
                 compose.wait(pause)
                 clean.until("played") { row(clip).watchState.takeIf { it == WatchState.WATCHING } }
+                compose.waitUntil(10_000) { position() >= 4_000 }       // the slider moves while it plays
                 savePhoneScreenshot("player-5-sound")
                 compose.onNode(pause).performClick()                    // these controls never hide
                 compose.wait(play)

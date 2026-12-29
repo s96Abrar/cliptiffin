@@ -41,6 +41,9 @@ hang_report() {
     | awk 'BEGIN { RS = "" } /^"(main|Instr|ExoPlayer|binder:|DefaultDispatcher)/' | grep -vE '^  \|' | cut -c1-200 | head -260
 }
 
+# Android explains full screen once, right over the player and its pictures.
+adb shell settings put secure immersive_mode_confirmations confirmed
+
 status=0
 rm -rf app/build/outputs/androidTest-results/connected
 (set +e; sleep 600; hang_report "10 minutes") &
