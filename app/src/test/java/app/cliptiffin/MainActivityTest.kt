@@ -2,6 +2,12 @@ package app.cliptiffin
 
 import android.animation.ValueAnimator
 import android.content.Intent
+import android.net.Uri
+import app.cliptiffin.core.MediaKind
+import app.cliptiffin.data.SaveResult
+import app.cliptiffin.data.db.MediaFileEntity
+import java.io.File
+import kotlinx.coroutines.runBlocking
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -67,6 +73,35 @@ class MainActivityTest {
         assertThat(MainActivity.read(MainActivity.openingDownloads(app))).isEqualTo(Opening.Downloads)
         assertThat(MainActivity.read(Intent())).isNull()
         assertThat(MainActivity.read(MainActivity.openingClip(app, -1))).isNull()
+    }
+
+    /** Share in the notification of another clip, while the share sheet of one is still open: the wrong file could be sent. */
+    @Test
+    fun `TC-SHR-5 a second notification's Share shows the second clip, not the sheet that was open`() {
+        wait(hasText("Start"))
+        val activity = compose.activity
+        val container = (activity.application as ClipTiffinApp).container
+        fun clip(n: Int, bytes: Long): Long = runBlocking {
+            val id = (container.clipRepository.save("https://youtu.be/aaaaaaaaaa$n") as SaveResult.Saved).clipId
+            val file = File(activity.filesDir, "media/$n.mp4").apply { parentFile!!.mkdirs(); writeText("x") }
+            container.database.media().insert(
+                MediaFileEntity(clipId = id, kind = MediaKind.VIDEO, uri = Uri.fromFile(file).toString(), inGallery = false, mime = "video/mp4", sizeBytes = bytes, lastUsedAt = 0, createdAt = 0),
+            )
+            id
+        }
+        val first = clip(1, 111_000_000)
+        val second = clip(2, 222_000_000)
+        val started = activity.intent
+        fun tapShare(id: Long) = compose.runOnUiThread {
+            InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(activity, MainActivity.sharing(activity, id, JobType.VIDEO))
+            activity.intent = started
+        }
+
+        tapShare(first)
+        wait(hasText("111 MB", substring = true))
+        tapShare(second)
+        wait(hasText("222 MB", substring = true))
+        compose.onNode(hasText("111 MB", substring = true)).assertDoesNotExist()
     }
 
     @Test
