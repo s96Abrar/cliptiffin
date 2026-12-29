@@ -130,7 +130,8 @@ open class AppContainer(private val context: Context) {
 
     fun saveViewModel(saved: SavedStateHandle) = SaveViewModel(clipRepository, settingsRepository, network, finishedPrompt, movedClips, appScope, saved)
     fun libraryViewModel(saved: SavedStateHandle) = LibraryViewModel(clipRepository, jobRepository, finishedPrompt, deletedClips, messages, network, workDetails, appScope, saved)
-    fun clipViewModel(clipId: Long) = ClipViewModel(clipId, clipRepository, finishedPrompt, deletedClips, messages, movedClips, network, appScope)
+    fun clipViewModel(clipId: Long) =
+        ClipViewModel(clipId, clipRepository, finishedPrompt, deletedClips, messages, movedClips, network, mediaRepository, jobRepository, settingsRepository, jobRunner.progress, jobRunner.details, appScope)
     fun settingsViewModel() = SettingsViewModel(transfer, context.contentResolver, messages, clock, dispatchers, appScope)
 
     // --- Engine. Nothing here runs before the first engine call: opening the app must not touch it. ---

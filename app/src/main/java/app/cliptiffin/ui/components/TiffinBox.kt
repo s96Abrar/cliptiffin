@@ -1,5 +1,6 @@
 package app.cliptiffin.ui.components
 
+import android.text.format.Formatter
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -45,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -96,6 +98,8 @@ data class SlotUi(
     val finishSetup: Boolean = false,
     /** The site doesn't give this clip out. Video and audio only. */
     val unavailable: Boolean = false,
+    /** A stored box says "Play" and opens the player. False until that exists: it says its size and its tap opens the menu. */
+    val playable: Boolean = true,
 )
 
 private enum class Look { EMPTY, WAITING, WORKING, STORED, FAILED, SETUP, BLOCKED }
@@ -424,7 +428,11 @@ private fun supportText(ui: SlotUi, look: Look): String {
                 else -> R.string.slot_starting
             },
         )
-        Look.STORED -> stringResource(if (type == JobType.TRANSCRIPT) R.string.slot_read else R.string.slot_play)
+        Look.STORED -> if (!ui.playable) {
+            ui.slot.sizeBytes?.let { Formatter.formatShortFileSize(LocalContext.current, it) }.orEmpty()
+        } else {
+            stringResource(if (type == JobType.TRANSCRIPT) R.string.slot_read else R.string.slot_play)
+        }
         Look.FAILED -> errorShort(ui.slot.error ?: ErrorCode.UNKNOWN, siteName(ui.platform), ui.retryAt)
         Look.SETUP -> stringResource(R.string.slot_finish_setup)
         Look.BLOCKED -> stringResource(R.string.slot_not_available)
@@ -435,7 +443,7 @@ private fun supportText(ui: SlotUi, look: Look): String {
 private fun tapLabel(ui: SlotUi, look: Look): String? = when (look) {
     Look.EMPTY -> getLabel(ui)
     Look.WAITING, Look.WORKING -> stringResource(R.string.a11y_slot_menu)
-    Look.STORED -> stringResource(if (ui.slot.type == JobType.TRANSCRIPT) R.string.action_read else R.string.action_play)
+    Look.STORED -> if (!ui.playable) stringResource(R.string.a11y_slot_menu) else stringResource(if (ui.slot.type == JobType.TRANSCRIPT) R.string.action_read else R.string.action_play)
     Look.SETUP -> stringResource(R.string.slot_finish_setup)
     Look.FAILED, Look.BLOCKED -> null
 }

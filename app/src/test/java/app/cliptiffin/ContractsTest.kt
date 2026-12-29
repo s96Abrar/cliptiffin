@@ -101,7 +101,7 @@ class ContractsTest {
     @Test
     fun `TC-CON-1 unfinished parts are hidden`() {
         assertThat(listOf(Ready.DOWNLOADS, Ready.WATCH_AND_SHARE, Ready.TEXT, Ready.STORAGE))
-            .containsExactly(false, false, false, false)
+            .containsExactly(true, false, false, false)
     }
 
     @Test

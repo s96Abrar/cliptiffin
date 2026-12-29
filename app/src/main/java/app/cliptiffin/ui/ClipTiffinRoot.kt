@@ -46,6 +46,7 @@ import app.cliptiffin.ui.components.UndoHost
 import app.cliptiffin.ui.components.Words
 import app.cliptiffin.ui.components.clipTitle
 import app.cliptiffin.ui.downloads.DownloadsScreen
+import app.cliptiffin.ui.downloads.DownloadsViewModel
 import app.cliptiffin.ui.firstrun.FirstRunScreen
 import app.cliptiffin.ui.library.LibraryActions
 import app.cliptiffin.ui.library.LibraryScreen
@@ -116,6 +117,8 @@ private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside)
     // What the list showed when a clip was tapped, for the first frame of its page.
     val tapped = remember { mutableMapOf<Long, ClipRow>() }
     val scope = rememberCoroutineScope()
+    // One for the downloads tab and the clip page: "Check now" is off in both while it runs.
+    val downloads = viewModel<DownloadsViewModel>(factory = viewModelFactory { app, _ -> app.downloadsViewModel() })
 
     AppNav(
         state = nav,
@@ -142,7 +145,7 @@ private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside)
     ) {
         screen<Route.Clip> { entry ->
             val id = entry.toRoute<Route.Clip>().clipId
-            Clip(container, id, tapped[id], nav, outside)
+            Clip(container, id, tapped[id], nav, outside, downloads)
         }
         screen<Route.FirstRun> { FirstRun(outside) { pasting -> nav.back(); if (pasting) nav.open(Sheet.AddLink) } }
     }
@@ -180,17 +183,19 @@ private fun Library(
 }
 
 @Composable
-private fun Clip(container: AppContainer, id: Long, known: ClipRow?, nav: AppNavState, outside: Outside) {
+private fun Clip(container: AppContainer, id: Long, known: ClipRow?, nav: AppNavState, outside: Outside, downloads: DownloadsViewModel) {
     val model = viewModel<ClipViewModel>(factory = viewModelFactory { app, _ -> app.clipViewModel(id) })
     val state by model.state.collectAsStateWithLifecycle()
     val question by model.question.collectAsStateWithLifecycle()
+    val details by model.details.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val current by rememberUpdatedState(state)
     // Deleted here or by the end of an import: back to the list, but only once.
     LaunchedEffect(model) {
         snapshotFlow { current }.first { it == ClipUiState.Gone }
         nav.openTab(Tab.LIBRARY)
     }
-    val actions = remember(model, nav, outside) {
+    val actions = remember(model, nav, outside, downloads) {
         ClipActions(
             onBack = nav::back,
             onWatch = { outside.watch(container.movedClips.current(id)) },
@@ -200,9 +205,22 @@ private fun Clip(container: AppContainer, id: Long, known: ClipRow?, nav: AppNav
             onCopyLink = { (current as? ClipUiState.Ready)?.clip?.let(outside::copyLink) },
             onCheckAgain = model::tryDetailsAgain,
             onDelete = { model.delete(nav::back) },
+            onGet = { type -> model.get(type) { nav.open(Sheet.Quality(container.movedClips.current(id))) } },
+            onChooseQuality = { nav.open(Sheet.Quality(container.movedClips.current(id))) },
+            onCancelJob = model::cancel,
+            onMobileData = model::useMobileData,
+            onTryJob = model::tryAgain,
+            onCheckUpdate = downloads::checkNow,
+            onCopyDetails = { jobId -> model.details.value[jobId]?.let(outside::copyDetails) },
+            onProtect = model::protect,
+            onRemove = { kind -> model.removeFile(kind) { bytes -> Formatter.formatShortFileSize(context, bytes) } },
         )
     }
-    ClipScreen(state, known, rememberNow(container.clock), actions)
+    ClipScreen(
+        state, known, rememberNow(container.clock), actions,
+        percent = { jobId -> model.progress.value[jobId]?.percent },
+        hasDetails = { jobId -> details.containsKey(jobId) },
+    )
     question?.let { asked -> DeleteDialog(asked, fileSize(asked.bytes)) { yes -> model.answerDelete(yes, nav::back) } }
 }
 
@@ -309,6 +327,11 @@ private class Outside(private val context: Context, private val container: AppCo
             container.finishedPrompt.forget(listOf(clipId))
             container.messages.show(listOf(Words.text(R.string.clip_no_app)), R.string.action_copy_link) { copyLink(clip) }
         }
+    }
+
+    fun copyDetails(text: String) {
+        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, text))
+        container.messages.show(Words.text(R.string.snack_details_copied))
     }
 
     fun copyLink(clip: ClipView) {
