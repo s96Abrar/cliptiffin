@@ -265,6 +265,7 @@ Material Symbols **Rounded**, weight 400, grade 0, optical size 24, downloaded a
 | Storage | `hard_drive` | Export, Import | `upload_file`, `file_open` |
 | Theme | `dark_mode` | Download engine | `system_update_alt` |
 | About | `info` | Placeholder picture | `smart_display` |
+| Like, Comment (drawings in S-10 only) | `favorite`, `chat_bubble` | | |
 
 **App icon:** a tiffin carrier: rounded lid, three stacked tins under an arched handle, white on `#17191E`, the top tin `#FFC83D`. Themed icon: the same shape in one colour.
 
@@ -311,8 +312,8 @@ Material Symbols **Rounded**, weight 400, grade 0, optical size 24, downloaded a
 ### 6.3 Components
 | Component | Spec and states |
 |---|---|
-| `MainButton` | Min height 56 dp, full width, corner full, `titleMedium`, icon 20 dp. *Ink*: `primary`. *Stored*: `stored`. Pressed: 10 % state layer. Disabled: `onSurface` at 12 % with text at 38 %. Text wraps to two lines, never a fixed height |
-| `TonalButton`, `TextButton` | Min height 48 dp, `labelLarge`. Tonal: `secondaryContainer`. Text button: `onSurface`, no container. Small tonal (inside list items): 40 dp high with a 48 dp target |
+| `MainButton` | Min height 56 dp, full width, corner full, `titleMedium`, icon 20 dp. *Ink*: `primary`. *Stored*: `stored`. Pressed: 10 % state layer. Disabled: `onSurface` at 12 % with text at 38 %. Text wraps to two lines, never a fixed height. `InkButton` is the same at 48 dp, for the answer "yes" beside a text button |
+| `TonalButton`, `TextButton` | Min height 48 dp, `labelLarge`. Tonal: `secondaryContainer`. Text button: `onSurface`, no container; in code it is `PlainButton`, because Material has a `TextButton` too. Small tonal (inside list items): 40 dp high with a 48 dp target |
 | `RemoveButton` | Min height 64 dp, corner 20, `errorContainer`, icon and two lines of text at the start |
 | `ClipPicture` | Landscape 16:9, portrait 4:5 in rows, `ContentScale.Crop`. In a landscape frame, a portrait picture is shown whole on its own blurred copy (`Modifier.blur(14.dp)`, black 40 %). Below Android 12, use the clip's average colour instead of the blur. **States:** loading and missing = `surfaceContainerHigh` tile with `smart_display` 24 dp and the site's name in `labelSmall`, `onSurfaceVariant`. Never an empty grey box |
 | Length chip | Bottom end, 6 dp in; `pictureChip`, `labelSmall` 600, corner 6, padding 6 |
@@ -524,6 +525,7 @@ SP-2 (owner check, phase 4) checks the wording of steps 1 and 2 in both apps. If
 | `quality_title` | Video quality |
 | `quality_best`, `quality_720`, `quality_480`, `quality_saver` | Best (1080p), 720p, 480p, Data saver (360p) |
 | `quality_better`, `quality_smaller` | Better, Smaller |
+| `quality_short_1080`, `quality_short_360` | 1080p, 360p (short form of Best and Data saver, for "Get 1080p" in the box) |
 | `quality_about` | About %1$s (size) |
 | `quality_remember`, `quality_remember_body` | Use this every time, You can change it in Settings |
 

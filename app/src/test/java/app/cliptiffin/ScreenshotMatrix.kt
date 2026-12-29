@@ -1,0 +1,57 @@
+package app.cliptiffin
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.LayoutDirection
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.then
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import app.cliptiffin.testing.matchesScreenshot
+import app.cliptiffin.ui.theme.ClipTiffinTheme
+
+/** The looks for pictures (TC-UI-1). [everywhere] is for every component and screen, [MEDIUM_TEXT] for key screens too. */
+enum class Look(val dark: Boolean = false, val fontScale: Float = 1f, val rtl: Boolean = false) {
+    LIGHT, DARK(dark = true), LARGE_TEXT(fontScale = 2f), RTL(rtl = true), MEDIUM_TEXT(fontScale = 1.3f);
+
+    companion object {
+        val everywhere = listOf(LIGHT, DARK, LARGE_TEXT, RTL)
+    }
+}
+
+/** Compares [content] in every [looks] with app/src/test/snapshots/[name]-<look>.png. Nothing moves in a picture. */
+fun ComposeContentTestRule.matchesLooks(name: String, looks: List<Look> = Look.everywhere, content: @Composable () -> Unit) {
+    var look by mutableStateOf(looks.first())
+    setContent {
+        key(look) {
+            DeviceConfigurationOverride(
+                DeviceConfigurationOverride.FontScale(look.fontScale) then
+                    DeviceConfigurationOverride.LayoutDirection(if (look.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr),
+            ) {
+                ClipTiffinTheme(darkTheme = look.dark, reducedMotion = true) {
+                    Box(Modifier.testTag(TAG).fillMaxWidth().background(MaterialTheme.colorScheme.background)) { content() }
+                }
+            }
+        }
+    }
+    looks.forEach {
+        look = it
+        waitForIdle()
+        onNodeWithTag(TAG).matchesScreenshot("$name-${it.name.lowercase()}")
+    }
+}
+
+private const val TAG = "look"

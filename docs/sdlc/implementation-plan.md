@@ -109,7 +109,7 @@ Traces: NFR-COMP-1
 
 ### P2.1 Theme
 Traces: NFR-UX-1, NFR-A11Y-1
-- **Files:** `ui/theme/Color.kt`, `Type.kt`, `Shape.kt`, `Motion.kt`, `Theme.kt`; `app/src/main/res/font/`, `app/src/main/assets/licences/ofl.txt`.
+- **Files:** `ui/theme/Color.kt`, `Type.kt`, `Shape.kt`, `Motion.kt`, `Spacing.kt`, `Theme.kt`; `app/src/main/res/font/`, `app/src/main/assets/licences/ofl.txt`; `config/compose-stability.conf`, `app/build.gradle.kts`, `gradle/verification-metadata.xml`. The placeholder screen of phase 1 goes.
 - **Tasks:** Every colour role, text style, shape and duration from brief §4 to §6. Light and dark. The bundled font with its licence. No wallpaper colours.
 - **Tests:** TC-A11Y-1, TC-UI-3.
 - **Done when:** both tests pass for light and dark.
@@ -123,28 +123,28 @@ Traces: NFR-UX-1, NFR-L10N-1, FR-10
 
 ### P2.3 Buttons, choices, sheets, error panel
 Traces: NFR-UX-1, NFR-A11Y-1, FR-10
-- **Files:** `ui/components/`: `Buttons.kt`, `ChoiceGroup.kt`, `ListGroup.kt`, `ClipSheet.kt`, `Notice.kt`, `ClipSnackbar.kt`, `EmptyState.kt`, `ConfirmDialog.kt`.
+- **Files:** `ui/components/`: `Buttons.kt`, `ChoiceGroup.kt`, `ListGroup.kt`, `ClipSheet.kt`, `Notice.kt`, `ClipSnackbar.kt`, `EmptyState.kt`, `ConfirmDialog.kt`, `ScreenTitle.kt`, `SearchField.kt`, `StatusPills.kt`, `Texts.kt`.
 - **Tasks:** As drawn in brief §6. Each takes plain values and callbacks; none knows a repository. Press, focus and disabled states.
 - **Tests:** TC-UI-1, TC-A11Y-2.
 - **Done when:** each component has pictures in light, dark, 200 % text and right-to-left.
 
 ### P2.4 Clip row, pills, tiffin box, status control
 Traces: FR-06, FR-24, NFR-UX-1
-- **Files:** `ui/components/`: `ClipPicture.kt`, `ClipRowItem.kt`, `MediaPills.kt`, `TiffinBox.kt`, `StatusControl.kt`, `ContinueCard.kt`, `FinishedCard.kt`, `ClipProgress.kt`.
+- **Files:** `ui/components/`: `ClipPicture.kt`, `ClipRowItem.kt`, `MediaPills.kt`, `TiffinBox.kt`, `StatusControl.kt`, `ContinueCard.kt`, `FinishedCard.kt`, `ClipProgress.kt`, `LiveText.kt`; `data/ClipRow.kt` with the `SlotStatus`, `Slot` and `ClipRow` of TRD §5, which P3.6 adds to.
 - **Tasks:** As in brief §3 and §6. `TiffinBox` takes three `Slot`s and draws every row of the brief's state table. Yellow only for something stored. Progress comes in as `() -> Int?` and is read only while drawing.
 - **Tests:** TC-UI-1, TC-A11Y-6.
 - **Done when:** every state in the brief's tiffin table has a picture, and TC-A11Y-6 passes for these components.
 
 ### P2.5 Navigation shell
 Traces: NFR-UX-1, NFR-A11Y-1
-- **Files:** `ui/nav/AppNav.kt`, `ui/nav/Routes.kt`, `MainActivity.kt`, empty screens for S-01, S-06, S-09.
-- **Tasks:** Three destinations, bar or rail by window size (brief §10). Edge to edge. Sheets and pushed screens have their routes now. Back behaviour as in app flow §4.
+- **Files:** `ui/nav/AppNav.kt`, `ui/nav/Routes.kt`, `ui/nav/SharedPicture.kt`, `MainActivity.kt`, empty screens for S-01, S-06, S-09. The last one shows the version.
+- **Tasks:** Three destinations, bar or rail by window size (brief §10). Edge to edge. Pushed screens have their routes now. A sheet is saved state beside them, so it survives process death. Back behaviour as in app flow §4.
 - **Tests:** TC-UI-1, TC-UI-4, TC-LIB-4 (tab only).
 - **Done when:** pictures exist for portrait, landscape and 130 % text, and the chosen tab survives process death.
 
 ### P2.6 Screenshot rules and long texts
 Traces: NFR-L10N-1, NFR-A11Y-1
-- **Files:** `app/src/test/java/app/cliptiffin/ScreenshotMatrix.kt`, `ui/components/ComponentGalleryTest`.
+- **Files:** `app/src/test/java/app/cliptiffin/ScreenshotMatrix.kt`, `ui/Samples.kt`, `ui/SampleScreensTest.kt`, `ui/components/Gallery.kt`, `ui/components/ComponentGalleryTest.kt`.
 - **Tasks:** One helper that takes a composable and makes the set of pictures from TC-UI-1. Long, Bangla and right-to-left sample texts. Animations stand still in pictures.
 - **Tests:** TC-A11Y-3, TC-A11Y-5, TC-CI-1.
 - **Done when:** changing one colour makes `./gradlew check` fail (note the run in the report, then undo it).

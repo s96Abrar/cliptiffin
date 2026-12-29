@@ -18,6 +18,8 @@ fun SemanticsNodeInteraction.matchesScreenshot(name: String) {
                 imageComparator = SimpleImageComparator(maxDistance = 0.007f),
                 changeThreshold = 0.0005f,
             ),
+            // Half size keeps the pictures in the repository small. Recorded pictures are scaled, not the look.
+            recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.5),
         ),
     )
 }

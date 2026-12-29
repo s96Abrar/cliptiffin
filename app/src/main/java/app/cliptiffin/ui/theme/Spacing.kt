@@ -1,0 +1,80 @@
+package app.cliptiffin.ui.theme
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+
+/** The 4 dp grid from design brief section 5.3. */
+object Spacing {
+    val screenEdge = 16.dp
+    val sheetEdge = 20.dp
+
+    /** Extra inset for a text beside a heading or a group. */
+    val inset = 4.dp
+    val small = 8.dp
+    val item = 12.dp
+    val large = 16.dp
+    val betweenRows = 20.dp
+    val betweenGroups = 20.dp
+    val section = 24.dp
+
+    /** Below the last row of a list, before the bottom inset. */
+    val listEnd = 24.dp
+}
+
+/** Sizes from design brief sections 3, 6.3, 9 and 10. */
+object Sizes {
+    val touchTarget = 48.dp
+    val iconSmall = 16.dp
+    val iconPill = 18.dp
+    val iconMedium = 20.dp
+    val icon = 24.dp
+
+    val mainButton = 56.dp
+    val button = 48.dp
+    val smallButton = 40.dp
+    val removeButton = 64.dp
+
+    val tiffinTray = 4.dp
+    val tiffinGap = 3.dp
+    val tiffinCell = 120.dp
+    val tiffinCellStacked = 72.dp
+    val tiffinEdge = 2.dp
+    val pill = 28.dp
+
+    val rowPicture = 120.dp
+    val continuePicture = 160.dp
+    val continuePictureLargeText = 240.dp
+    val listItem = 64.dp
+    val listPicture = 56.dp
+    val choiceRow = 56.dp
+    val choiceGap = 2.dp
+    val searchField = 52.dp
+
+    val playDisc = 32.dp
+    val pictureInset = 6.dp
+    val playbackBar = 4.dp
+    val wavyStroke = 4.dp
+    val wavyHeight = 12.dp
+
+    val sheetHandleWidth = 32.dp
+    val sheetHandleHeight = 4.dp
+    val maxContent = 640.dp
+    val rail = 80.dp
+
+    /** Below this height, or from [railFromWidth], the navigation bar becomes a rail. */
+    val railBelowHeight = 480.dp
+    val railFromWidth = 600.dp
+}
+
+/** Text sizes the phone's owner can choose, where a layout changes (design brief section 11). */
+object LargeText {
+    const val CHOICES_STACK = 1.3f
+    const val BOXES_STACK = 1.5f
+    const val NAV_LABELS_STOP = 1.3f
+
+    /** From here on boxes and pairs of buttons stack, and nothing is cut to one line. */
+    val stacks: Boolean
+        @Composable @ReadOnlyComposable get() = LocalDensity.current.fontScale >= BOXES_STACK
+}
