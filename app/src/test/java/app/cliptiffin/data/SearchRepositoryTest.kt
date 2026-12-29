@@ -124,6 +124,23 @@ class SearchRepositoryTest {
         val arabic = titled("محمد يقرأ")
         assertThat(search.search("محم").map { it.row.id }).containsExactly(arabic)
 
+        val marked = titled("مُحَمَّد الرَّحْمٰن")
+        val stretched = titled("كتـــاب أحمد")
+        for (typed in listOf("محمد", "مُحَمَّد", "محَمد")) {
+            assertWithMessage(typed).that(search.search(typed).map { it.row.id }).containsExactly(arabic, marked)
+        }
+        assertThat(search.search("الرحمن").map { it.row.id }).containsExactly(marked)
+        assertThat(search.search("كتاب").map { it.row.id }).containsExactly(stretched)
+        assertThat(search.search("أَحمد").map { it.row.id }).containsExactly(stretched)
+        assertThat(search.search("مُ").map { it.row.id }).containsExactly(arabic, marked)
+        assertThat(search.search("\u064F\u0640")).isEmpty()              // marks alone are no word
+
+        val spoken = clip("spoken", savedAt = 2)
+        transcripts.replace(spoken, null, TranscriptSource.CAPTIONS, listOf(Segment(0, 1, "أَهْلًا"), Segment(1, 2, "السَّلَامُ عَلَيْكُمْ"), Segment(2, 3, "x")))
+        val greeting = search.search("السلام").single()
+        assertThat(greeting.segmentIndex).isEqualTo(1)
+        assertThat(greeting.lines[1].text).isEqualTo("السَّلَامُ عَلَيْكُمْ")     // shown as it was written
+
         val nukta = clip("nukta", savedAt = 2)
         transcripts.replace(nukta, null, TranscriptSource.CAPTIONS, listOf(Segment(0, 1, "বিরি\u09AF\u09BCানি")))
         assertThat(search.search("বিরি\u09DFা").map { it.row.id }).containsExactly(nukta)

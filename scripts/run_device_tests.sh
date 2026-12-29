@@ -7,14 +7,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 count() {
-  local ran=0 suite tests skipped minimum
+  local ran minimum
   minimum=$(tr -d '[:space:]' < config/min-device-tests.txt)
-  while IFS= read -r file; do
-    suite=$(grep -m1 -oE '<testsuite [^>]*>' "$file" || true)
-    tests=$(sed -nE 's/.* tests="([0-9]+)".*/\1/p' <<<"$suite")
-    skipped=$(sed -nE 's/.* skipped="([0-9]+)".*/\1/p' <<<"$suite")
-    ran=$((ran + ${tests:-0} - ${skipped:-0}))
-  done < <(find "$1" -name 'TEST-*.xml' 2>/dev/null)
+  # Failures go to stderr, so that the log alone says what broke.
+  ran=$(python3 -I scripts/device_results.py "$1")
   echo "$ran device tests finished, at least $minimum expected"
   [ "$ran" -ge "$minimum" ] || { echo "FAIL: too few device tests" >&2; return 1; }
 }

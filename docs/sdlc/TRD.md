@@ -254,7 +254,7 @@ data class TrashEntity(
 abstract class ClipTiffinDatabase : RoomDatabase()
 ```
 
-`FTS_TOKENCHARS` is a `const val` equal to `"tokenchars="` followed by the one line in `docs/testing/fixtures/fts-tokenchars.txt`: 224 vowel signs and marks of the Indian scripts, plus the two joiners. Without it, Bangla words are cut at every vowel sign **[checked]**.
+`FTS_TOKENCHARS` is a `const val` equal to `"tokenchars="` followed by the one line in `docs/testing/fixtures/fts-tokenchars.txt`: 224 vowel signs and marks of the Indian scripts, plus the two joiners. Without it, Bangla words are cut at every vowel sign **[checked]**. Arabic vowel marks and the stretching line are taken out of the index and of the typed words instead (`searchable`), because most people type without them; the transcript and the title keep them.
 
 ### 3.2 Rules for the tables
 | ID | Table | Rules |

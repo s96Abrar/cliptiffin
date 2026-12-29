@@ -1174,7 +1174,8 @@ private val LINE_BREAKS = Regex("\\r\\n|[\\n\\r\\u000B\\u000C\\u0085\\u2028\\u20
  * The one spelling used in clip_fts and in every query. Keyboards write some Bangla letters (ড়, ঢ়, য়) as one
  * character or as two, and joiners are invisible. Without this, a word could miss itself.
  */
-fun searchable(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFC).replace(JOINERS, "")
+fun searchable(text: String): String =
+    Normalizer.normalize(text, Normalizer.Form.NFC).replace(JOINERS, "").replace(ARABIC_MARKS, "")
 
 /** One line for each segment, so that counting line breaks gives the segment's idx (TRD §9.5). */
 fun searchBody(texts: List<String>): String = texts.joinToString("\n") { searchable(oneLine(it)) }

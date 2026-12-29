@@ -27,7 +27,7 @@ The orchestrator also fixed the device test `TC_DEL_4` (it finished an item with
 | 4 | Low | Retry and "queue outdated jobs again" could queue a job of a deleted clip during the Undo time | Fixed. `DataEdgeTest` |
 | 5 | Low | A long title cut to 160 bytes could skip a letter and keep later ones | Fixed. `FileNamesTest` |
 | 6 | Low | `^` in search text meant "first word" to the search table | Fixed. `DataEdgeTest` |
-| 7 | Medium | Arabic with vowel marks is cut at every mark: `محمد` does not find `مُحَمَّد`. `FTS_TOKENCHARS` has Indian scripts only, and the table's marks are part of the frozen schema | Open. Needs the owner: change the schema before release, or strip marks in `searchable` |
+| 7 | Medium | Arabic with vowel marks is cut at every mark: `محمد` does not find `مُحَمَّد`. `FTS_TOKENCHARS` has Indian scripts only, and the table's marks are part of the frozen schema | Fixed on the owner's request: `searchable` strips the marks from the index and the typed words. No schema change |
 | 8 | Low | A Bangla full stop `।`, an Arabic `،` or `۔`, or a zero-width space directly after a link gives "not a video". TRD §6.1 lists the characters to drop | Open. Needs a TRD change |
 | 9 | Low | A link with a user name or port on a supported host is accepted; `originalUrl` keeps them and is what opens outside. The canonical address is clean | Open. Decide before "Open in Facebook" |
 | 10 | Low | Undo of a status change sets `watched_at` to now, so clean-up's "only from now on" no longer protects that file. `restoreWatch` in TRD §5 carries only the state | Open |

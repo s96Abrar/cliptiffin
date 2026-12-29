@@ -47,7 +47,8 @@ class GalleryTargetTest {
         val uri = target.createPending(MediaKind.VIDEO, "empty.mp4", "video/mp4")
         val error = runCatching { target.finish(uri) }.exceptionOrNull()
         assertThat(error).isInstanceOf(java.io.FileNotFoundException::class.java)
-        assertThat(target.pendingUris()).contains(uri)
         assertThat(target.delete(uri)).isTrue()
+        assertThat(target.exists(uri)).isFalse()
+        assertThat(target.pendingUris()).doesNotContain(uri)
     }
 }

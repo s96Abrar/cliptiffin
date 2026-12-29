@@ -44,6 +44,10 @@ class SearchDeviceTest {
             titled(db, repo, "d", "ব ল")
             assertThat(search.search("বাং").map { it.row.id }).containsExactly(music)
             assertThat(search.search("বাংলা").map { it.row.id }).containsExactly(music)
+
+            val arabic = titled(db, repo, "e", "مُحَمَّد يقرأ")
+            assertThat(search.search("محمد").map { it.row.id }).containsExactly(arabic)
+            assertThat(search.search("مُحَمَّد").map { it.row.id }).containsExactly(arabic)
         } finally {
             db.close()
         }
