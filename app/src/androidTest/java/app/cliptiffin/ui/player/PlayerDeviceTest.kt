@@ -72,6 +72,15 @@ class PlayerDeviceTest {
         has(play) || false.also { if (has(pause)) runCatching { compose.onNode(pause).performClick() } else tapBesideTheButtons() }
     }
 
+    /**
+     * Leaves the player before the test ends. Otherwise the screen is still there when the test rule stops its clock, and the
+     * last work of the screen runs on the test's thread, where the player can't be used. In the app it is always the main one.
+     */
+    private fun close() {
+        compose.onNode(hasContentDescription("Close") and hasClickAction()).performClick()
+        compose.waitGone(slider)
+    }
+
     @Test
     fun TC_PLY_1_goes_on_at_the_same_place() = runTest(timeout = 3.minutes) {
         val clip = long()
@@ -161,6 +170,7 @@ class PlayerDeviceTest {
                 compose.onNode(pause).performClick()                    // these controls never hide
                 compose.wait(play)
                 assertThat(position()).isAtLeast(4_000)
+                close()
             }
         } finally {
             network("enable")
@@ -187,6 +197,7 @@ class PlayerDeviceTest {
             } finally {
                 sound.abandonAudioFocusRequest(music)
             }
+            close()
         }
     }
 }
