@@ -34,6 +34,7 @@ import app.cliptiffin.core.JobState
 import app.cliptiffin.core.JobType
 import app.cliptiffin.data.SlotStatus
 import app.cliptiffin.jobs.DownloadItem
+import app.cliptiffin.core.JobStage
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -160,5 +161,16 @@ class ClipScreenTest {
         button("Try again").assertIsNotEnabled()
         compose.mainClock.advanceTimeBy(61_000)
         button("Try again").assertIsEnabled()
+    }
+
+    @Test
+    fun `each box shows the percentage of its own job`() {
+        val row = Samples.ridge.copy(slots = Samples.slots(video = SlotStatus.QUEUED, audio = SlotStatus.WORKING))
+        fun job(id: Long, type: JobType, running: JobState, stage: JobStage?) = type to DownloadItem(id, row.id, "", null, row.platform, type, running, stage, null, false, null, 0)
+        state = ready(row).copy(jobs = mapOf(job(1, JobType.VIDEO, JobState.QUEUED, null), job(2, JobType.AUDIO, JobState.RUNNING, JobStage.DOWNLOADING)))
+        compose.setContent {
+            ClipTiffinTheme(darkTheme = false, reducedMotion = true) { ClipScreen(state, null, 0, actions, percent = { if (it == 2L) 62 else null }) }
+        }
+        compose.onNodeWithContentDescription("Audio, 50 percent").assertExists()
     }
 }

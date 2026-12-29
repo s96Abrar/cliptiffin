@@ -81,8 +81,9 @@ class ClipViewModelTest {
         val model = rig.clipPage(id)
         assertThat(model.ready().clip.metaError).isEqualTo(ErrorCode.LOGIN_REQUIRED)
         model.tryDetailsAgain()
-        until { rig.db.clips().byId(id)!!.metaState != MetaState.FAILED }
-        assertThat(rig.details.calls.get()).isEqualTo(1)
+        // The row changes first, then the scheduler is asked: wait for the second.
+        until { rig.details.calls.get() == 1 }
+        assertThat(rig.db.clips().byId(id)!!.metaState).isNotEqualTo(MetaState.FAILED)
     }
 
     @Test
@@ -194,5 +195,49 @@ class ClipViewModelTest {
         rig.appScope.coroutineContext.job.children.filter { it !in before }.toList().joinAll()
         assertThat(rig.settings.settings.first().qualityYouTube).isEqualTo(VideoQuality.P720)
         assertThat(rig.db.jobs().byId(job)!!.allowMetered).isTrue()
+    }
+
+    @Test
+    fun `Cancel on the clip offers Undo, which queues it again`() = rigTest { rig ->
+        val id = rig.clip(1)
+        rig.jobs.enqueue(id, JobType.VIDEO, VideoQuality.P720)
+        val job = rig.db.jobs().ofType(id, JobType.VIDEO)!!.id
+        rig.clipPage(id).cancel(job)
+        until { rig.db.jobs().byId(job)!!.state == JobState.CANCELLED }
+        val message = rig.messages.current.first { it != null }!!
+        assertThat(message.words.single().id).isEqualTo(R.string.snack_cancelled)
+        rig.messages.tapped(message)
+        until { rig.db.jobs().byId(job)!!.state == JobState.QUEUED }
+    }
+
+    @Test
+    fun `Use mobile data from the box lets that job go`() = rigTest { rig ->
+        val id = rig.clip(1)
+        rig.jobs.enqueue(id, JobType.VIDEO, VideoQuality.P720)
+        val job = rig.db.jobs().ofType(id, JobType.VIDEO)!!.id
+        rig.clipPage(id).useMobileData(job)
+        until { rig.db.jobs().byId(job)!!.allowMetered }
+    }
+
+    @Test
+    fun `getVideo without remembering leaves the setting alone`() = rigTest { rig ->
+        val id = rig.clip(1)
+        rig.clipPage(id).getVideo(VideoQuality.P480, remember = false)
+        until { rig.db.jobs().allOfClip(id).isNotEmpty() }
+        assertThat(rig.settings.settings.first().qualityYouTube).isNull()
+    }
+
+    @Test
+    fun `a removed file is deleted once Undo has passed`() = rigTest { rig ->
+        val id = rig.clip(1)
+        rig.file(id, MediaKind.VIDEO)
+        val uri = "content://fake/$id-VIDEO"
+        val model = rig.clipPage(id)
+        model.ready { it.clip.video != null }
+        model.removeFile(MediaKind.VIDEO) { "$it" }
+        model.ready { it.clip.video == null }
+        rig.clock.time += 60_000
+        rig.later.advanceTimeBy(60_000)
+        until { uri !in rig.gallery.files }
     }
 }
