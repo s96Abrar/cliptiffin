@@ -59,8 +59,8 @@ interface MediaDao {
     @Query(STORED_FILES) fun storedFiles(): Flow<List<StoredFileItem>>
     @Query(STORED_FILES) suspend fun storedFilesNow(): List<StoredFileItem>
 
-    @Query("UPDATE media_file SET is_protected = :value WHERE id = :id")
-    suspend fun setProtected(id: Long, value: Boolean)
+    @Query("UPDATE media_file SET is_protected = :value, last_used_at = MAX(last_used_at, :now) WHERE id = :id")
+    suspend fun setProtected(id: Long, value: Boolean, now: Long)
 
     @Query("UPDATE media_file SET last_used_at = :now WHERE id = :id")
     suspend fun touch(id: Long, now: Long)
@@ -72,9 +72,27 @@ interface MediaDao {
     @Query("UPDATE media_file SET deleted_at = :now WHERE id IN (:ids) AND deleted_at IS NULL")
     suspend fun hide(ids: List<Long>, now: Long)
 
-    @Query("UPDATE media_file SET deleted_at = NULL WHERE id IN (:ids)")
-    suspend fun unhide(ids: List<Long>)
+    /** Somebody wanted them back a moment ago, so they count as used. */
+    @Query("UPDATE media_file SET deleted_at = NULL, last_used_at = :now WHERE id IN (:ids) AND deleted_at IS NOT NULL")
+    suspend fun unhide(ids: List<Long>, now: Long)
 
-    @Query("DELETE FROM media_file WHERE deleted_at <= :limit")
-    suspend fun purge(limit: Long): Int
+    @Query("UPDATE media_file SET last_used_at = :now WHERE clip_id IN (:clipIds)")
+    suspend fun touchOfClips(clipIds: List<Long>, now: Long)
+
+    /** Hidden at or before [limit], or in the future: then the clock was set back since. */
+    @Query("SELECT id FROM media_file WHERE deleted_at <= :limit UNION ALL SELECT id FROM media_file WHERE deleted_at > :now")
+    suspend fun hiddenBefore(limit: Long, now: Long): List<Long>
+
+    @Query("SELECT id FROM media_file ORDER BY id")
+    suspend fun allIds(): List<Long>
+
+    @Query("SELECT uri FROM media_file WHERE id = :id")
+    suspend fun uriOf(id: Long): String?
+
+    @Query("SELECT uri FROM media_file WHERE id = :id AND deleted_at IS NOT NULL")
+    suspend fun uriOfHidden(id: Long): String?
+
+    /** Its file couldn't be deleted. */
+    @Query("UPDATE media_file SET deleted_at = NULL WHERE id = :id")
+    suspend fun giveBack(id: Long)
 }

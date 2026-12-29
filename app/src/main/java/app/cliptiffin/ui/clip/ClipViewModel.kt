@@ -28,6 +28,7 @@ import app.cliptiffin.jobs.slowJobs
 import app.cliptiffin.ui.components.Messages
 import app.cliptiffin.ui.components.WaitingFor
 import app.cliptiffin.ui.components.Words
+import app.cliptiffin.ui.storage.removeFiles
 import app.cliptiffin.ui.downloads.waitingFor
 import app.cliptiffin.ui.library.DeleteQuestion
 import app.cliptiffin.ui.library.deleteWithUndo
@@ -183,7 +184,9 @@ class ClipViewModel(
         val clip = id.value
         appScope.launch {
             val found = clips.clip(clip).first() ?: return@launch
-            listOfNotNull(found.video, found.audio).forEach { media.setProtected(it.id, on) }
+            val files = listOfNotNull(found.video, found.audio)
+            files.forEach { media.setProtected(it.id, on) }
+            if (files.isNotEmpty()) messages.show(Words.text(if (on) R.string.snack_protected else R.string.snack_unprotected))
         }
     }
 
@@ -193,9 +196,7 @@ class ClipViewModel(
         appScope.launch {
             val found = clips.clip(clip).first() ?: return@launch
             val file = (if (kind == MediaKind.VIDEO) found.video else found.audio) ?: return@launch
-            media.remove(listOf(file.id))
-            deleted.removeAfter(messages.undoMs)
-            messages.showUndo(Words.text(R.string.snack_removed, size(file.sizeBytes))) { media.undoRemove(listOf(file.id)) }
+            removeFiles(deleted, media, messages, R.string.snack_removed, size) { all -> all.filter { it.mediaId == file.id } }
         }
     }
 

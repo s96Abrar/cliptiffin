@@ -5,11 +5,13 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.cliptiffin.R
+import app.cliptiffin.core.CleanupRule
 import app.cliptiffin.core.JobType
 import app.cliptiffin.core.NetworkMonitor
 import app.cliptiffin.core.NetworkState
 import app.cliptiffin.core.Platform
 import app.cliptiffin.core.WatchState
+import app.cliptiffin.core.failures
 import app.cliptiffin.data.ClipRepository
 import app.cliptiffin.data.ClipRow
 import app.cliptiffin.data.ClipView
@@ -18,10 +20,14 @@ import app.cliptiffin.data.DetailsScheduler
 import app.cliptiffin.data.LibraryFilter
 import app.cliptiffin.data.LibrarySort
 import app.cliptiffin.data.LibraryTab
+import app.cliptiffin.data.MediaRepository
+import app.cliptiffin.data.SettingsRepository
+import app.cliptiffin.files.Cleanup
 import app.cliptiffin.jobs.JobRepository
 import app.cliptiffin.ui.components.Messages
 import app.cliptiffin.ui.components.Words
 import app.cliptiffin.ui.components.playable
+import app.cliptiffin.ui.storage.CleanupSwitch
 import app.cliptiffin.watch.FinishedPrompt
 import app.cliptiffin.watch.WatchEvent
 import kotlinx.coroutines.CoroutineScope
@@ -33,10 +39,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -45,6 +53,8 @@ sealed interface LibraryUiState {
     data class Ready(
         val filter: LibraryFilter, val counts: Map<LibraryTab, Int>, val continueRow: List<ClipRow>, val rows: List<ClipRow>,
         val empty: LibraryEmpty?, val finishCard: ClipRow?, val selected: Set<Long>, val refreshing: Boolean,
+        /** The card "Tidy up after watching?". Never together with [finishCard]. */
+        val offerCleanup: Boolean = false,
     ) : LibraryUiState
 }
 
@@ -65,6 +75,9 @@ class LibraryViewModel(
     /** The app's own scope: what the owner asked for is done also when the screen is gone. */
     private val appScope: CoroutineScope,
     private val saved: SavedStateHandle,
+    media: MediaRepository,
+    private val settings: SettingsRepository,
+    cleanup: Cleanup,
 ) : ViewModel() {
 
     private val filter = MutableStateFlow(readFilter(saved[FILTER]))
@@ -87,13 +100,23 @@ class LibraryViewModel(
         if (id == null) flowOf(null) else clips.clip(id).map { it?.row }
     }
 
+    /** `dlg_auto_*`, when "Turn on" finds files that were watched long ago. */
+    val automatic = CleanupSwitch(cleanup, appScope)
+
+    /** Once, from the moment a clip with a file is Watched. Whoever found the switch in Storage before is never asked. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val offer: Flow<Boolean> = settings.settings.map { !it.cleanupOffered && it.cleanupRule == CleanupRule.OFF }.distinctUntilChanged()
+        .flatMapLatest { may -> if (may) media.files().map { files -> files.any { it.watchState == WatchState.WATCHED && !it.isProtected } } else flowOf(false) }
+        .onStart { emit(false) }
+        .distinctUntilChanged()
+
     val state: StateFlow<LibraryUiState> = combine(
         rows,
         combine(clips.counts(), clips.continueRow(), ::Pair),
-        finishCard,
+        combine(finishCard, offer, ::Pair),
         selected,
         refreshing,
-    ) { (filter, rows), (counts, started), card, selected, refreshing ->
+    ) { (filter, rows), (counts, started), (card, offer), selected, refreshing ->
         val here = if (selected.isEmpty()) selected else rows.mapNotNullTo(LinkedHashSet()) { row -> row.id.takeIf { it in selected } }
         LibraryUiState.Ready(
             filter = filter,
@@ -104,6 +127,7 @@ class LibraryViewModel(
             finishCard = card,
             selected = here,
             refreshing = refreshing,
+            offerCleanup = offer && card == null,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState.Loading)
 
@@ -131,7 +155,7 @@ class LibraryViewModel(
             return
         }
         refreshing.value = true
-        viewModelScope.launch {
+        viewModelScope.launch(appScope.failures) {
             try {
                 clips.retryDetails(atOnce = true)
                 details.schedule()
@@ -155,6 +179,12 @@ class LibraryViewModel(
             finished.forget(listOf(clipId))
             if (watched) mark(listOf(clipId), WatchState.WATCHED, WatchEvent.FINISHED)
         }
+    }
+
+    /** "Turn on" or "No thanks". Either way it isn't offered again. */
+    fun answerOffer(yes: Boolean) {
+        appScope.launch { settings.update { it.copy(cleanupOffered = true) } }
+        if (yes) automatic.turnOn()
     }
 
     // Several clips

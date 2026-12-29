@@ -4,16 +4,20 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.SavedStateHandle
-import androidx.test.core.app.ApplicationProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.test.core.app.ApplicationProvider
+import app.cliptiffin.R
 import app.cliptiffin.core.AppDispatchers
 import app.cliptiffin.core.JobType
 import app.cliptiffin.core.MediaKind
 import app.cliptiffin.core.Platform
 import app.cliptiffin.core.WatchState
+import app.cliptiffin.core.whenNotStored
 import app.cliptiffin.data.ClipRepository
 import app.cliptiffin.data.DeletedClips
 import app.cliptiffin.data.LibraryTransfer
@@ -29,32 +33,44 @@ import app.cliptiffin.data.db.MediaFileEntity
 import app.cliptiffin.engine.EngineProgress
 import app.cliptiffin.fakes.FakeCipher
 import app.cliptiffin.fakes.FakeClock
+import app.cliptiffin.fakes.FakeDailyCleanup
+import app.cliptiffin.fakes.FakeEngineUpdater
 import app.cliptiffin.fakes.FakeFreeSpace
 import app.cliptiffin.fakes.FakeMediaTarget
 import app.cliptiffin.fakes.FakeNetwork
 import app.cliptiffin.fakes.FakeTranscriptService
+import app.cliptiffin.fakes.FakeVideoEngine
 import app.cliptiffin.fakes.RecordingQueueScheduler
 import app.cliptiffin.fakes.RecordingScheduler
+import app.cliptiffin.files.AppWiper
+import app.cliptiffin.files.Cleanup
 import app.cliptiffin.jobs.JobRepository
+import app.cliptiffin.jobs.QueueStopper
 import app.cliptiffin.share.OpenFile
 import app.cliptiffin.share.OpenOutside
 import app.cliptiffin.share.ShareKind
 import app.cliptiffin.share.ShareOut
+import app.cliptiffin.transcript.ServiceKeyStore
 import app.cliptiffin.ui.clip.ClipViewModel
 import app.cliptiffin.ui.components.Messages
+import app.cliptiffin.ui.components.Words
 import app.cliptiffin.ui.library.LibraryUiState
 import app.cliptiffin.ui.library.LibraryViewModel
 import app.cliptiffin.ui.save.SaveUiState
 import app.cliptiffin.ui.save.SaveViewModel
-import app.cliptiffin.transcript.ServiceKeyStore
 import app.cliptiffin.ui.search.SearchViewModel
+import app.cliptiffin.ui.settings.SettingsViewModel
 import app.cliptiffin.ui.shareout.ShareViewModel
+import app.cliptiffin.ui.storage.StorageViewModel
 import app.cliptiffin.ui.transcript.AddTextViewModel
 import app.cliptiffin.ui.transcript.ServiceViewModel
 import app.cliptiffin.ui.transcript.TranscriptViewModel
 import app.cliptiffin.watch.FinishedPrompt
 import app.cliptiffin.watch.PlayFile
 import java.io.File
+import java.io.IOException
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -84,7 +100,7 @@ class Rig {
     val dispatchers = AppDispatchers(Dispatchers.Unconfined, Dispatchers.Unconfined, Dispatchers.Unconfined)
     val clock = FakeClock()
     val network = FakeNetwork()
-    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined + whenNotStored { messages.show(Words.text(R.string.snack_not_stored)) })
     val later = TestCoroutineScheduler()
     private val laterScope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(later))
 
@@ -98,7 +114,16 @@ class Rig {
     val media = MediaRepository(db, gallery, privateFiles, FakeFreeSpace(), clock)
     val jobs = JobRepository(db, queue, { }, clock)
     private val store = PreferenceDataStoreFactory.create(scope = appScope) { File(context.filesDir, "rig.preferences_pb") }
-    val settings = SettingsRepository(store)
+    /** True: a full phone. Writing the settings fails as DataStore does it. */
+    var settingsFull = false
+    val settings = SettingsRepository(object : DataStore<Preferences> by store {
+        override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
+            if (settingsFull) throw IOException("No space left on device")
+            return store.updateData(transform)
+        }
+    })
+    val daily = FakeDailyCleanup()
+    val cleanup = Cleanup(media, settings, clock, daily)
     val cipher = FakeCipher()
     val keys = ServiceKeyStore(PreferenceDataStoreFactory.create(scope = appScope) { File(context.filesDir, "rig_key.preferences_pb") }, cipher, dispatchers)
     val service = FakeTranscriptService()
@@ -116,18 +141,34 @@ class Rig {
     var finished = prompt()
     fun prompt() = FinishedPrompt(clips, settings, outside, clock)
     fun playFile() = PlayFile(clips, media, jobs, finished, openFile, messages)
-    val deleted = DeletedClips(clips, media, clock, laterScope)
+    /** How often the owner was told that a file couldn't be deleted. */
+    val toldNotRemoved = AtomicInteger()
+    val deleted = DeletedClips(clips, media, clock, laterScope, tell = { toldNotRemoved.incrementAndGet() })
 
     private val pages = mutableListOf<ViewModel>()
 
     /** Every screen's logic goes through here, so that [close] can wait for it. */
     fun <T : ViewModel> page(model: T): T = model.also { pages += it }
 
-    fun library(saved: SavedStateHandle = SavedStateHandle()) = page(LibraryViewModel(clips, jobs, finished, deleted, messages, network, details, appScope, saved))
+    fun library(saved: SavedStateHandle = SavedStateHandle()) = page(LibraryViewModel(clips, jobs, finished, deleted, messages, network, details, appScope, saved, media, settings, cleanup))
     fun clipPage(id: Long) = page(ClipViewModel(id, clips, finished, deleted, messages, moved, network, media, jobs, settings, transcripts, progress, jobDetails, appScope))
     fun save(saved: SavedStateHandle = SavedStateHandle()) = page(SaveViewModel(clips, settings, network, finished, moved, appScope, saved))
 
     fun sharePage(id: Long, first: ShareKind? = null) = page(ShareViewModel(id, first, clips, media, jobs, shareOut, messages, moved, dispatchers, appScope))
+
+    fun storagePage() = page(StorageViewModel(media, settings, cleanup, deleted, messages, appScope))
+    val engine = FakeVideoEngine()
+    val updater = FakeEngineUpdater()
+    /** What "Delete everything" asked Android for, in order. */
+    val wiped = CopyOnWriteArrayList<String>()
+    fun settingsPage(): SettingsViewModel {
+        val stopped = object : QueueStopper {
+            override suspend fun <T> whileStopped(block: suspend () -> T): T = block()
+            override suspend fun removeLeftovers() = Unit
+        }
+        val wiper = AppWiper(stopped, jobs, media, keys, forgetPlans = { wiped += "plans" }, clearData = { wiped += "clear"; true })
+        return page(SettingsViewModel(transfer, context.contentResolver, messages, clock, dispatchers, appScope, settings, media, engine, updater, keys, queue, wiper))
+    }
 
     fun serviceSheet(id: Long?, saved: SavedStateHandle = SavedStateHandle()) = page(ServiceViewModel(id, service, keys, settings, jobs, moved, messages, saved, appScope))
     fun addText(id: Long) = page(AddTextViewModel(id, transcripts, jobs, context.contentResolver, messages, moved, dispatchers, appScope))
@@ -157,6 +198,25 @@ class Rig {
         return db.media().insert(
             MediaFileEntity(clipId = clipId, kind = kind, uri = uri, inGallery = true, mime = "video/mp4", sizeBytes = bytes, lastUsedAt = 0, createdAt = 0, isProtected = protected),
         )
+    }
+
+    /**
+     * From now on SQLite finds no room for this kind of write, such as "UPDATE ON media_file", and says so itself. All others
+     * still work, as on a phone where a file was just deleted.
+     */
+    fun fillPhone(write: String) {
+        val database = db.openHelper.writableDatabase
+        database.execSQL("CREATE TABLE filler (stuff BLOB)")
+        database.execSQL("CREATE TRIGGER no_room BEFORE $write BEGIN INSERT INTO filler VALUES (zeroblob(4000000)); END")
+        // A transaction always uses the connection that writes; the limit counts for that one only.
+        database.beginTransaction()
+        try {
+            val pages = database.query("PRAGMA page_count").use { it.moveToFirst(); it.getInt(0) }
+            database.query("PRAGMA max_page_count = ${pages + 100}").use { it.moveToFirst() }
+            database.setTransactionSuccessful()
+        } finally {
+            database.endTransaction()
+        }
     }
 
     /** Makes the phone believe that [name] is installed and opens web links. */

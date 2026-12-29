@@ -43,6 +43,7 @@ private val consentedService = stringPreferencesKey("consentedService")
 private val serviceSetupStarted = booleanPreferencesKey("serviceSetupStarted")
 private val cleanupRule = stringPreferencesKey("cleanupRule")
 private val cleanupEnabledAt = longPreferencesKey("cleanupEnabledAt")
+private val cleanupLastRunAt = longPreferencesKey("cleanupLastRunAt")
 private val cleanupOffered = booleanPreferencesKey("cleanupOffered")
 private val engineAutoUpdate = booleanPreferencesKey("engineAutoUpdate")
 private val engineCheckedAt = longPreferencesKey("engineCheckedAt")
@@ -81,6 +82,7 @@ private fun read(p: Preferences): Settings {
         serviceSetupStarted = p[serviceSetupStarted] ?: false,
         cleanupRule = p.enumOr(cleanupRule, CleanupRule.OFF),
         cleanupEnabledAt = p[cleanupEnabledAt] ?: 0,
+        cleanupLastRunAt = p[cleanupLastRunAt] ?: 0,
         cleanupOffered = p[cleanupOffered] ?: false,
         engineAutoUpdate = p[engineAutoUpdate] ?: true,
         engineCheckedAt = p[engineCheckedAt] ?: 0,
@@ -109,6 +111,7 @@ private fun write(p: MutablePreferences, s: Settings) {
     put(serviceSetupStarted, s.serviceSetupStarted)
     put(cleanupRule, s.cleanupRule.name)
     put(cleanupEnabledAt, s.cleanupEnabledAt)
+    put(cleanupLastRunAt, s.cleanupLastRunAt)
     put(cleanupOffered, s.cleanupOffered)
     put(engineAutoUpdate, s.engineAutoUpdate)
     put(engineCheckedAt, s.engineCheckedAt)

@@ -2,12 +2,26 @@ package app.cliptiffin.jobs
 
 import app.cliptiffin.core.NetworkMonitor
 import app.cliptiffin.core.NetworkState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+
+interface QueueStopper {
+    /**
+     * For "Delete everything": stops what runs, and while [block] works nothing starts and nobody writes a file. A program that
+     * doesn't end in time is not waited for: the app is about to end, and that ends it too.
+     */
+    suspend fun <T> whileStopped(block: suspend () -> T): T
+
+    /** Half-downloaded files of jobs that no longer wait. */
+    suspend fun removeLeftovers()
+}
 
 /**
  * The one queue of the app (TRD sections 7.1 and 7.2). Its lock is what keeps two downloads from running at once, whatever
@@ -18,15 +32,19 @@ class DownloadQueue(
     private val network: NetworkMonitor,
     private val runner: JobRunner,
     private val recovery: suspend () -> Unit,
-) : QueueScheduler, JobCanceller {
+) : QueueScheduler, JobCanceller, QueueStopper {
 
     private val lock = Mutex()
     @Volatile private var recovered = false
+    @Volatile private var closed = false
+    @Volatile private var run: Job? = null                              // the one that holds the lock
 
     override suspend fun schedule() {
         works.schedule()
         runner.removeLeftovers()
     }
+
+    override suspend fun removeLeftovers() = runner.removeLeftovers()
 
     override fun cancel(jobId: Long) = runner.cancel(jobId)
 
@@ -39,16 +57,21 @@ class DownloadQueue(
     suspend fun work(onDue: () -> Unit) {
         // WorkManager can see the network a moment before the app does.
         withTimeoutOrNull(NETWORK_MS) { network.state.first { it != NetworkState.OFFLINE } }
-        if (!lock.tryLock()) return
+        if (closed || !lock.tryLock()) return
         var worked = false
         try {
-            recover()
-            if (runner.hasDue()) {
-                worked = true
-                onDue()
-                runner.runEligible()
+            coroutineScope {
+                run = coroutineContext.job
+                if (closed) return@coroutineScope
+                recover()
+                if (runner.hasDue()) {
+                    worked = true
+                    onDue()
+                    runner.runEligible()
+                }
             }
         } finally {
+            run = null
             lock.unlock()
             withContext(NonCancellable) {
                 // Nothing to do although work was planned: WorkManager and the app see the network differently.
@@ -63,12 +86,25 @@ class DownloadQueue(
         schedule()
         if (recovered) return
         delay(AFTER_START_MS)
-        if (!lock.tryLock()) return                                     // a worker is at it, and it does the same
+        if (closed || !lock.tryLock()) return                           // a worker is at it, and it does the same
         try {
             recover()
         } finally {
             lock.unlock()
             withContext(NonCancellable) { schedule() }
+        }
+    }
+
+    override suspend fun <T> whileStopped(block: suspend () -> T): T {
+        closed = true
+        var locked = false
+        try {
+            run?.cancel()
+            locked = withTimeoutOrNull(STOP_MS) { lock.lock(); true } ?: false
+            return block()
+        } finally {
+            if (locked) lock.unlock()
+            closed = false
         }
     }
 
@@ -82,5 +118,6 @@ class DownloadQueue(
     private companion object {
         const val NETWORK_MS = 10_000L
         const val AFTER_START_MS = 5_000L
+        const val STOP_MS = 15_000L
     }
 }

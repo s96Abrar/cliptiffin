@@ -18,6 +18,7 @@ data class Settings(
     val serviceSetupStarted: Boolean = false,                           // left S-12 at step B: "Finish setup"
     val cleanupRule: CleanupRule = CleanupRule.OFF,
     val cleanupEnabledAt: Long = 0,                                     // see §9B
+    val cleanupLastRunAt: Long = 0,                                     // shows that the clock jumped, see §9B
     val cleanupOffered: Boolean = false,
     val engineAutoUpdate: Boolean = true,
     val engineCheckedAt: Long = 0,                                      // last check that got an answer

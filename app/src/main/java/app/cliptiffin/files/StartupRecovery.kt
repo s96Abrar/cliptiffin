@@ -32,7 +32,9 @@ class StartupRecovery(
 ) {
     suspend fun run() = withContext(dispatchers.io) {
         val now = clock.now()
-        // First and in one step: from here on no job names an unfinished file, and the trash knows it.
+        // Before anything is written: on a full phone these files make the room for all the rest.
+        attempt { media.purgeRemoved(now) }
+        // In one step: from here on no job names an unfinished file, and the trash knows it.
         // A text that was cut off can have left the sound of the clip behind. It is never kept (TRD section 9.1).
         val texts = db.jobs().runningTranscripts()
         db.withTransaction {
@@ -44,7 +46,6 @@ class StartupRecovery(
         // Each on its own: a gallery that doesn't answer must not stop downloads.
         attempt {
             clips.purgeDeleted(now)
-            media.purgeRemoved(now)
             media.emptyTrash()
         }
         attempt { for (target in listOf(gallery, privateFiles)) target.pendingUris().forEach { target.delete(it) } }

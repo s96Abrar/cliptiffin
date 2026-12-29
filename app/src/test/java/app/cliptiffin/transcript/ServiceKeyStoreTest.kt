@@ -42,6 +42,24 @@ class ServiceKeyStoreTest {
     }
 
     @Test
+    fun `TC-TRN-7 removed on a full phone too`() = runTest {
+        var full = false
+        val store = PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "full.preferences_pb") }
+        val keys = ServiceKeyStore(
+            object : DataStore<Preferences> by store {
+                override suspend fun updateData(transform: suspend (Preferences) -> Preferences) = if (full) throw IOException("No space left on device") else store.updateData(transform)
+            },
+            cipher, inline,
+        )
+        keys.write("gsk_first_one")
+        full = true
+        runCatching { keys.clear() }
+        // The sealed code is still in the file, but what could open it is gone.
+        assertThat(cipher.lost).isTrue()
+        assertThat(keys.hasKey.first() to keys.read()).isEqualTo(false to null)
+    }
+
+    @Test
     fun `TC-TRN-7 a key that can't be opened, or opens as nonsense, is not set`() = runTest {
         keys.write("gsk_first_one")
         cipher.lost = true

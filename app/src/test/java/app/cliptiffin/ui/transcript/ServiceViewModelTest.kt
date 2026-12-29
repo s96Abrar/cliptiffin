@@ -2,6 +2,7 @@ package app.cliptiffin.ui.transcript
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cliptiffin.R
 import app.cliptiffin.core.AppError
 import app.cliptiffin.core.ErrorCode
 import app.cliptiffin.core.JobState
@@ -11,6 +12,7 @@ import app.cliptiffin.core.ServiceId
 import app.cliptiffin.testing.Rig
 import app.cliptiffin.testing.rigTest
 import app.cliptiffin.testing.until
+import app.cliptiffin.ui.components.Words
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.coroutines.CompletableDeferred
@@ -128,6 +130,23 @@ class ServiceViewModelTest {
         assertThat(sheet.enter().check).isEqualTo(KeyCheck.WRONG_FORMAT)
         sheet.agree()
         assertThat(rig.keys.read()).isNull()
+    }
+
+    @Test
+    fun `on a full phone nothing is agreed, and the same tap works later`() = rigTest { rig ->
+        rig.settings.update { it.copy(serviceSetupStarted = true) }
+        val sheet = rig.serviceSheet(null)
+        sheet.enter()
+        sheet.paste(key)
+        sheet.enter()
+        rig.settingsFull = true
+        sheet.agree()
+        assertThat(rig.messages.current.first { it != null }!!.words).containsExactly(Words.text(R.string.snack_not_stored))
+        assertThat(rig.settings.settings.first().consentedService).isEqualTo(ServiceId.NONE)
+        rig.settingsFull = false
+        sheet.agree()
+        sheet.state.first { it == ServiceUiState.Done }
+        assertThat(rig.settings.settings.first().consentedService).isEqualTo(ServiceId.GROQ)
     }
 
     @Test

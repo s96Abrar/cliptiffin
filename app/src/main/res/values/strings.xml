@@ -362,6 +362,7 @@
     <string name="store_empty_title">Nothing downloaded</string>
     <string name="store_empty_body">Links take almost no space.</string>
     <string name="snack_removed">Removed %1$s. The link is still here.</string>
+    <string name="snack_removed_many">Removed %1$s. The links are still here.</string>
     <string name="snack_protected">Protected from clean-up</string>
     <string name="snack_unprotected">No longer protected</string>
     <string name="offer_title">Tidy up after watching?</string>
@@ -411,6 +412,7 @@
     <string name="dlg_groq_off_button">Turn off</string>
     <string name="dlg_wipe_title">Delete everything?</string>
     <string name="dlg_wipe_body">This removes all clips, text and settings, and every file ClipTiffin downloaded, also from your gallery. It can’t be undone.</string>
+    <string name="dlg_wipe_stays">Files you saved somewhere else stay, and so do files from an earlier installation of ClipTiffin.</string>
     <string name="dlg_wipe_button">Delete everything</string>
     <!-- %1$s is dlg_wipe_word -->
     <string name="dlg_wipe_field">Type %1$s to confirm</string>
@@ -429,6 +431,8 @@
         <item quantity="other">%1$d files couldn’t be deleted from your gallery.</item>
     </plurals>
     <string name="dlg_wipe_rest_go">Delete the rest</string>
+    <string name="dlg_wipe_working">Deleting…</string>
+    <string name="snack_wipe_refused">Your files are deleted. To delete the rest, clear ClipTiffin’s storage in your phone’s settings.</string>
 
     <!-- Settings: S-09 -->
     <string name="set_group_downloads">Downloads</string>
@@ -460,6 +464,7 @@
         <item quantity="other">%1$d clips exported</item>
     </plurals>
     <string name="snack_export_failed">Couldn’t save the file there. Choose another place.</string>
+    <string name="snack_export_partly">Only part of the file was saved. Delete it, then choose another place.</string>
     <string name="snack_not_stored">That couldn’t be saved. Your phone may be full.</string>
     <string name="import_reading">Reading the file…</string>
     <plurals name="snack_imported">
@@ -479,7 +484,8 @@
     <string name="theme_system">Same as the phone</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="set_engine_version">Version %1$s, checked %2$s</string>
+    <!-- %1$s is a date -->
+    <string name="set_engine_checked">Checked %1$s</string>
     <string name="set_engine_never">Not checked yet</string>
     <string name="set_engine_auto">Update automatically</string>
     <string name="set_engine_auto_body">New versions are used 3 days after release</string>
@@ -491,6 +497,9 @@
     <string name="set_personal">Personal use</string>
     <string name="set_source">Source code</string>
     <string name="set_licences">Licences</string>
+    <!-- Name and version of a part, such as "Python 3.12.11" -->
+    <string name="licence_part">%1$s %2$s</string>
+    <string name="licence_open_project">Open the project’s page</string>
     <string name="set_app_version">Version %1$s</string>
     <string name="set_wipe">Delete everything</string>
 

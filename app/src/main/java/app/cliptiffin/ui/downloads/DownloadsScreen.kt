@@ -66,6 +66,7 @@ import app.cliptiffin.ui.theme.errorBody
 import app.cliptiffin.ui.theme.errorTitle
 import app.cliptiffin.ui.theme.jobActions
 import app.cliptiffin.ui.theme.text
+import java.io.IOException
 import kotlinx.coroutines.flow.first
 
 /**
@@ -128,7 +129,11 @@ fun DownloadsScreen(
  */
 suspend fun askForNotifications(settings: SettingsRepository, granted: Boolean, ask: () -> Unit) {
     if (granted || settings.settings.first().notificationsAsked) return
-    settings.update { it.copy(notificationsAsked = true) }
+    try {
+        settings.update { it.copy(notificationsAsked = true) }
+    } catch (_: IOException) {
+        return                                                          // a full phone: asked at the next start
+    }
     ask()
 }
 

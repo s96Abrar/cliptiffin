@@ -256,7 +256,10 @@ class ClipRepository(
         ids.chunked(MAX_IDS).forEach { jobs.cancelOfClips(it, now); clips.hide(it, now) }
     }
 
-    suspend fun undoDelete(ids: List<Long>) = db.withTransaction { ids.chunked(MAX_IDS).forEach { clips.unhide(it) } }
+    /** The files count as used: the daily clean-up must not take what somebody wanted back a moment ago. */
+    suspend fun undoDelete(ids: List<Long>) = db.withTransaction {
+        ids.chunked(MAX_IDS).forEach { clips.unhide(it); media.touchOfClips(it, clock.now()) }
+    }
 
     /** One limit for every statement, in one transaction: a clip that was saved again meanwhile is not touched. */
     suspend fun purgeDeleted(now: Long) = db.withTransaction {

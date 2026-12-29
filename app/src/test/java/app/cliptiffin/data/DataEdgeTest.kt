@@ -37,7 +37,8 @@ class DataEdgeTest {
         .build()
     private val clock = FakeClock(time = 1_000_000)
     private val clips = ClipRepository(db, RecordingScheduler(), clock)
-    private val media = MediaRepository(db, FakeMediaTarget(), FakeMediaTarget(), FakeFreeSpace(), clock)
+    private val gallery = FakeMediaTarget()
+    private val media = MediaRepository(db, gallery, FakeMediaTarget(), FakeFreeSpace(), clock)
     private val jobs = JobRepository(db, RecordingQueueScheduler(), { }, clock)
     private val transcripts = TranscriptRepository(db, clock)
     private val search = SearchRepository(db)
@@ -53,7 +54,7 @@ class DataEdgeTest {
         )
 
     @Test
-    fun `TC-DEL-2 a removed file goes to the trash`() = runTest {
+    fun `TC-DEL-2 a removed file is deleted, and then its row`() = runTest {
         val id = db.media().insert(
             MediaFileEntity(
                 clipId = clip(), kind = MediaKind.VIDEO, uri = "content://fake/a.mp4", inGallery = true, mime = "video/mp4",
@@ -62,8 +63,11 @@ class DataEdgeTest {
         )
         media.remove(listOf(id))
         clock.advanceBy(10_000)
-        media.purgeRemoved(clock.now())
-        assertThat(db.trash().all()).containsExactly("content://fake/a.mp4")
+        assertThat(gallery.calls).isEmpty()
+        assertThat(media.purgeRemoved(clock.now())).isEmpty()
+        assertThat(gallery.calls).containsExactly("delete content://fake/a.mp4")
+        assertThat(db.media().uriOf(id)).isNull()
+        assertThat(db.trash().all()).isEmpty()
     }
 
     @Test

@@ -17,6 +17,8 @@ import app.cliptiffin.data.MovedClips
 import app.cliptiffin.data.TranscriptRepository
 import app.cliptiffin.data.TranscriptView
 import app.cliptiffin.files.FileNames
+import app.cliptiffin.files.Written
+import app.cliptiffin.files.writeDocument
 import app.cliptiffin.jobs.JobRepository
 import app.cliptiffin.transcript.Folded
 import app.cliptiffin.transcript.Highlights
@@ -25,7 +27,6 @@ import app.cliptiffin.transcript.TranscriptExporter
 import app.cliptiffin.ui.components.Messages
 import app.cliptiffin.ui.components.Words
 import app.cliptiffin.watch.FinishedPrompt
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -170,18 +171,20 @@ class TranscriptViewModel(
         val times = showTimes.value
         val shown = (state.value as? TranscriptUiState.Ready)?.transcript?.segments
         appScope.launch(dispatchers.io) {
-            val done = try {
+            val done = files.writeDocument(to) { file ->
                 // Read here and not from the screen: after Android closed the app behind the picker, the screen is still empty.
-                val lines = shown ?: transcripts.transcript(clip).first()?.segments
-                val text = lines?.let { if (srt) TranscriptExporter.toSrt(it) else TranscriptExporter.toTxt(it, times) }
-                // "wt": cuts off what is left of a longer file that is overwritten.
-                text != null && files.openOutputStream(to, "wt")?.use { it.write(text.encodeToByteArray()) } != null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                false
+                val lines = checkNotNull(shown ?: transcripts.transcript(clip).first()?.segments)
+                file.write((if (srt) TranscriptExporter.toSrt(lines) else TranscriptExporter.toTxt(lines, times)).encodeToByteArray())
             }
-            messages.show(Words.text(if (done) R.string.snack_text_saved else R.string.snack_export_failed))
+            messages.show(
+                Words.text(
+                    when (done) {
+                        is Written.Complete -> R.string.snack_text_saved
+                        Written.NotAtAll -> R.string.snack_export_failed
+                        Written.Partly -> R.string.snack_export_partly
+                    },
+                ),
+            )
         }
     }
 

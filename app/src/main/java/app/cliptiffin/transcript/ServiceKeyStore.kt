@@ -14,10 +14,12 @@ import java.io.IOException
 import java.security.GeneralSecurityException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 /** A file of its own, so that no export and no screen that reads the settings ever comes near it. */
@@ -32,7 +34,9 @@ fun serviceKeyFile(context: Context, scope: CoroutineScope): DataStore<Preferenc
  */
 class ServiceKeyStore(private val store: DataStore<Preferences>, private val cipher: KeyCipher, private val dispatchers: AppDispatchers) {
 
-    val hasKey: Flow<Boolean> = store.data.map { open(it) != null }.distinctUntilChanged().flowOn(dispatchers.io)
+    private val forgotten = MutableStateFlow(0)
+
+    val hasKey: Flow<Boolean> = combine(store.data, forgotten) { saved, _ -> open(saved) != null }.distinctUntilChanged().flowOn(dispatchers.io)
 
     suspend fun read(): String? = withContext(dispatchers.io) { open(store.data.first()) }
 
@@ -51,10 +55,17 @@ class ServiceKeyStore(private val store: DataStore<Preferences>, private val cip
         true
     }
 
+    /** On a full phone the sealed text may stay, but without the key of the Keystore nobody can open it again. */
     suspend fun clear() {
         withContext(dispatchers.io) {
-            store.edit { it.clear() }
-            cipher.forget()
+            try {
+                store.edit { it.clear() }
+            } catch (_: IOException) {
+                // Said above.
+            } finally {
+                cipher.forget()
+                forgotten.update { it + 1 }                             // the file may say the same as before
+            }
         }
     }
 

@@ -1,5 +1,7 @@
 package app.cliptiffin
 
+import android.app.ActivityManager
+import android.app.NotificationManager
 import android.content.Context
 import android.net.ConnectivityManager
 import androidx.lifecycle.SavedStateHandle
@@ -9,10 +11,12 @@ import app.cliptiffin.core.AppDispatchers
 import app.cliptiffin.core.Clock
 import app.cliptiffin.core.NetworkMonitor
 import app.cliptiffin.core.SystemClock
+import app.cliptiffin.core.ThemeChoice
 import app.cliptiffin.core.whenNotStored
 import app.cliptiffin.data.ClipRepository
 import app.cliptiffin.data.DeletedClips
 import app.cliptiffin.data.LibraryTransfer
+import app.cliptiffin.data.Licences
 import app.cliptiffin.data.MediaRepository
 import app.cliptiffin.data.MovedClips
 import app.cliptiffin.data.SearchRepository
@@ -29,6 +33,8 @@ import app.cliptiffin.engine.VideoEngine
 import app.cliptiffin.engine.YtDlpEngine
 import app.cliptiffin.engine.YtDlpUpdater
 import app.cliptiffin.files.AndroidMediaJoiner
+import app.cliptiffin.files.AppWiper
+import app.cliptiffin.files.Cleanup
 import app.cliptiffin.files.FreeSpace
 import app.cliptiffin.files.GalleryTarget
 import app.cliptiffin.files.MediaPublisher
@@ -37,6 +43,7 @@ import app.cliptiffin.files.PrivateTarget
 import app.cliptiffin.files.StartupRecovery
 import app.cliptiffin.files.Thumbnails
 import app.cliptiffin.files.WorkDirs
+import app.cliptiffin.files.WorkManagerCleanup
 import app.cliptiffin.jobs.AndroidQueueNotifier
 import app.cliptiffin.jobs.DetailsRunner
 import app.cliptiffin.jobs.DownloadNews
@@ -65,8 +72,11 @@ import app.cliptiffin.ui.downloads.DownloadsViewModel
 import app.cliptiffin.ui.library.LibraryViewModel
 import app.cliptiffin.ui.save.SaveViewModel
 import app.cliptiffin.ui.search.SearchViewModel
+import app.cliptiffin.ui.settings.LicencesViewModel
 import app.cliptiffin.ui.settings.SettingsViewModel
 import app.cliptiffin.ui.shareout.ShareViewModel
+import app.cliptiffin.ui.storage.StorageViewModel
+import app.cliptiffin.ui.theme.rememberInAndroid
 import app.cliptiffin.ui.transcript.AddTextViewModel
 import app.cliptiffin.ui.transcript.ServiceViewModel
 import app.cliptiffin.ui.transcript.TranscriptViewModel
@@ -77,6 +87,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import okhttp3.OkHttpClient
 
@@ -133,6 +149,11 @@ open class AppContainer(private val context: Context) {
     val appScope: CoroutineScope =
         CoroutineScope(SupervisorJob() + dispatchers.default + whenNotStored { messages.show(Words.text(R.string.snack_not_stored)) })
 
+    /** What the owner chose in Settings. Both windows of the app follow it, and Android's own empty one before them. */
+    val theme: StateFlow<ThemeChoice> by lazy {
+        settingsRepository.settings.map { it.theme }.distinctUntilChanged().onEach(context::rememberInAndroid).stateIn(appScope, SharingStarted.Eagerly, ThemeChoice.SYSTEM)
+    }
+
     val workDetails: WorkDetailsScheduler by lazy { WorkDetailsScheduler({ WorkManager.getInstance(context) }, appScope) }
     val movedClips = MovedClips()
 
@@ -143,14 +164,42 @@ open class AppContainer(private val context: Context) {
     val openOutside: OpenOutside by lazy { OpenOutside(context) }
     val finishedPrompt: FinishedPrompt by lazy { FinishedPrompt(clipRepository, settingsRepository, openOutside, clock) }
     val messages: Messages by lazy { Messages(clock, appScope + dispatchers.main, Messages.recommendedBy(context)) }
-    val deletedClips: DeletedClips by lazy { DeletedClips(clipRepository, mediaRepository, clock, appScope) { jobRunner.removeLeftovers() } }
+    val deletedClips: DeletedClips by lazy {
+        DeletedClips(clipRepository, mediaRepository, clock, appScope, tell = ::sayNotRemoved) { jobRunner.removeLeftovers() }
+    }
     val transfer: LibraryTransfer by lazy { LibraryTransfer(database, workDetails, clock, dispatchers) }
 
     fun saveViewModel(saved: SavedStateHandle) = SaveViewModel(clipRepository, settingsRepository, network, finishedPrompt, movedClips, appScope, saved)
-    fun libraryViewModel(saved: SavedStateHandle) = LibraryViewModel(clipRepository, jobRepository, finishedPrompt, deletedClips, messages, network, workDetails, appScope, saved)
+    fun libraryViewModel(saved: SavedStateHandle) = LibraryViewModel(clipRepository, jobRepository, finishedPrompt, deletedClips, messages, network, workDetails, appScope, saved, mediaRepository, settingsRepository, cleanup)
     fun clipViewModel(clipId: Long) =
         ClipViewModel(clipId, clipRepository, finishedPrompt, deletedClips, messages, movedClips, network, mediaRepository, jobRepository, settingsRepository, transcriptRepository, jobRunner.progress, jobRunner.details, appScope)
-    fun settingsViewModel() = SettingsViewModel(transfer, context.contentResolver, messages, clock, dispatchers, appScope)
+    fun settingsViewModel() = SettingsViewModel(
+        transfer, context.contentResolver, messages, clock, dispatchers, appScope, settingsRepository, mediaRepository, engine, engineUpdater, serviceKeys,
+        queue = { downloadQueue.schedule() }, wiper = wiper,
+    )
+    fun storageViewModel() = StorageViewModel(mediaRepository, settingsRepository, cleanup, deletedClips, messages, appScope)
+    fun licencesViewModel() = LicencesViewModel(licences)
+
+    // --- Storage (phase 9) ---
+
+    val cleanup: Cleanup by lazy { Cleanup(mediaRepository, settingsRepository, clock, WorkManagerCleanup { WorkManager.getInstance(context) }) }
+
+    val licences: Licences by lazy { Licences(context.assets, dispatchers) }
+
+    val wiper: AppWiper by lazy {
+        AppWiper(
+            downloadQueue, jobRepository, mediaRepository, serviceKeys,
+            forgetPlans = {
+                WorkManager.getInstance(context).cancelAllWork()
+                context.getSystemService(NotificationManager::class.java).cancelAll()
+            },
+            clearData = { context.getSystemService(ActivityManager::class.java).clearApplicationUserData() },
+        )
+    }
+
+    /** Only while S-14 isn't open, which says it above its list. */
+    private fun sayNotRemoved() =
+        messages.show(listOf(Words.text(R.string.err_delete_failed_title)), R.string.action_try_again) { deletedClips.tryAgain() }
 
     // --- Watching and sharing (phase 7) ---
 

@@ -11,10 +11,12 @@ import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.CreationExtras
 import app.cliptiffin.core.JobType
 import app.cliptiffin.ui.ClipTiffinRoot
 import app.cliptiffin.ui.theme.ClipTiffinTheme
+import app.cliptiffin.ui.theme.isDark
 import app.cliptiffin.ui.withoutIntentExtras
 
 /** What the save sheet or a notification asked the app to show. */
@@ -37,11 +39,11 @@ class MainActivity : ComponentActivity() {
         // Restored: the clip was opened before, and the owner may have gone on since.
         if (savedInstanceState == null) toOpen = read(intent)
         enableEdgeToEdge()
-        // The app's own bar already gives the three buttons a calm background.
-        window.isNavigationBarContrastEnforced = false
+        val container = (application as ClipTiffinApp).container
         setContent {
-            ClipTiffinTheme {
-                ClipTiffinRoot((application as ClipTiffinApp).container, toOpen) { toOpen = null }
+            val theme by container.theme.collectAsStateWithLifecycle()
+            ClipTiffinTheme(isDark(theme)) {
+                ClipTiffinRoot(container, toOpen) { toOpen = null }
             }
         }
     }
