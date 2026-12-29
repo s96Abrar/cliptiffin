@@ -9,15 +9,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -104,7 +109,7 @@ fun TranscriptScreen(state: TranscriptUiState, actions: TranscriptActions, modif
     var barHeight by remember { mutableStateOf(Sizes.readerBar) }
     var bottomHeight by remember { mutableStateOf(Sizes.readerBar) }
 
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Box(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), contentAlignment = Alignment.TopCenter) {
         Box(Modifier.widthIn(max = Sizes.maxContent).fillMaxSize()) {
             val top: Dp = barHeight
             val bottom: Dp = bottomHeight
@@ -123,7 +128,7 @@ fun TranscriptScreen(state: TranscriptUiState, actions: TranscriptActions, modif
             Column(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth().background(MaterialTheme.colorScheme.background).onSizeChanged {
                     barHeight = with(density) { it.height.toDp() }
-                },
+                }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
             ) {
                 Bar(state, finding, query, actions, onOpenFind = { finding = true }, onQuery = { query = it; actions.onFind(it) }, onClose = if (found) closeFind else actions.onBack)
                 if (state is TranscriptUiState.Ready && state.query.isNotBlank() && state.matches.isEmpty()) {

@@ -7,15 +7,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.text.TextStyle
@@ -80,8 +81,8 @@ fun SearchScreen(state: SearchUiState, onType: (String) -> Unit, onOpen: (Search
         if (typed) onType(new.text)
     }
     val put = { words: String -> change(TextFieldValue(words, TextRange(words.length))) }
-    // Above the keyboard: the last result must still be reachable while it is up.
-    Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    // Below the clock, and above the keyboard: the last result must still be reachable while it is up.
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.widthIn(max = Sizes.maxContent).fillMaxSize()) {
             SearchField(field, change, { put("") }, onBack)
             val hits = state.hits

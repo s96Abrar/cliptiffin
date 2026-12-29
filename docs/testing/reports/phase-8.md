@@ -46,8 +46,12 @@ By reading, with the tests that exist: no log calls at all; the code is in its o
 - "Save as" on a full phone says it failed but may leave half a file.
 - `SearchViewModelTest` `TC-SRCH-3` failed once during building with an exception left over from an earlier test. Not seen in any run since; the cause was not found.
 
+## Emulators, first run (`4db8868`)
+34 of 35 passed on API 36, API 29 and 16 KB pages, among them the key store, sound out of a stored file, search to the line and the text help. The walk stopped on all three: the new search field moved the list down, and the clip it pressed stood behind the bar at the bottom. It now takes the first clip.
+
 ## Fixed after the test
 - Medium: a full phone while the app stores something in the background (such as "Add text") ended the app. It now says "That couldn’t be saved. Your phone may be full." and goes on; other mistakes still end it. Test: `PhoneFullTest`.
+- Medium: on a phone, the top of the search page and of the reader stood under the clock. Seen on the real screens; the computer's pictures have no status bar. Both now leave room, and the emulator tests check it (`assertBelowClock`).
 
 ## Not tested
 - All device tests, among them `KeystoreCipherTest`, `TextFlowTest` and the walk: no emulator here. The two text flows and the walk were read through only.

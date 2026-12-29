@@ -18,6 +18,7 @@ import app.cliptiffin.core.JobType
 import app.cliptiffin.core.TranscriptSource
 import app.cliptiffin.data.db.JobEntity
 import app.cliptiffin.testing.CleanApp
+import app.cliptiffin.testing.assertBelowClock
 import app.cliptiffin.testing.goBack
 import app.cliptiffin.testing.savePhoneScreenshot
 import app.cliptiffin.testing.wait
@@ -61,6 +62,7 @@ class TextFlowTest {
             compose.wait(hasText("Line 301 of the text"))
             // Tapping the line would open YouTube, so nobody does that here. TranscriptViewModelTest shows the address.
             compose.onNode(hasText("তারপর চাল ভিজিয়ে রাখুন")).assertIsDisplayed()
+            compose.assertBelowClock(hasContentDescription(text(R.string.a11y_back)))
             savePhoneScreenshot("text-2-reader")
             goBack()
             compose.wait(hasSetTextAction() and hasText("চাল"))
