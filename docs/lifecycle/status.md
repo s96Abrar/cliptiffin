@@ -1,6 +1,6 @@
 # Lifecycle status: ClipTiffin 1.0 (native Android, no backend)
 
-Updated: 2026-12-29   Phase: 7 finished   Next step: build phase 8
+Updated: 2026-12-29   Phase: 7 finished   Next step: Phase 8: transcript and search screens
 
 **Nothing is released.** There is no tag and no release key. A test app comes from the "Preview APK" workflow.
 

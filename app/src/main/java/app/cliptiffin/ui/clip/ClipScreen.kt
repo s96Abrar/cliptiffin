@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
@@ -40,7 +42,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,10 +51,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -61,6 +66,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.zIndex
@@ -279,7 +285,17 @@ private fun ColumnScope.Details(row: ClipRow, ready: ClipUiState.Ready?, now: Lo
     }
     Spacer(Modifier.height(Spacing.section))
     if (ready.askFinished) {
-        FinishedCard(clipTitle(row), remember(row) { row.picture() }, { actions.onFinished(true) }, { actions.onFinished(false) })
+        // On a page with files it would stand half behind the navigation bar, and it is what the owner came back to.
+        val place = remember { BringIntoViewRequester() }
+        var size by remember { mutableStateOf(IntSize.Zero) }
+        val below = WindowInsets.navigationBars.getBottom(LocalDensity.current) + with(LocalDensity.current) { Spacing.large.toPx() }
+        LaunchedEffect(size, below) {
+            if (size != IntSize.Zero) place.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + below))
+        }
+        FinishedCard(
+            clipTitle(row), remember(row) { row.picture() }, { actions.onFinished(true) }, { actions.onFinished(false) },
+            Modifier.bringIntoViewRequester(place).onSizeChanged { size = it },
+        )
     } else {
         StatusControl(row.watchState, actions.onStatus)
     }

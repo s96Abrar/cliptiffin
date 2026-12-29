@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -40,6 +41,7 @@ import app.cliptiffin.core.JobStage
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class ClipScreenTest {
@@ -100,6 +102,19 @@ class ClipScreenTest {
         compose.runOnIdle { assertThat(asked).containsExactly("check", "check").inOrder() }
         compose.runOnIdle { state = ready(Samples.khichuri.copy(metaState = MetaState.FAILED), ErrorCode.UNKNOWN) }
         compose.onAllNodesWithText("Check again").assertCountEquals(0)
+    }
+
+    /** Coming back from the player to a page that is longer than the screen. */
+    @Test
+    @Config(qualifiers = "w400dp-h500dp-port")
+    fun `the finished card comes into view by itself`() {
+        state = ready(Samples.ridge)
+        show()
+        compose.runOnIdle { state = ready(Samples.ridge, ask = true) }
+        compose.waitForIdle()
+        val end = button("Not yet").getUnclippedBoundsInRoot().bottom
+        assertThat(end.value).isAtMost(500f - 16f)
+        assertThat(end.value).isAtLeast(400f)
     }
 
     @Test
