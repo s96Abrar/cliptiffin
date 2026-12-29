@@ -40,6 +40,44 @@ def wait_for(what: str, seconds: int = 90) -> re.Match:
     raise SystemExit(f"FAIL: never saw {what!r}")
 
 
+def scroll_to(what: str, seconds: int = 90) -> re.Match:
+    """Scrolls down until `what` is on the screen: uiautomator sees nothing below the fold."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        try:
+            return wait_for(what, seconds=1)
+        except SystemExit:
+            adb("shell", "input", "swipe", "540", "1500", "540", "700", "400")
+    raise SystemExit(f"FAIL: never saw {what!r}, also after scrolling")
+
+
+def delete_everything(package: str, folder: pathlib.Path) -> None:
+    """TC-SET-4 as the owner does it. No test inside the app can see its end: Android ends the app and its tests with it."""
+    tap(scroll_to(r"Delete everything"))
+    field = re.compile(r'<node[^>]*class="android.widget.EditText"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
+    end = time.monotonic() + 30
+    while not (found := field.search(on_screen())):
+        if time.monotonic() > end:
+            raise SystemExit("FAIL: the question before deleting everything has no field")
+        time.sleep(1)
+    tap(found)
+    adb("shell", "input", "text", "DELETE")
+    time.sleep(1)
+    picture(folder, "minified-4-delete-everything")
+    # The button stands above the keyboard. The row behind the sheet has the same words; the button is the lowest.
+    wait_for(r"Delete everything")
+    words = re.compile(r'<node[^>]*(?:text|content-desc)="Delete everything"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
+    tap(max(words.finditer(on_screen()), key=lambda node: int(node[4])))
+    end = time.monotonic() + 30
+    while adb("shell", "pidof", package, check=False).strip():
+        if time.monotonic() > end:
+            raise SystemExit("FAIL: the app still runs after deleting everything")
+        time.sleep(1)
+    adb("shell", "am", "start", "-W", "-n", f"{package}/app.cliptiffin.MainActivity")
+    wait_for(r"(?:Start|Paste a link instead)\"")
+    picture(folder, "minified-5-empty-again")
+
+
 def tap(found: re.Match) -> None:
     left, top, right, bottom = map(int, found.groups())
     adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
@@ -82,8 +120,12 @@ def main() -> None:
         adb("shell", "input", "keyevent", "KEYCODE_BACK", check=False)
         adb("shell", "am", "start", "-W", "-n", f"{package}/app.cliptiffin.MainActivity")
         tap(wait_for(r"Settings\""))
-        wait_for("Version ")                       # phase 5 also looks for the engine's version here
+        wait_for("Storage and library")
         picture(folder, "minified-2-settings")
+        # The engine's own version: Python and yt-dlp are unpacked and run, without a network.
+        scroll_to(r"Version 20\d\d", seconds=150)
+        picture(folder, "minified-3-engine")
+        delete_everything(package, folder)
         crash = adb("logcat", "-d", "-b", "crash", check=False)
         if package in crash or not adb("shell", "pidof", package, check=False).strip():
             raise SystemExit("FAIL: the minified app crashed\n" + crash[-4000:])
