@@ -201,11 +201,11 @@ A real capture may be added only after cleaning it as in TRD §11.2, from a publ
 ### Watch, share, settings
 | ID | FR | Case | Expected | Where |
 |---|---|---|---|---|
-| TC-PLY-1 | FR-15 | Leave and return; rotate | Resumes within 2 s of the same place | Emulator |
-| TC-PLY-2 F | FR-15 | File missing or damaged | "This file is gone" or "Couldn't play this file", **Get it again** | Emulator |
-| TC-PLY-3 | FR-15 | Play 5 s; past 90 % | Watching; Watched, Undo offered | Emulator |
+| TC-PLY-1 | FR-15 | Leave and return; rotate | Resumes within 2 s of the same place; paused after a return | Emulator, JVM |
+| TC-PLY-2 F | FR-15 | File missing or damaged | "This file is gone" or "Couldn't play this file", **Get it again** | Emulator, JVM |
+| TC-PLY-3 | FR-15 | Play 5 s; past 90 % | Watching; Watched, Undo offered after leaving | Emulator, JVM |
 | TC-PLY-4 | FR-15 | Flight mode | Plays | Emulator |
-| TC-SHR-1 | FR-16 | Each kind, gallery on and off | Right type; a second test app can read it | Emulator |
+| TC-SHR-1 | FR-16 | Each kind, gallery on and off | Right type; a second test app can read it, can't write it, and can't read another file | Emulator, JVM |
 | TC-SHR-2 F | FR-16 | WhatsApp removed meanwhile | System menu | JVM |
 | TC-SHR-3 F | FR-16 | Transcript over 50,000 characters | Sent as a file, no crash | JVM |
 | TC-SHR-4 | FR-16 | S-11: Link chosen first, sizes shown, hint at `LARGE_VIDEO_BYTES` and one byte over | No hint, hint | JVM |

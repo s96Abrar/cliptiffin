@@ -446,8 +446,8 @@ Traces: FR-10, FR-19
 
 ### P7.1 Player
 Traces: FR-15, FR-24
-- **Files:** `ui/player/PlayerScreen.kt`, `PlayerViewModel.kt`, `core/Ready.kt`.
-- **Tasks:** Brief S-07. Position stored every 5 s and on leaving. Audio focus, headphones unplugged → pause. Set `Ready.WATCH_AND_SHARE` to `true`. Update `last_used_at`.
+- **Files:** `ui/player/PlayerScreen.kt`, `PlayerViewModel.kt`, `PhonePlayer.kt`.
+- **Tasks:** Brief S-07. Position stored every 5 s and on leaving. Audio focus, headphones unplugged → pause. Update `last_used_at`.
 - **Tests:** TC-PLY-1, TC-PLY-2, TC-PLY-3, TC-PLY-4.
 - **Done when:** all pass on the emulator.
 
@@ -468,7 +468,7 @@ Traces: FR-16
 ### P7.4 Get it, then share
 Traces: FR-16, FR-10
 - **Files:** `ui/shareout/ShareViewModel.kt`, `jobs/AndroidQueueNotifier.kt`.
-- **Tasks:** `then_share` on the job; snackbar or notification with Share when it is done.
+- **Tasks:** `then_share` on the job; snackbar or notification with Share when it is done. At the end, when Play and Share both work, set `Ready.WATCH_AND_SHARE` to `true`.
 - **Tests:** TC-SHR-5.
 - **Done when:** it passes for app open, app closed and process killed.
 

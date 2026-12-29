@@ -24,7 +24,7 @@ Updated: 2026-12-29   Phase: 6 finished   Next step: build phase 7
 | 4 Save and library | done | done | [report](../testing/reports/phase-4.md) | with its pull request |
 | 5 Engine | done | done | [report](../testing/reports/phase-5.md) | with its pull request |
 | 6 Downloads | done | done | [report](../testing/reports/phase-6.md) | with its pull request |
-| 7 Watch and share | – | – | – | – |
+| 7 Watch and share | done | – | – | – |
 | 8 Transcripts | – | – | – | – |
 | 9 Storage and settings | – | – | – | – |
 | 10 Hardening | – | – | – | – |

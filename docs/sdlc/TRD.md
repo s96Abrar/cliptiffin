@@ -695,8 +695,9 @@ class SettingsRepository(store: DataStore<Preferences>) {
 enum class ShareKind { LINK, VIDEO, AUDIO, TEXT }
 data class ShareTarget(val packageName: String, val label: String)      // WhatsApp, WhatsApp Business, Facebook, if installed
 const val LARGE_VIDEO_BYTES = 100_000_000L                              // unverified placeholder, see TC-LIVE-3
-class ShareOut(context: Context, transcripts: TranscriptRepository, media: MediaRepository) {
-    fun targets(kind: ShareKind): List<ShareTarget>
+class ShareOut(context: Context, media: MediaRepository, dispatchers: AppDispatchers) {        // phase 8 adds transcripts: TranscriptRepository
+    fun targets(kind: ShareKind): List<ShareTarget>                      // asks Android: not on the main thread
+    suspend fun icon(target: ShareTarget, size: Int): Bitmap?
     suspend fun intent(clip: ClipView, kind: ShareKind, target: ShareTarget?): Outcome<Intent>   // null target: system menu
 }
 class OpenOutside(context: Context) {
@@ -747,8 +748,10 @@ data class DownloadsUiState(
 )
 sealed interface PlayerUiState {
     data object Loading : PlayerUiState
-    data object FileGone : PlayerUiState
-    data class Ready(val uri: String, val isVideo: Boolean, val startMs: Long, val hasTranscript: Boolean) : PlayerUiState
+    data object Gone : PlayerUiState                                    // the clip was deleted: leave
+    data class FileGone(val row: ClipRow) : PlayerUiState
+    data class CantPlay(val row: ClipRow) : PlayerUiState               // the file is there, but damaged
+    data class Ready(val row: ClipRow, val isVideo: Boolean, val hasTranscript: Boolean) : PlayerUiState
 }
 data class SearchUiState(val query: String, val recent: List<String>, val searching: Boolean, val hits: List<SearchHit>?)
 data class StorageUiState(
@@ -756,7 +759,10 @@ data class StorageUiState(
     val failed: ErrorCode?,
 )
 data class SettingsUiState(val settings: Settings, val engine: EngineStatus, val hasKey: Boolean, val usage: StorageUsage)
-data class ShareUiState(val clip: ClipView, val kind: ShareKind, val targets: List<ShareTarget>, val missing: Boolean)
+data class ShareUiState(
+    val clip: ClipView, val kind: ShareKind, val targets: List<ShareTarget>, val missing: Boolean,
+    val bytes: Long? = null, val large: Boolean = false,                // the chosen file; large: show share_large
+)
 sealed interface ServiceUiState {
     data object Explain : ServiceUiState
     data class EnterKey(val opened: Boolean, val clipboardHasText: Boolean, val check: KeyCheck) : ServiceUiState
@@ -1109,11 +1115,20 @@ Address, model and file types **[checked]** in Groq's official client.
 
 `watched_at` is set when the state becomes `WATCHED` and cleared when it leaves it. Saving a clip again never changes its status.
 
+In the app, the 5 s are seconds that really played: pauses and jumps don't count. Past 90 % counts only while it plays. If the clip became Watched there, a snackbar with Undo says so after the player is left, never over the video. An app that doesn't start when a link is opened outside changes nothing: status and `pendingFinish` are put back.
+
 **Finished card.** YouTube and Facebook don't tell other apps how far you watched, so the app asks.
 - When a link is opened outside, save `pendingFinish(clipId, now)`, except for a Watched clip. A new one replaces the old one.
 - `shouldAskFinished`: true when 20 s to 7 days have passed since `openedAt`. There is no rule about the clip's length.
 - Checked whenever the app comes to the front, also after its process was killed. The card is shown on S-01 and S-03 (design brief).
 - **Watched** → state `WATCHED`, snackbar with Undo. **Not yet** → stays Watching. Both clear `pendingFinish`. Deleting the clip or setting its status by hand clears it too.
+
+### 9A.1 The player
+- A player exists only while the screen can be seen. Turning the phone keeps it and its sound. Any other way of hiding the screen saves the place and releases it; whoever comes back finds the clip paused there. No playback in the background, so no media session, no service, no wake lock.
+- The place is saved every 5 s of playing, on every pause and on leaving. A kill costs 5 s at most. The first second and the last 3 s are saved as 0.
+- `last_used_at` is set at the start and every 10 minutes of playing, because the clean-up spares only files used within the last hour.
+- `phonePlayer`: audio focus and "headphones unplugged" by Media3, text tracks off, and a data source without network. It plays local addresses only.
+- Media3's headless Compose parts (`ContentFrame`, the button, speed and progress states) do the work; the looks are the brief's. Media3's finished controls are in another library (`media3-ui-compose-material3`) and can't look as S-07 asks.
 
 ## 9B. Storage clean-up
 - `CleanupPolicy.removable` picks files where **all** of these hold: the rule is on; the clip is `WATCHED`; `enabledAt <= watched_at <= now - 7 days`; the file is not Protected; `last_used_at` is over an hour ago; the clip has no active job.
@@ -1154,13 +1169,14 @@ One JSON file through the system file picker. Suggested name `cliptiffin-library
 
 | Item | Type | Content |
 |---|---|---|
-| Link (first, and the default) | `text/plain` | Title, newline, `canonical_url` (`original_url` if unresolved) |
+| Link (first, and the default) | `text/plain` | Title, newline, `canonical_url`. Never `original_url`: it can carry marks that say who shared it. An unresolved Facebook link is already without them in `canonical_url` |
 | Video, audio | `video/mp4`, `audio/mp4` | MediaStore link, or FileProvider when the gallery is off. The size is shown before sending |
 | Transcript | `text/plain` | Text; above 50,000 characters a `.txt` file instead |
 | Transcript file | `text/plain`, `application/x-subrip` | FileProvider, `cacheDir/export/<clipId>/` |
 
 - For a video over `LARGE_VIDEO_BYTES` = 100,000,000 bytes, S-11 adds the hint `share_large`. **This number is an unverified placeholder.** It is one constant in `ShareOut`; the owner checks the real limit in TC-LIVE-3.
-- A kind that isn't stored: "Get video, then share" starts a job with `then_share = 1`. When it is done, a snackbar in the app or a notification offers **Share**.
+- A kind that isn't stored: "Get video, then share" starts a job with `then_share = 1`. When it is done, a snackbar in the app or a notification offers **Share**. Asked for while the job is already on its way: `then_share` is set on that job, and `JobRunner` reads it again at the end.
+- A finished notification has **Play** and **Share**; Share stands first when it was asked for. Both go through `.FromNotification`, a second name of `MainActivity` that is not exported. `MainActivity` itself is exported, so there an intent can open a clip but never play or share it.
 - `<queries>` lists `com.whatsapp`, `com.whatsapp.w4b`, `com.facebook.katana`, `com.google.android.youtube`, and `ACTION_VIEW` with `https`. A chosen app that has disappeared → system menu.
 
 **Open outside.** `ACTION_VIEW` on `canonical_url` (`original_url` for Facebook), with the platform's app as package if installed, otherwise without. YouTube lines in a transcript add `&t=<seconds>s`. Nothing can open it → offer Copy link.
