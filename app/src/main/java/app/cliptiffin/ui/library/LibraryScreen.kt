@@ -88,6 +88,7 @@ import app.cliptiffin.data.LibraryFilter
 import app.cliptiffin.data.LibraryTab
 import app.cliptiffin.ui.components.ClipIconButton
 import app.cliptiffin.ui.components.ClipRowItem
+import app.cliptiffin.ui.components.QuestionCard
 import app.cliptiffin.ui.components.ContinueCard
 import app.cliptiffin.ui.components.EmptyState
 import app.cliptiffin.ui.components.FadingRow
@@ -135,6 +136,8 @@ class LibraryActions(
     val onOpenYouTube: (() -> Unit)? = null,
     /** Opens the share sheet for the clip. Phase 7. */
     val onShare: (Long) -> Unit = {},
+    /** "Tidy up after watching?": true turns the clean-up on, false says no thanks. */
+    val onOffer: (Boolean) -> Unit = {},
 )
 
 /** S-01. [padding] is the room the bars take. */
@@ -303,6 +306,19 @@ private fun Clips(state: LibraryUiState.Ready, now: Long, offline: Boolean, sele
                     remember(card) { card.picture() },
                     { actions.onFinished(card.id, true) },
                     { actions.onFinished(card.id, false) },
+                    Modifier.moves(this).padding(horizontal = Spacing.screenEdge, vertical = Spacing.small),
+                )
+            }
+        }
+        if (state.offerCleanup && !selecting) {
+            item("offer", whole) {
+                QuestionCard(
+                    stringResource(R.string.offer_title),
+                    stringResource(R.string.offer_body),
+                    stringResource(R.string.action_turn_on),
+                    stringResource(R.string.action_no_thanks),
+                    { actions.onOffer(true) },
+                    { actions.onOffer(false) },
                     Modifier.moves(this).padding(horizontal = Spacing.screenEdge, vertical = Spacing.small),
                 )
             }

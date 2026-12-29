@@ -39,6 +39,8 @@ import app.cliptiffin.core.JobType
 import app.cliptiffin.data.SlotStatus
 import app.cliptiffin.jobs.DownloadItem
 import app.cliptiffin.core.JobStage
+import app.cliptiffin.core.MediaKind
+import app.cliptiffin.data.db.MediaFileEntity
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -56,7 +58,7 @@ class ClipScreenTest {
     private val asked = mutableListOf<String>()
     private val actions = ClipActions(
         { asked += "back" }, { asked += "watch" }, { asked += "$it" }, { asked += "finished $it" }, { asked += "rename" }, { asked += "copy" }, { asked += "check" }, { asked += "delete" },
-        onPlay = { asked += "play $it" }, onShare = { asked += "share $it" },
+        onPlay = { asked += "play $it" }, onShare = { asked += "share $it" }, onFreeSpace = { asked += "free space" },
     )
     private var state by mutableStateOf<ClipUiState>(ClipUiState.Loading)
 
@@ -222,10 +224,12 @@ class ClipScreenTest {
     }
 
     @Test
-    fun `no space can be tried again from the clip`() {
+    fun `no space offers Free up space and Try again on the clip`() {
         state = failedAudio(ErrorCode.STORAGE_FULL)
         show()
+        button("Free up space").performClick()
         button("Try again").assertExists()
+        compose.runOnIdle { assertThat(asked).containsExactly("free space") }
     }
 
     @Test
@@ -360,5 +364,56 @@ class ClipScreenTest {
         compose.onNodeWithText("Finish setup", useUnmergedTree = true).assertExists()
         compose.onNodeWithContentDescription("Text, not on this phone").performScrollTo().performClick()
         compose.runOnIdle { assertThat(said).containsExactly("help") }
+    }
+
+    // --- Protected files (phase 9, step B) ---
+
+    private val removed = mutableListOf<MediaKind>()
+    private val fileActions = ClipActions(onRemove = { removed += it })
+
+    /** A clip whose video is on this phone, protected or not. */
+    private fun storedVideo(protected: Boolean): ClipUiState.Ready {
+        val row = Samples.ridge.copy(slots = Samples.slots(video = SlotStatus.STORED))
+        val video = MediaFileEntity(
+            clipId = row.id, kind = MediaKind.VIDEO, uri = "file:///media/ridge.mp4", inGallery = false, mime = "video/mp4",
+            sizeBytes = 188_000_000, isProtected = protected, lastUsedAt = 0, createdAt = 0,
+        )
+        return ClipUiState.Ready(ClipView(row, "https://example.com/", "https://example.com/", null, emptyMap(), video, null, false), false, false, false, false, false)
+    }
+
+    private fun showFiles(new: ClipUiState.Ready) {
+        state = new
+        compose.setContent {
+            ClipTiffinTheme(darkTheme = false, reducedMotion = true) { ClipScreen(state, null, 0, fileActions) }
+        }
+    }
+
+    @Test
+    fun `a protected video asks before it goes, from the page's menu`() {
+        showFiles(storedVideo(protected = true))
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Remove video, 188 MB").performClick()
+        compose.onNodeWithText("Remove a protected file?").assertIsDisplayed()
+        compose.onNodeWithText("Remove", substring = false).performClick()
+        compose.runOnIdle { assertThat(removed).containsExactly(MediaKind.VIDEO) }
+    }
+
+    @Test
+    fun `a protected video asks before it goes, from its own box`() {
+        showFiles(storedVideo(protected = true))
+        compose.onNodeWithContentDescription("Video on this phone").performTouchInput { longClick() }
+        compose.onNodeWithText("Remove file").performClick()
+        compose.onNodeWithText("Remove a protected file?").assertIsDisplayed()
+        compose.onNodeWithText("Remove", substring = false).performClick()
+        compose.runOnIdle { assertThat(removed).containsExactly(MediaKind.VIDEO) }
+    }
+
+    @Test
+    fun `a video that is not protected goes at once`() {
+        showFiles(storedVideo(protected = false))
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Remove video, 188 MB").performClick()
+        compose.onNodeWithText("Remove a protected file?").assertDoesNotExist()
+        compose.runOnIdle { assertThat(removed).containsExactly(MediaKind.VIDEO) }
     }
 }

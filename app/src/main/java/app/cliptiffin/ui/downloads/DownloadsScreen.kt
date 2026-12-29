@@ -90,6 +90,8 @@ class DownloadsActions(
     val onTextHelp: (clipId: Long) -> Unit = {},
     /** S-12, step B: "Paste text". */
     val onAddText: (clipId: Long) -> Unit = {},
+    /** S-14, from "Free up space" of a row that failed for lack of space. */
+    val onFreeSpace: () -> Unit = {},
 )
 
 /**
@@ -267,6 +269,7 @@ private fun RowAction(code: ErrorCode, item: DownloadItem, row: DownloadRow, det
                 if (details.containsKey(item.jobId)) NeededButton(action.text(site), onClick = { actions.onCopyDetails(item.jobId) }) else null
             ErrorAction.SET_UP_TEXT, ErrorAction.CHECK_CODE -> NeededButton(action.text(site), onClick = { actions.onTextHelp(item.clipId) })
             ErrorAction.PASTE_TEXT -> NeededButton(action.text(site), onClick = { actions.onAddText(item.clipId) })
+            ErrorAction.FREE_UP_SPACE -> NeededButton(action.text(site), onClick = actions.onFreeSpace)
             else -> null
         }
     } ?: return

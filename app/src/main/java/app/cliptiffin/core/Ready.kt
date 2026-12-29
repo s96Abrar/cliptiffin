@@ -10,5 +10,5 @@ object Ready {
     const val DOWNLOADS = true
     const val WATCH_AND_SHARE = true
     const val TEXT = true
-    const val STORAGE = false
+    const val STORAGE = true
 }

@@ -70,6 +70,7 @@ class DownloadsScreenTest {
         onCopyDetails = { used += "copy $it" },
         onTextHelp = { used += "help $it" },
         onAddText = { used += "add $it" },
+        onFreeSpace = { used += "free space" },
     )
 
     @Test
@@ -186,10 +187,10 @@ class DownloadsScreenTest {
     }
 
     @Test
-    fun `no space can be tried again while there is no page to free it on`() {
+    fun `no space offers Free up space here, and it opens the storage page`() {
         show(DownloadsUiState(listOf(DownloadGroup.NEEDS_YOU to listOf(row(item(7, JobState.FAILED, ErrorCode.STORAGE_FULL))))))
-        compose.onNodeWithText("Try again").performClick()
-        assertThat(used).containsExactly("try 7")
+        compose.onNodeWithText("Free up space").performClick()
+        assertThat(used).containsExactly("free space")
     }
 
     @Test

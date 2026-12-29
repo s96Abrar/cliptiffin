@@ -324,6 +324,7 @@ private fun Library(
 ) {
     val offline by model.offline.collectAsStateWithLifecycle()
     val question by model.question.collectAsStateWithLifecycle()
+    val cleanup by model.automatic.question.collectAsStateWithLifecycle()
     val now = rememberNow(container.clock, (state as? LibraryUiState.Ready)?.rows?.firstOrNull()?.savedAt)
     val actions = remember(model, nav, outside) {
         LibraryActions(
@@ -345,10 +346,12 @@ private fun Library(
             onFinished = model::answerFinished,
             onOpenYouTube = if (outside.has(Platform.YOUTUBE)) ({ outside.openApp(Platform.YOUTUBE) }) else null,
             onShare = { id -> nav.open(Sheet.Share(id)) },
+            onOffer = model::answerOffer,
         )
     }
     LibraryScreen(state, now, offline, actions, padding, percent = { id -> container.jobRunner.progress.value[id]?.percent })
     question?.let { DeleteDialog(it, fileSize(it.bytes), model::answerDelete) }
+    cleanup?.let { CleanupQuestionDialog(it, model.automatic::answer) }
 }
 
 @Composable
@@ -389,6 +392,7 @@ private fun Clip(container: AppContainer, id: Long, known: ClipRow?, nav: AppNav
             onTextHelp = { nav.open(Sheet.TextHelp(container.movedClips.current(id))) },
             onAddText = { nav.open(Sheet.AddText(container.movedClips.current(id))) },
             onRemoveText = model::removeText,
+            onFreeSpace = { nav.open(Route.Storage) },
         )
     }
     ClipScreen(
@@ -424,6 +428,7 @@ private fun Downloads(container: AppContainer, model: DownloadsViewModel, nav: A
             onCloseHint = model::closeHint,
             onTextHelp = { clipId -> nav.open(Sheet.TextHelp(clipId)) },
             onAddText = { clipId -> nav.open(Sheet.AddText(clipId)) },
+            onFreeSpace = { nav.open(Route.Storage) },
         )
     }
     DownloadsScreen(
