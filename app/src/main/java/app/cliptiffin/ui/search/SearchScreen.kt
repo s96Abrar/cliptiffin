@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -168,12 +167,8 @@ private fun Hits(state: SearchUiState, hits: List<SearchHit>, onOpen: (SearchHit
 }
 
 /** Round at the outside of the list, nearly square inside, as the groups of the settings. */
-private fun groupShape(index: Int, count: Int) = RoundedCornerShape(
-    topStart = if (index == 0) Corners.groupOuter else Corners.groupInner,
-    topEnd = if (index == 0) Corners.groupOuter else Corners.groupInner,
-    bottomStart = if (index == count - 1) Corners.groupOuter else Corners.groupInner,
-    bottomEnd = if (index == count - 1) Corners.groupOuter else Corners.groupInner,
-)
+private fun groupShape(index: Int, count: Int) =
+    Corners.connected(first = index == 0, last = index == count - 1, vertical = true)
 
 @Composable
 private fun Hit(hit: SearchHit, typed: String, shape: Shape, onClick: () -> Unit) {
