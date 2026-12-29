@@ -23,6 +23,7 @@ import app.cliptiffin.testing.savePhoneScreenshot
 import app.cliptiffin.testing.savePhoneText
 import app.cliptiffin.testing.wait
 import com.google.common.truth.Truth.assertThat
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -104,7 +105,7 @@ class ShareFlowTest {
      * (TRD section 13); the owner measures on the phone.
      */
     @Test
-    fun TC_PERF_1_saved_within_a_second() = runTest {
+    fun TC_PERF_1_saved_within_a_second() = runTest(timeout = 3.minutes) { // a slow emulator needs over a minute for 20
         val times = (10..29).map { n ->
             val start = SystemClock.elapsedRealtime()
             ActivityScenario.launch<ShareReceiverActivity>(link("aaaaaaaaa$n")).use {
