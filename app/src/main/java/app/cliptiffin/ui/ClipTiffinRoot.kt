@@ -40,6 +40,7 @@ import app.cliptiffin.ui.clip.ClipScreen
 import app.cliptiffin.ui.clip.ClipUiState
 import app.cliptiffin.ui.clip.ClipViewModel
 import app.cliptiffin.ui.clip.DeleteDialog
+import app.cliptiffin.ui.clip.QualitySheet
 import app.cliptiffin.ui.clip.RenameSheet
 import app.cliptiffin.ui.components.Messages
 import app.cliptiffin.ui.components.UndoHost
@@ -276,8 +277,23 @@ private fun Sheets(container: AppContainer, nav: AppNavState, library: LibraryVi
                 RenameSheet(found.row.title.orEmpty(), { name -> container.appScope.launch { container.clipRepository.rename(sheet.clipId, name) } }, nav::closeSheet)
             }
         }
+        is Sheet.Quality -> {
+            // A ViewModel of its own, for the clip the sheet was opened for. Its work goes on in the app's scope.
+            val owner = rememberViewModelStoreOwner()
+            val model = viewModel<ClipViewModel>(owner, factory = viewModelFactory { app, _ -> app.clipViewModel(container.movedClips.current(sheet.clipId)) })
+            val state by model.state.collectAsStateWithLifecycle()
+            (state as? ClipUiState.Ready)?.let { ready ->
+                QualitySheet(
+                    ready.clip.row.platform,
+                    ready.clip.sizes,
+                    ready.quality,
+                    onGet = { quality, remember -> nav.closeSheet(); model.getVideo(quality, remember) },
+                    onClose = nav::closeSheet,
+                )
+            }
+        }
         // Their phases add them here.
-        is Sheet.Quality, is Sheet.Share, is Sheet.TextHelp, is Sheet.AddText -> Unit
+        is Sheet.Share, is Sheet.TextHelp, is Sheet.AddText -> Unit
     }
 }
 
