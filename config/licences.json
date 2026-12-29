@@ -1,0 +1,709 @@
+{
+  "about": "What is inside the app, part by part. scripts/licences.py compares it with what Gradle ships and writes the list the app shows. See docs/legal/licences.md.",
+  "bundle": {
+    "module": "io.github.junkfood02.youtubedl-android:library",
+    "checkedVersion": "0.18.1"
+  },
+  "parts": [
+    {
+      "name": "ClipTiffin",
+      "licence": "GPL-3.0",
+      "texts": [
+        "gpl-3.0"
+      ],
+      "url": "https://github.com/s96Abrar/cliptiffin",
+      "files": [
+        "app/src/main/res/drawable/ic_launcher_foreground.xml",
+        "app/src/main/res/drawable/ic_notification.xml",
+        "app/src/main/res/drawable/ic_shortcut_paste.xml"
+      ]
+    },
+    {
+      "name": "youtubedl-android",
+      "licence": "GPL-3.0",
+      "texts": [
+        "gpl-3.0"
+      ],
+      "url": "https://github.com/JunkFood02/youtubedl-android",
+      "maven": [
+        "io.github.junkfood02.youtubedl-android:common",
+        "io.github.junkfood02.youtubedl-android:library"
+      ]
+    },
+    {
+      "name": "yt-dlp",
+      "licence": "Unlicense",
+      "texts": [
+        "yt-dlp"
+      ],
+      "url": "https://github.com/yt-dlp/yt-dlp",
+      "version": "2025.11.12",
+      "note": "The engine that came with the app. A newer one replaces it on the phone.",
+      "bundle": [
+        "res/raw/ytdlp"
+      ]
+    },
+    {
+      "name": "meriyah",
+      "licence": "ISC",
+      "texts": [
+        "meriyah"
+      ],
+      "url": "https://github.com/meriyah/meriyah",
+      "version": "6.1.4",
+      "within": "res/raw/ytdlp"
+    },
+    {
+      "name": "astring",
+      "licence": "MIT",
+      "texts": [
+        "astring"
+      ],
+      "url": "https://github.com/davidbonnet/astring",
+      "version": "1.9.0",
+      "within": "res/raw/ytdlp"
+    },
+    {
+      "name": "Python",
+      "licence": "PSF-2.0",
+      "texts": [
+        "python"
+      ],
+      "url": "https://github.com/python/cpython",
+      "version": "3.12.11",
+      "bundle": [
+        "jni/libpython.so",
+        "usr/lib/libpython3.12.so",
+        "usr/lib/libpython3.so",
+        "usr/lib/python3.12"
+      ]
+    },
+    {
+      "name": "mutagen",
+      "licence": "GPL-2.0-or-later",
+      "texts": [
+        "gpl-2.0"
+      ],
+      "url": "https://github.com/quodlibet/mutagen",
+      "version": "1.47.0",
+      "bundle": [
+        "site-packages/mutagen"
+      ]
+    },
+    {
+      "name": "PyCryptodomex",
+      "licence": "BSD-2-Clause, public domain",
+      "texts": [
+        "pycryptodomex"
+      ],
+      "url": "https://github.com/Legrandin/pycryptodome",
+      "version": "3.23.0",
+      "bundle": [
+        "site-packages/Cryptodome"
+      ]
+    },
+    {
+      "name": "QuickJS",
+      "licence": "MIT",
+      "texts": [
+        "quickjs"
+      ],
+      "url": "https://github.com/bellard/quickjs",
+      "version": "2025-04-26",
+      "bundle": [
+        "jni/libqjs.so",
+        "usr/lib/quickjs"
+      ]
+    },
+    {
+      "name": "OpenSSL",
+      "licence": "Apache-2.0",
+      "texts": [
+        "apache-2.0"
+      ],
+      "url": "https://github.com/openssl/openssl",
+      "version": "3.5.2",
+      "bundle": [
+        "usr/lib/engines-3",
+        "usr/lib/libcrypto.so",
+        "usr/lib/libssl.so",
+        "usr/lib/ossl-modules"
+      ]
+    },
+    {
+      "name": "SQLite",
+      "licence": "Public domain",
+      "texts": [
+        "sqlite"
+      ],
+      "url": "https://www.sqlite.org",
+      "version": "3.50.4",
+      "bundle": [
+        "usr/lib/libsqlite3.so"
+      ]
+    },
+    {
+      "name": "GNU Readline",
+      "licence": "GPL-3.0-or-later",
+      "texts": [
+        "gpl-3.0"
+      ],
+      "url": "https://tiswww.case.edu/php/chet/readline/rltop.html",
+      "version": "8.3",
+      "bundle": [
+        "usr/etc/inputrc",
+        "usr/lib/libhistory.so",
+        "usr/lib/libreadline.so"
+      ]
+    },
+    {
+      "name": "GNU dbm",
+      "licence": "GPL-3.0-or-later",
+      "texts": [
+        "gpl-3.0"
+      ],
+      "url": "https://www.gnu.org.ua/software/gdbm/",
+      "version": "1.26",
+      "bundle": [
+        "usr/lib/libgdbm.so",
+        "usr/lib/libgdbm_compat.so"
+      ]
+    },
+    {
+      "name": "ncurses",
+      "licence": "MIT-style",
+      "texts": [
+        "ncurses"
+      ],
+      "url": "https://invisible-island.net/ncurses/",
+      "version": "6.5",
+      "bundle": [
+        "usr/lib/libcurses.so",
+        "usr/lib/libform.so",
+        "usr/lib/libformw.so",
+        "usr/lib/libmenu.so",
+        "usr/lib/libmenuw.so",
+        "usr/lib/libncurses.so",
+        "usr/lib/libncursesw.so",
+        "usr/lib/libpanel.so",
+        "usr/lib/libpanelw.so",
+        "usr/lib/libtermcap.so",
+        "usr/lib/libtic.so",
+        "usr/lib/libtinfo.so"
+      ]
+    },
+    {
+      "name": "bzip2",
+      "licence": "BSD-style",
+      "texts": [
+        "bzip2"
+      ],
+      "url": "https://gitlab.com/bzip2/bzip2",
+      "version": "1.0.8",
+      "bundle": [
+        "usr/lib/libbz2.so"
+      ]
+    },
+    {
+      "name": "XZ Utils (liblzma)",
+      "licence": "0BSD",
+      "texts": [
+        "xz"
+      ],
+      "url": "https://github.com/tukaani-project/xz",
+      "version": "5.8.1",
+      "bundle": [
+        "usr/lib/liblzma.so"
+      ]
+    },
+    {
+      "name": "zlib",
+      "licence": "Zlib",
+      "texts": [
+        "zlib"
+      ],
+      "url": "https://github.com/madler/zlib",
+      "version": "1.3.1",
+      "bundle": [
+        "usr/lib/libz.so"
+      ]
+    },
+    {
+      "name": "Expat",
+      "licence": "MIT",
+      "texts": [
+        "expat"
+      ],
+      "url": "https://github.com/libexpat/libexpat",
+      "version": "2.7.3",
+      "bundle": [
+        "usr/lib/libexpat.so"
+      ]
+    },
+    {
+      "name": "libffi",
+      "licence": "MIT",
+      "texts": [
+        "libffi"
+      ],
+      "url": "https://github.com/libffi/libffi",
+      "bundle": [
+        "usr/lib/libffi.so"
+      ]
+    },
+    {
+      "name": "LLVM libc++",
+      "licence": "Apache-2.0 with LLVM exception",
+      "texts": [
+        "libcxx"
+      ],
+      "url": "https://github.com/llvm/llvm-project",
+      "bundle": [
+        "usr/lib/libc++_shared.so"
+      ]
+    },
+    {
+      "name": "libandroid-support",
+      "licence": "Apache-2.0, MIT",
+      "texts": [
+        "libandroid-support"
+      ],
+      "url": "https://github.com/termux/libandroid-support",
+      "bundle": [
+        "usr/lib/libandroid-support.so"
+      ]
+    },
+    {
+      "name": "libandroid-posix-semaphore",
+      "licence": "MIT",
+      "texts": [
+        "libandroid-posix-semaphore"
+      ],
+      "url": "https://github.com/termux/termux-packages",
+      "version": "0.1",
+      "bundle": [
+        "usr/lib/libandroid-posix-semaphore.so"
+      ]
+    },
+    {
+      "name": "libcrypt",
+      "licence": "BSD-2-Clause",
+      "texts": [
+        "libcrypt"
+      ],
+      "url": "https://github.com/termux/termux-packages",
+      "version": "0.2",
+      "bundle": [
+        "usr/lib/libcrypt.so"
+      ]
+    },
+    {
+      "name": "Mozilla’s certificate list",
+      "licence": "MPL-2.0",
+      "texts": [
+        "mpl-2.0"
+      ],
+      "url": "https://github.com/certifi/python-certifi",
+      "note": "Unchanged. The app has its own copy and the engine another one.",
+      "bundle": [
+        "usr/etc/tls"
+      ],
+      "files": [
+        "app/src/main/assets/cacert.pem"
+      ]
+    },
+    {
+      "name": "Protocol Buffers",
+      "licence": "BSD-3-Clause",
+      "texts": [
+        "protobuf"
+      ],
+      "url": "https://github.com/protocolbuffers/protobuf",
+      "version": "",
+      "note": "Inside AndroidX DataStore.",
+      "maven": [
+        "androidx.datastore:datastore-preferences-external-protobuf"
+      ]
+    },
+    {
+      "name": "AndroidX and Jetpack Compose",
+      "licence": "Apache-2.0",
+      "texts": [
+        "apache-2.0"
+      ],
+      "url": "https://github.com/androidx/androidx",
+      "maven": [
+        "androidx.activity:activity",
+        "androidx.activity:activity-compose",
+        "androidx.activity:activity-ktx",
+        "androidx.annotation:annotation",
+        "androidx.annotation:annotation-experimental",
+        "androidx.annotation:annotation-jvm",
+        "androidx.appcompat:appcompat",
+        "androidx.appcompat:appcompat-resources",
+        "androidx.arch.core:core-common",
+        "androidx.arch.core:core-runtime",
+        "androidx.autofill:autofill",
+        "androidx.collection:collection",
+        "androidx.collection:collection-jvm",
+        "androidx.collection:collection-ktx",
+        "androidx.compose.animation:animation",
+        "androidx.compose.animation:animation-android",
+        "androidx.compose.animation:animation-core",
+        "androidx.compose.animation:animation-core-android",
+        "androidx.compose.foundation:foundation",
+        "androidx.compose.foundation:foundation-android",
+        "androidx.compose.foundation:foundation-layout",
+        "androidx.compose.foundation:foundation-layout-android",
+        "androidx.compose.material3:material3",
+        "androidx.compose.material3:material3-android",
+        "androidx.compose.material3:material3-ripple",
+        "androidx.compose.material3:material3-ripple-android",
+        "androidx.compose.material:material-ripple",
+        "androidx.compose.material:material-ripple-android",
+        "androidx.compose.runtime:runtime",
+        "androidx.compose.runtime:runtime-android",
+        "androidx.compose.runtime:runtime-annotation",
+        "androidx.compose.runtime:runtime-annotation-android",
+        "androidx.compose.runtime:runtime-retain",
+        "androidx.compose.runtime:runtime-retain-android",
+        "androidx.compose.runtime:runtime-saveable",
+        "androidx.compose.runtime:runtime-saveable-android",
+        "androidx.compose.ui:ui",
+        "androidx.compose.ui:ui-android",
+        "androidx.compose.ui:ui-geometry",
+        "androidx.compose.ui:ui-geometry-android",
+        "androidx.compose.ui:ui-graphics",
+        "androidx.compose.ui:ui-graphics-android",
+        "androidx.compose.ui:ui-text",
+        "androidx.compose.ui:ui-text-android",
+        "androidx.compose.ui:ui-tooling-preview",
+        "androidx.compose.ui:ui-tooling-preview-android",
+        "androidx.compose.ui:ui-unit",
+        "androidx.compose.ui:ui-unit-android",
+        "androidx.compose.ui:ui-util",
+        "androidx.compose.ui:ui-util-android",
+        "androidx.compose:compose-bom",
+        "androidx.concurrent:concurrent-futures",
+        "androidx.concurrent:concurrent-futures-ktx",
+        "androidx.core:core",
+        "androidx.core:core-ktx",
+        "androidx.core:core-viewtree",
+        "androidx.cursoradapter:cursoradapter",
+        "androidx.customview:customview",
+        "androidx.customview:customview-poolingcontainer",
+        "androidx.datastore:datastore",
+        "androidx.datastore:datastore-android",
+        "androidx.datastore:datastore-core",
+        "androidx.datastore:datastore-core-android",
+        "androidx.datastore:datastore-core-okio",
+        "androidx.datastore:datastore-core-okio-jvm",
+        "androidx.datastore:datastore-preferences",
+        "androidx.datastore:datastore-preferences-android",
+        "androidx.datastore:datastore-preferences-core",
+        "androidx.datastore:datastore-preferences-core-android",
+        "androidx.datastore:datastore-preferences-proto",
+        "androidx.drawerlayout:drawerlayout",
+        "androidx.emoji2:emoji2",
+        "androidx.emoji2:emoji2-views-helper",
+        "androidx.exifinterface:exifinterface",
+        "androidx.fragment:fragment",
+        "androidx.graphics:graphics-path",
+        "androidx.graphics:graphics-shapes",
+        "androidx.graphics:graphics-shapes-android",
+        "androidx.interpolator:interpolator",
+        "androidx.lifecycle:lifecycle-common",
+        "androidx.lifecycle:lifecycle-common-java8",
+        "androidx.lifecycle:lifecycle-common-jvm",
+        "androidx.lifecycle:lifecycle-livedata",
+        "androidx.lifecycle:lifecycle-livedata-core",
+        "androidx.lifecycle:lifecycle-livedata-core-ktx",
+        "androidx.lifecycle:lifecycle-process",
+        "androidx.lifecycle:lifecycle-runtime",
+        "androidx.lifecycle:lifecycle-runtime-android",
+        "androidx.lifecycle:lifecycle-runtime-compose",
+        "androidx.lifecycle:lifecycle-runtime-compose-android",
+        "androidx.lifecycle:lifecycle-runtime-ktx",
+        "androidx.lifecycle:lifecycle-runtime-ktx-android",
+        "androidx.lifecycle:lifecycle-service",
+        "androidx.lifecycle:lifecycle-viewmodel",
+        "androidx.lifecycle:lifecycle-viewmodel-android",
+        "androidx.lifecycle:lifecycle-viewmodel-compose",
+        "androidx.lifecycle:lifecycle-viewmodel-compose-android",
+        "androidx.lifecycle:lifecycle-viewmodel-ktx",
+        "androidx.lifecycle:lifecycle-viewmodel-savedstate",
+        "androidx.lifecycle:lifecycle-viewmodel-savedstate-android",
+        "androidx.loader:loader",
+        "androidx.navigation:navigation-common",
+        "androidx.navigation:navigation-common-android",
+        "androidx.navigation:navigation-compose",
+        "androidx.navigation:navigation-compose-android",
+        "androidx.navigation:navigation-runtime",
+        "androidx.navigation:navigation-runtime-android",
+        "androidx.navigationevent:navigationevent",
+        "androidx.navigationevent:navigationevent-android",
+        "androidx.navigationevent:navigationevent-compose",
+        "androidx.navigationevent:navigationevent-compose-android",
+        "androidx.profileinstaller:profileinstaller",
+        "androidx.resourceinspection:resourceinspection-annotation",
+        "androidx.room:room-common",
+        "androidx.room:room-common-jvm",
+        "androidx.room:room-ktx",
+        "androidx.room:room-runtime",
+        "androidx.room:room-runtime-android",
+        "androidx.savedstate:savedstate",
+        "androidx.savedstate:savedstate-android",
+        "androidx.savedstate:savedstate-compose",
+        "androidx.savedstate:savedstate-compose-android",
+        "androidx.savedstate:savedstate-ktx",
+        "androidx.sqlite:sqlite",
+        "androidx.sqlite:sqlite-android",
+        "androidx.sqlite:sqlite-framework",
+        "androidx.sqlite:sqlite-framework-android",
+        "androidx.startup:startup-runtime",
+        "androidx.tracing:tracing",
+        "androidx.tracing:tracing-android",
+        "androidx.tracing:tracing-ktx",
+        "androidx.vectordrawable:vectordrawable",
+        "androidx.vectordrawable:vectordrawable-animated",
+        "androidx.versionedparcelable:versionedparcelable",
+        "androidx.viewpager:viewpager",
+        "androidx.window:window",
+        "androidx.window:window-core",
+        "androidx.window:window-core-android",
+        "androidx.work:work-runtime",
+        "androidx.work:work-runtime-ktx"
+      ]
+    },
+    {
+      "name": "Compose Multiplatform",
+      "licence": "Apache-2.0",
+      "texts": [
+        "apache-2.0"
+      ],
+      "url": "https://github.com/JetBrains/compose-multiplatform",
+      "maven": [
+        "org.jetbrains.androidx.lifecycle:lifecycle-common",
+        "org.jetbrains.androidx.lifecycle:lifecycle-runtime",
+        "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose",
+        "org.jetbrains.androidx.savedstate:savedstate",
+        "org.jetbrains.androidx.savedstate:savedstate-compose",
+        "org.jetbrains.compose.animation:animation",
+        "org.jetbrains.compose.animation:animation-android",
+        "org.jetbrains.compose.animation:animation-core",
+        "org.jetbrains.compose.animation:animation-core-android",
+        "org.jetbrains.compose.foundation:foundation",
+        "org.jetbrains.compose.foundation:foundation-android",
+        "org.jetbrains.compose.foundation:foundation-layout",
+        "org.jetbrains.compose.foundation:foundation-layout-android",
+        "org.jetbrains.compose.runtime:runtime",
+        "org.jetbrains.compose.runtime:runtime-android",
+        "org.jetbrains.compose.runtime:runtime-saveable",
+        "org.jetbrains.compose.runtime:runtime-saveable-android",
+        "org.jetbrains.compose.ui:ui",
+        "org.jetbrains.compose.ui:ui-android",
+        "org.jetbrains.compose.ui:ui-geometry",
+        "org.jetbrains.compose.ui:ui-geometry-android",
+        "org.jetbrains.compose.ui:ui-graphics",
+        "org.jetbrains.compose.ui:ui-graphics-android",
+        "org.jetbrains.compose.ui:ui-text",
+        "org.jetbrains.compose.ui:ui-text-android",
+        "org.jetbrains.compose.ui:ui-unit",
+        "org.jetbrains.compose.ui:ui-unit-android",
+        "org.jetbrains.compose.ui:ui-util",
+        "org.jetbrains.compose.ui:ui-util-android"
+      ]
+    },
+    {
+      "name": "Kotlin, coroutines and serialization",
+      "licence": "Apache-2.0",
+      "texts": [
+        "apache-2.0",
+        "kotlin"
+      ],
+      "url": "https://github.com/JetBrains/kotlin",
+      "maven": [
+        "org.jetbrains.kotlin:kotlin-stdlib",
+        "org.jetbrains.kotlin:kotlin-stdlib-jdk7",
+        "org.jetbrains.kotlin:kotlin-stdlib-jdk8",
+        "org.jetbrains.kotlinx:atomicfu",
+        "org.jetbrains.kotlinx:atomicfu-jvm",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-android",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-bom",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm",
+        "org.jetbrains.kotlinx:kotlinx-serialization-bom",
+        "org.jetbrains.kotlinx:kotlinx-serialization-core",
+        "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm",
+        "org.jetbrains.kotlinx:kotlinx-serialization-json",
+        "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm"
+      ]
+    },
+    {
+      "name": "ThreeTen backport",
+      "licence": "BSD-3-Clause",
+      "texts": [
+        "threetenbp"
+      ],
+      "url": "https://github.com/ThreeTen/threetenbp",
+      "note": "Small parts of it, inside Kotlin.",
+      "within": "org.jetbrains.kotlin:kotlin-stdlib"
+    },
+    {
+      "name": "Boost",
+      "licence": "BSL-1.0",
+      "texts": [
+        "boost"
+      ],
+      "url": "https://github.com/boostorg/boost",
+      "note": "Small parts of it, inside Kotlin.",
+      "within": "org.jetbrains.kotlin:kotlin-stdlib"
+    },
+    {
+      "name": "JetBrains annotations",
+      "licence": "Apache-2.0",
+      "texts": [
+        "apache-2.0"
+      ],
+      "url": "https://github.com/JetBrains/java-annotations",
+      "maven": [
+        "org.jetbrains:annotations"
+      ]
+    },
+    {
+      "name": "OkHttp and Okio",
+      "licence": "Apache-2.0",
+      "texts": [
+        "apache-2.0"
+      ],
+      "url": "https://github.com/square/okhttp",
+      "maven": [
+        "com.squareup.okhttp3:okhttp",
+        "com.squareup.okhttp3:okhttp-android",
+        "com.squareup.okio:okio",
+        "com.squareup.okio:okio-jvm"
+      ]
+    },
+    {
+      "name": "Public Suffix List",
+      "licence": "MPL-2.0",
+      "texts": [
+        "mpl-2.0"
+      ],
+      "url": "https://github.com/publicsuffix/list",
+      "note": "Unchanged, inside OkHttp.",
+      "within": "com.squareup.okhttp3:okhttp-android"
+    },
+    {
+      "name": "Coil",
+      "licence": "Apache-2.0",
+      "texts": [
+        "apache-2.0"
+      ],
+      "url": "https://github.com/coil-kt/coil",
+      "maven": [
+        "io.coil-kt.coil3:coil",
+        "io.coil-kt.coil3:coil-android",
+        "io.coil-kt.coil3:coil-compose",
+        "io.coil-kt.coil3:coil-compose-android",
+        "io.coil-kt.coil3:coil-compose-core",
+        "io.coil-kt.coil3:coil-compose-core-android",
+        "io.coil-kt.coil3:coil-core",
+        "io.coil-kt.coil3:coil-core-android"
+      ]
+    },
+    {
+      "name": "Accompanist",
+      "licence": "Apache-2.0",
+      "texts": [
+        "apache-2.0"
+      ],
+      "url": "https://github.com/google/accompanist",
+      "maven": [
+        "com.google.accompanist:accompanist-drawablepainter"
+      ]
+    },
+    {
+      "name": "Guava (ListenableFuture)",
+      "licence": "Apache-2.0",
+      "texts": [
+        "apache-2.0"
+      ],
+      "url": "https://github.com/google/guava",
+      "maven": [
+        "com.google.guava:listenablefuture"
+      ]
+    },
+    {
+      "name": "JSpecify",
+      "licence": "Apache-2.0",
+      "texts": [
+        "apache-2.0"
+      ],
+      "url": "https://github.com/jspecify/jspecify",
+      "maven": [
+        "org.jspecify:jspecify"
+      ]
+    },
+    {
+      "name": "Jackson",
+      "licence": "Apache-2.0",
+      "texts": [
+        "apache-2.0",
+        "jackson"
+      ],
+      "url": "https://github.com/FasterXML/jackson",
+      "maven": [
+        "com.fasterxml.jackson.core:jackson-annotations",
+        "com.fasterxml.jackson.core:jackson-core",
+        "com.fasterxml.jackson.core:jackson-databind"
+      ]
+    },
+    {
+      "name": "Apache Commons IO",
+      "licence": "Apache-2.0",
+      "texts": [
+        "apache-2.0",
+        "commons-io"
+      ],
+      "url": "https://github.com/apache/commons-io",
+      "maven": [
+        "commons-io:commons-io"
+      ]
+    },
+    {
+      "name": "Apache Commons Compress",
+      "licence": "Apache-2.0",
+      "texts": [
+        "apache-2.0",
+        "commons-compress"
+      ],
+      "url": "https://github.com/apache/commons-compress",
+      "maven": [
+        "org.apache.commons:commons-compress"
+      ]
+    },
+    {
+      "name": "Schibsted Grotesk",
+      "licence": "OFL-1.1",
+      "texts": [
+        "ofl"
+      ],
+      "url": "https://github.com/schibsted/schibsted-grotesk",
+      "files": [
+        "app/src/main/res/font/schibsted_grotesk.ttf"
+      ]
+    },
+    {
+      "name": "Material Symbols",
+      "licence": "Apache-2.0",
+      "texts": [
+        "apache-2.0"
+      ],
+      "url": "https://github.com/google/material-design-icons",
+      "files": [
+        "app/src/main/res/drawable/ic_*.xml"
+      ]
+    }
+  ]
+}
