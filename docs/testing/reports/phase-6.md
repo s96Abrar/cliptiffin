@@ -6,7 +6,7 @@ Date: 2026-12-29. Branch `phase-6-downloads`.
 | Run | Result |
 |---|---|
 | Unit tests after the rebase, before any change | Passed |
-| `check assembleRelease assembleDebugAndroidTest` at the end | Passed. 591 JVM tests, 0 failed (578 before). Device tests compiled, not run here |
+| `check assembleRelease assembleDebugAndroidTest` at the end | Passed. 593 JVM tests, 0 failed (578 before). Device tests compiled, not run here |
 | Changed pictures (Downloads, quality sheet, stored box), looked at beside the mockup | Rows are cards, buttons visible in light and dark, hint wraps at 200 % text |
 | Code broken on purpose, one place at a time | See below |
 | GitHub jobs | |
