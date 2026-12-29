@@ -69,6 +69,12 @@ object Sizes {
     val stepNumber = 32.dp
     /** S-12, Add text: the field is at least this tall. */
     val addTextMin = 160.dp
+    /** S-04, the reader: its bar, the fade above its buttons, the picture in its header and one grey line of the loading list. */
+    val readerBar = 64.dp
+    val readerFade = 40.dp
+    val readerPicture = 96.dp
+    val readerPictureHeight = 54.dp
+    val readerLine = 16.dp
 
     val sheetHandleWidth = 32.dp
     val sheetHandleHeight = 4.dp

@@ -13,6 +13,8 @@ import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -47,12 +49,14 @@ import app.cliptiffin.core.Platform
 import app.cliptiffin.core.Ready
 import app.cliptiffin.data.ClipRow
 import app.cliptiffin.data.ClipView
+import app.cliptiffin.share.ShareKind
 import app.cliptiffin.share.startSafely
 import app.cliptiffin.ui.clip.ClipActions
 import app.cliptiffin.ui.clip.ClipScreen
 import app.cliptiffin.ui.clip.ClipUiState
 import app.cliptiffin.ui.clip.ClipViewModel
 import app.cliptiffin.ui.clip.DeleteDialog
+import app.cliptiffin.ui.clip.pictureTap
 import app.cliptiffin.ui.clip.QualitySheet
 import app.cliptiffin.ui.clip.RenameSheet
 import app.cliptiffin.ui.components.Messages
@@ -90,6 +94,10 @@ import app.cliptiffin.ui.shareout.ShareSheet
 import app.cliptiffin.ui.shareout.ShareViewModel
 import app.cliptiffin.ui.shareout.shareKindOf
 import app.cliptiffin.ui.transcript.AddTextSheet
+import app.cliptiffin.ui.transcript.TranscriptActions
+import app.cliptiffin.ui.transcript.TranscriptScreen
+import app.cliptiffin.ui.transcript.TranscriptUiState
+import app.cliptiffin.ui.transcript.TranscriptViewModel
 import app.cliptiffin.ui.transcript.AddTextViewModel
 import app.cliptiffin.ui.transcript.ServiceUiState
 import app.cliptiffin.ui.transcript.ServiceViewModel
@@ -205,7 +213,63 @@ private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside)
             Clip(container, id, tapped[id], nav, outside, downloads)
         }
         screen<Route.FirstRun> { FirstRun(outside) { pasting -> nav.back(); if (pasting) nav.open(Sheet.AddLink) } }
+        screen<Route.Transcript> { entry -> Transcript(container, entry.toRoute<Route.Transcript>(), nav, outside) }
     }
+}
+
+/** S-04: the text of a clip. Its picture does what the clip page's picture does; a tapped line opens YouTube at its second. */
+@Composable
+private fun Transcript(container: AppContainer, route: Route.Transcript, nav: AppNavState, outside: Outside) {
+    val model = viewModel<TranscriptViewModel>(factory = viewModelFactory { app, saved -> app.transcriptViewModel(route.clipId, route.line, saved) })
+    val state by model.state.collectAsStateWithLifecycle()
+    val current by rememberUpdatedState(state)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val id = container.movedClips.current(route.clipId)
+    // Deleted meanwhile: back to the list, as the clip page does.
+    LaunchedEffect(model) {
+        snapshotFlow { current }.first { it == TranscriptUiState.Gone }
+        nav.openTab(Tab.LIBRARY)
+    }
+    val saveTxt = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri -> uri?.let { model.saveAs(it, false) } }
+    val saveSrt = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/x-subrip")) { uri -> uri?.let { model.saveAs(it, true) } }
+    val actions = remember(model, nav, outside, container, scope, context) {
+        TranscriptActions(
+            onBack = nav::back,
+            onLine = { line ->
+                scope.launch {
+                    val intent = model.openOutside(line.startMs)
+                    if (intent == null || !context.startSafely(intent)) {
+                        model.notOpened()
+                        container.messages.show(Words.text(R.string.clip_no_app))
+                    }
+                }
+            },
+            onPicture = {
+                (current as? TranscriptUiState.Ready)?.row?.let { row ->
+                    pictureTap(row, { outside.play(container.movedClips.current(route.clipId), false) }, { outside.watch(container.movedClips.current(route.clipId)) })()
+                }
+            },
+            onFind = model::find,
+            onMove = model::move,
+            onTimes = model::toggleTimes,
+            onSave = { srt -> (if (srt) saveSrt else saveTxt).launch(model.suggestedName(srt)) },
+            onReplace = { nav.open(Sheet.AddText(id)) },
+            onRemove = model::remove,
+            onCopy = {
+                scope.launch {
+                    model.copyAll()?.let { text ->
+                        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, text))
+                        // From Android 13 the phone says it itself.
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) container.messages.show(Words.text(R.string.snack_text_copied))
+                    }
+                }
+            },
+            onShare = { nav.open(Sheet.Share(id, ShareKind.TEXT)) },
+            onGetText = { model.getAgain(); nav.back() },
+        )
+    }
+    TranscriptScreen(state, actions, Modifier.fillMaxSize())
 }
 
 @Composable

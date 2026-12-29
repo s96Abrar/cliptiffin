@@ -216,9 +216,13 @@ private fun Wide(row: ClipRow, ready: ClipUiState.Ready?, now: Long, actions: Cl
 /** The picture: it plays a clip whose video or audio is stored, and otherwise opens the site. */
 @Composable
 private fun Hero(row: ClipRow, actions: ClipActions, shape: Shape, modifier: Modifier) {
-    if (row.plays) ClipHero(row, stringResource(R.string.action_play), { actions.onPlay(false) }, shape, modifier)
-    else ClipHero(row, watchText(row), actions.onWatch, shape, modifier)
+    val tap = pictureTap(row, { actions.onPlay(false) }, actions.onWatch)
+    if (row.plays) ClipHero(row, stringResource(R.string.action_play), tap, shape, modifier)
+    else ClipHero(row, watchText(row), tap, shape, modifier)
 }
+
+/** What a tap on a clip's picture does: plays the stored copy, otherwise opens the site. The clip page and S-04 both use it. */
+fun pictureTap(row: ClipRow, play: () -> Unit, watch: () -> Unit): () -> Unit = if (row.plays) play else watch
 
 @Composable
 private fun TopButtons(clip: ClipView?, actions: ClipActions, modifier: Modifier) {
@@ -322,7 +326,7 @@ private fun DetailsNotice(error: ErrorCode, site: String, actions: ClipActions, 
 private fun watchText(row: ClipRow) = stringResource(R.string.action_watch_in, siteName(row.platform))
 
 /** The video or audio is stored: the page offers to play it. */
-private val ClipRow.plays get() = Ready.WATCH_AND_SHARE && playable
+internal val ClipRow.plays get() = Ready.WATCH_AND_SHARE && playable
 
 /** The picture's own colour, very light, fading into the page. */
 private fun Modifier.tint(row: ClipRow): Modifier {
