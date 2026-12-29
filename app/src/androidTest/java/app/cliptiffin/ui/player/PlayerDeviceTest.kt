@@ -58,14 +58,18 @@ class PlayerDeviceTest {
     private suspend fun row(clip: Long) = clean.app.container.clipRepository.clip(clip).first()!!.row
     private suspend fun long() = clean.stored(clean.sampleBytes("sample-long.mp4"))
 
-    /** The controls hide while it plays; a tap beside the buttons brings them back. */
-    private fun pauseIt() {
-        if (compose.onAllNodes(pause).fetchSemanticsNodes().isEmpty()) {
-            compose.onRoot().performTouchInput { click(center.copy(y = height * 0.25f)) }
-            compose.wait(pause)
-        }
-        compose.onNode(pause).performClick()
-        compose.wait(play)
+    private fun has(what: SemanticsMatcher) = compose.onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
+
+    private fun tapBesideTheButtons() = compose.onRoot().performTouchInput { click(center.copy(y = height * 0.25f)) }
+
+    /** It plays. The controls hide after three seconds, on a slow phone before anyone looked; a tap brings them back. */
+    private fun playing() = compose.waitUntil(15_000) {
+        has(pause) || false.also { if (has(slider).not() && has(play).not()) tapBesideTheButtons() }
+    }
+
+    /** Tries again when the controls go away between the look and the tap. */
+    private fun pauseIt() = compose.waitUntil(15_000) {
+        has(play) || false.also { if (has(pause)) runCatching { compose.onNode(pause).performClick() } else tapBesideTheButtons() }
     }
 
     @Test
@@ -73,7 +77,7 @@ class PlayerDeviceTest {
         val clip = long()
         clean.app.container.clipRepository.setPosition(clip, 10_000)
         open(clip).use { phone ->
-            compose.wait(pause)
+            playing()
             // Saved every five seconds: this is all that is left when Android kills the app.
             clean.until("a saved position") { row(clip).positionMs.takeIf { it > 12_000 } }
             pauseIt()
@@ -94,8 +98,8 @@ class PlayerDeviceTest {
 
             compose.onNode(hasContentDescription("Close") and hasClickAction()).performClick()
             compose.waitGone(slider)
+            assertThat(abs(row(clip).positionMs - stopped)).isAtMost(2_000)
         }
-        assertThat(abs(row(clip).positionMs - 14_000)).isAtMost(8_000)
     }
 
     @Test
@@ -123,7 +127,7 @@ class PlayerDeviceTest {
     fun TC_PLY_3_watching_then_watched_then_undo() = runTest(timeout = 3.minutes) {
         val clip = long()
         open(clip).use {
-            compose.wait(pause)
+            playing()
             assertThat(row(clip).watchState).isEqualTo(WatchState.NOT_WATCHED)
             clean.until("Watching") { row(clip).watchState.takeIf { it == WatchState.WATCHING } }
             pauseIt()
@@ -176,7 +180,7 @@ class PlayerDeviceTest {
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
             .setOnAudioFocusChangeListener { }.build()
         open(clip).use {
-            compose.wait(pause)
+            playing()
             assertThat(sound.requestAudioFocus(music)).isEqualTo(AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
             try {
                 compose.wait(play)

@@ -87,7 +87,8 @@ class ShareOutDeviceTest {
                 assertWithMessage(where).that(got.getString("text")).isNull()
                 assertWithMessage(where).that(got.getString("read")).isEqualTo(video.size.toString())
                 assertWithMessage(where).that(got.getString("write")).isNotEqualTo("open")
-                assertWithMessage(where).that(got.getString("readOther")).isEqualTo("refused")
+                // The gallery can also answer that there is no such file for an app that may not see it.
+                assertWithMessage(where).that(got.getString("readOther")).isIn(if (inGallery) listOf("refused", "FileNotFoundException") else listOf("refused"))
 
                 val audio = give(second, ShareKind.AUDIO)
                 assertWithMessage(where).that(audio.getString("type")).isEqualTo("audio/mp4")
