@@ -11,6 +11,7 @@ import app.cliptiffin.core.VideoQuality
 import app.cliptiffin.data.db.ClipTiffinDatabase
 import app.cliptiffin.data.db.JobEntity
 import app.cliptiffin.data.db.JobWithClip
+import app.cliptiffin.data.db.TrashEntity
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -97,6 +98,8 @@ class JobRepository(
             return EnqueueResult.Added(id)
         }
         return if (db.jobs().askAgain(existing.id, stored, thenShare, now) == 1) {
+            // The row forgets its unfinished output, so the file must go to the trash (DATA-9).
+            existing.outputUri?.let { db.trash().add(listOf(TrashEntity(it, now))) }
             EnqueueResult.Added(existing.id)
         } else {
             EnqueueResult.AlreadyActive(existing.id)

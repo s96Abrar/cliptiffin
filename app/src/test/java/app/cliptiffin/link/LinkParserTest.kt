@@ -47,6 +47,22 @@ class LinkParserTest {
     }
 
     @Test
+    fun `TC-SEC-1 lookalike Facebook hosts`() {
+        for (address in listOf("https://facebook.com.evil.com/reel/123", "https://evilfacebook.com/reel/123")) {
+            val result = LinkParser.parse(address)
+            assertWithMessage(address).that((result as Outcome.Err).error.code).isEqualTo(ErrorCode.UNSUPPORTED_SITE)
+        }
+    }
+
+    @Test
+    fun `TC-LNK-1 any space ends a link`() {
+        for (space in listOf("\u00A0", "\u2028", "\u3000")) {
+            val link = (LinkParser.parse("https://youtu.be/dQw4w9WgXcQ${space}next") as Outcome.Ok).value
+            assertThat(link.mediaKey).isEqualTo("yt:dQw4w9WgXcQ")
+        }
+    }
+
+    @Test
     fun `TC-LNK-1 a link inside a link`() {
         val result = LinkParser.parse("https://www.facebook.com/l.php?u=https://youtu.be/dQw4w9WgXcQ")
         assertThat((result as Outcome.Err).error.code).isEqualTo(ErrorCode.NOT_A_VIDEO)

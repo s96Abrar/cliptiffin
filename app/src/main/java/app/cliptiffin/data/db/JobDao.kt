@@ -46,7 +46,8 @@ interface JobDao {
         """UPDATE job SET state = 'QUEUED', needs_media = CASE WHEN type = 'TRANSCRIPT' THEN 0 ELSE 1 END,
              stage = NULL, attempts = 0, interruptions = 0, engine_retried = 0, not_before = 0, retry_at = NULL,
              error_code = NULL, bytes_needed = NULL, created_at = :now, updated_at = :now
-           WHERE id = :id AND state IN ('FAILED', 'CANCELLED')""",
+           WHERE id = :id AND state IN ('FAILED', 'CANCELLED')
+             AND EXISTS (SELECT 1 FROM clip c WHERE c.id = job.clip_id AND c.deleted_at IS NULL)""",
     )
     suspend fun retry(id: Long, now: Long): Int
 
@@ -54,7 +55,8 @@ interface JobDao {
         """UPDATE job SET state = 'QUEUED', needs_media = CASE WHEN type = 'TRANSCRIPT' THEN 0 ELSE 1 END,
              stage = NULL, attempts = 0, interruptions = 0, engine_retried = 0, not_before = 0, retry_at = NULL,
              error_code = NULL, bytes_needed = NULL, updated_at = :now
-           WHERE state = 'FAILED' AND error_code = 'EXTRACTOR_OUTDATED'""",
+           WHERE state = 'FAILED' AND error_code = 'EXTRACTOR_OUTDATED'
+             AND EXISTS (SELECT 1 FROM clip c WHERE c.id = job.clip_id AND c.deleted_at IS NULL)""",
     )
     suspend fun requeueOutdated(now: Long): Int
 

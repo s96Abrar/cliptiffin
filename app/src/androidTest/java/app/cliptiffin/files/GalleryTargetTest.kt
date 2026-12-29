@@ -33,10 +33,21 @@ class GalleryTargetTest {
     fun TC_DEL_4_file_already_gone() = runTest {
         val uri = target.createPending(MediaKind.VIDEO, "gone.mp4", "video/mp4")
         assertThat(target.pendingUris()).contains(uri)
+        target.write(uri) { fd -> Os.write(fd, ByteArray(3), 0, 3) }
         target.finish(uri)
         assertThat(target.pendingUris()).doesNotContain(uri)
         context.contentResolver.delete(android.net.Uri.parse(uri), null, null)
         assertThat(target.exists(uri)).isFalse()
+        assertThat(target.delete(uri)).isTrue()
+    }
+
+    /** Nothing was written, so there is no file: it must never appear in the gallery as an empty video. */
+    @Test
+    fun TC_FILE_2_nothing_written() = runTest {
+        val uri = target.createPending(MediaKind.VIDEO, "empty.mp4", "video/mp4")
+        val error = runCatching { target.finish(uri) }.exceptionOrNull()
+        assertThat(error).isInstanceOf(java.io.FileNotFoundException::class.java)
+        assertThat(target.pendingUris()).contains(uri)
         assertThat(target.delete(uri)).isTrue()
     }
 }

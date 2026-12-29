@@ -31,6 +31,12 @@ class FileNamesTest {
     }
 
     @Test
+    fun `TC-FILE-2 the cut drops the end only`() {
+        val title = "a".repeat(158) + "\u0995" + "b"
+        assertThat(FileNames.forMedia(title, "abc", "mp4")).isEqualTo("a".repeat(158) + " [abc].mp4")
+    }
+
+    @Test
     fun `TC-FILE-2 site id is cleaned`() {
         assertThat(FileNames.forMedia("x", "a b/c", "mp4")).isEqualTo("x [abc].mp4")
     }

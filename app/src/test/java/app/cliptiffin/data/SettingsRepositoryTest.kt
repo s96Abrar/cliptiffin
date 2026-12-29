@@ -84,6 +84,25 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `TC-SET-1 only five recent searches are written and read`() = runTest(timeout = 60.seconds) {
+        val seven = (1..7).map { "s$it" }
+        store().update { it.copy(recentSearches = seven) }
+        stopStore()
+
+        scope = CoroutineScope(SupervisorJob() + pool)
+        val raw = androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(scope = scope) {
+            context.preferencesDataStoreFile("settings")
+        }
+        val key = stringPreferencesKey("recentSearches")
+        assertThat(raw.data.first()[key]).isEqualTo("[\"s1\",\"s2\",\"s3\",\"s4\",\"s5\"]")
+        raw.edit { it[key] = seven.joinToString(",", "[", "]") { word -> "\"$word\"" } }
+        stopStore()
+
+        assertThat(store().settings.first().recentSearches).containsExactlyElementsIn(seven.take(5)).inOrder()
+        stopStore()
+    }
+
+    @Test
     fun `TC-SET-2 damaged file gives the defaults and writing works again`() = runTest(timeout = 60.seconds) {
         File(context.preferencesDataStoreFile("settings").path).apply { parentFile!!.mkdirs() }.writeBytes(ByteArray(100) { 0x7F })
         val repo = store()

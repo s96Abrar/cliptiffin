@@ -19,9 +19,9 @@ object FileNames {
         val collapsed = replaced.toString().replace(Regex(" +"), " ").trim { it == ' ' || it == '.' }
         val cut = StringBuilder()
         var bytes = 0
-        collapsed.codePoints().forEach { cp ->
+        for (cp in collapsed.codePoints().toArray()) {
             val size = utf8Size(cp)
-            if (bytes + size > MAX_TITLE_BYTES) return@forEach
+            if (bytes + size > MAX_TITLE_BYTES) break              // never skip a letter and go on
             bytes += size
             cut.appendCodePoint(cp)
         }

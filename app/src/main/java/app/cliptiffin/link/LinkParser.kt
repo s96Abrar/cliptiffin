@@ -8,8 +8,8 @@ import java.net.URI
 import java.net.URISyntaxException
 
 internal val LINK_IN_TEXT = Regex(
-    "https?://[^ \\t\\r\\n<>\"]+" +
-        "|(?<![A-Za-z0-9@./_-])(?:(?:www\\.|m\\.|music\\.|web\\.)?(?:youtube|facebook)\\.com|youtu\\.be|fb\\.watch)/[^ \\t\\r\\n<>\"]+",
+    "https?://[^ \\t\\r\\n<>\"\\p{Z}]+" +
+        "|(?<![A-Za-z0-9@./_-])(?:(?:www\\.|m\\.|music\\.|web\\.)?(?:youtube|facebook)\\.com|youtu\\.be|fb\\.watch)/[^ \\t\\r\\n<>\"\\p{Z}]+",
     RegexOption.IGNORE_CASE,
 )
 
