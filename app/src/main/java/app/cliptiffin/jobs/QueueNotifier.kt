@@ -14,5 +14,7 @@ interface QueueNotifier {
     /** Nothing may be left of it when the worker is over. */
     fun clearProgress()
     fun finished(clipId: Long, title: String?, type: JobType, offerShare: Boolean)
+    /** The owner tapped a button of the finished one. Android only takes it away by itself for a tap on its words. */
+    fun opened(clipId: Long)
     fun failed(clipId: Long, title: String?, platform: Platform, error: AppError)
 }

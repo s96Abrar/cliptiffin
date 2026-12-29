@@ -51,6 +51,7 @@ class SelectionActions(
     val onDelete: () -> Unit = {},
     val onCopyLink: () -> Unit = {},
     val onRename: () -> Unit = {},
+    val onShare: () -> Unit = {},
 )
 
 /** Stands where the navigation bar was while clips are selected. [one]: exactly one, so More has something to offer. */
@@ -77,6 +78,7 @@ fun SelectionBar(one: Boolean, actions: SelectionActions, modifier: Modifier = M
                 BarButton(R.drawable.ic_more_vert, stringResource(R.string.share_more), { open = true }, Modifier.fillMaxWidth())
                 DropdownMenu(open, { open = false }, shape = MaterialTheme.shapes.large, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                     MenuLine(R.string.action_copy_link, R.drawable.ic_link) { open = false; actions.onCopyLink() }
+                    if (Ready.WATCH_AND_SHARE) MenuLine(R.string.action_share, R.drawable.ic_share) { open = false; actions.onShare() }
                     MenuLine(R.string.action_rename, R.drawable.ic_edit) { open = false; actions.onRename() }
                 }
             }

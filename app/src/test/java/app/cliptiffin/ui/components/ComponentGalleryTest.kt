@@ -37,7 +37,7 @@ class ComponentGalleryTest(private val item: GalleryItem) {
     fun pictures() = Samples.loadPicturesAtOnce()
 
     @Test
-    fun `TC-UI-1 TC-A11Y-5 looks as approved`() = compose.matchesLooks("component-${item.name}") { item.content() }
+    fun `TC-UI-1 TC-A11Y-5 looks as approved`() = compose.matchesLooks("component-${item.name}", sheet = item.name == "sheet") { item.content() }
 
     @Test
     fun `TC-A11Y-2 everything to tap is 48 dp`() {

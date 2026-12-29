@@ -148,8 +148,6 @@ dependencies {
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
     implementation(libs.datastore.preferences)
-    implementation(libs.media3.exoplayer)
-    implementation(libs.media3.ui.compose)
     implementation(libs.coil.compose)
     implementation(libs.okhttp)
     implementation(libs.serialization.json)

@@ -150,9 +150,11 @@ class LibraryViewModelTest {
         model.ready { it.selected.size == 2 }
         rig.clips.delete(listOf(second))
         assertThat(model.ready { it.rows.size == 1 }.selected).containsExactly(first)
+        // Waits for each tab: right after a tap the state before it is still there, with one row too.
         model.show(LibraryTab.WATCHED)
+        model.ready { it.filter.tab == LibraryTab.WATCHED }
         model.show(LibraryTab.NOT_WATCHED)
-        assertThat(model.ready { it.rows.size == 1 }.selected).isEmpty()
+        assertThat(model.ready { it.filter.tab == LibraryTab.NOT_WATCHED && it.rows.size == 1 }.selected).isEmpty()
     }
 
     @Test

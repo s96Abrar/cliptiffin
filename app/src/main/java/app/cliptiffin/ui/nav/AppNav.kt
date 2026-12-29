@@ -48,6 +48,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -156,7 +157,8 @@ fun AppNav(
             ScreenBuilder(this, shared, state.snackbars).screens()
         }
     }
-    state.sheet?.let { sheetContent(it) }
+    // A sheet that takes another one's place starts afresh: kept, it would still be about the clip before (a second notification's Share).
+    state.sheet?.let { key(it) { sheetContent(it) } }
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)

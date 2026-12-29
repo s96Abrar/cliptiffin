@@ -6,6 +6,7 @@ import app.cliptiffin.core.MediaKind
 import app.cliptiffin.core.Platform
 import app.cliptiffin.core.WatchState
 import app.cliptiffin.data.db.ClipTiffinDatabase
+import app.cliptiffin.data.db.MediaFileEntity
 import app.cliptiffin.data.db.MAX_IDS
 import app.cliptiffin.data.db.UNDO_MS
 import app.cliptiffin.files.FreeSpace
@@ -92,6 +93,9 @@ class MediaRepository(
     suspend fun touch(mediaId: Long) {
         db.media().touch(mediaId, clock.now())
     }
+
+    /** Asks the phone, not the database. */
+    suspend fun isThere(file: MediaFileEntity): Boolean = targetOf(file.uri).exists(file.uri)
 
     /** The file was deleted in the gallery or by hand: forget its row. */
     suspend fun dropMissing(clipId: Long) {

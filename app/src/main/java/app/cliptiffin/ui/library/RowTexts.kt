@@ -13,14 +13,13 @@ import app.cliptiffin.R
 import app.cliptiffin.core.Clock
 import app.cliptiffin.core.WatchState
 import app.cliptiffin.data.ClipRow
-import app.cliptiffin.ui.components.clockText
 import app.cliptiffin.ui.components.detailsPending
 import app.cliptiffin.ui.components.playable
 import app.cliptiffin.ui.components.savedText
 import app.cliptiffin.ui.components.siteName
 import java.time.ZoneId
 
-/** The last line of a row: where the owner stopped, what is still missing, or when the clip was saved. */
+/** The last line of a row: that the clip was opened, what is still missing, or when the clip was saved. */
 @Composable
 fun rowLine(row: ClipRow, now: Long, offline: Boolean): String = when {
     row.watchState == WatchState.WATCHING -> startedLine(row)
@@ -28,10 +27,10 @@ fun rowLine(row: ClipRow, now: Long, offline: Boolean): String = when {
     else -> savedLine(row, now)
 }
 
-/** "Stopped at 7:58" is only true for the copy on this phone. */
+/** A stored copy opens in the phone's player, so naming the site would not be true. */
 @Composable
 fun startedLine(row: ClipRow): String =
-    if (row.playable && row.positionMs > 0) stringResource(R.string.meta_stopped_at, clockText(row.positionMs)) else stringResource(R.string.meta_opened_in, siteName(row.platform))
+    if (row.playable) stringResource(R.string.meta_opened_elsewhere) else stringResource(R.string.meta_opened_in, siteName(row.platform))
 
 /** "YouTube, saved yesterday" */
 @Composable

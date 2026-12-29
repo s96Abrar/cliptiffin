@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cliptiffin.MainActivity
+import app.cliptiffin.R
 import app.cliptiffin.core.AppError
 import app.cliptiffin.core.ErrorCode
 import app.cliptiffin.core.JobStage
@@ -94,6 +95,43 @@ class AndroidQueueNotifierTest {
         assertThat(target(failed.contentIntent).filterEquals(MainActivity.openingDownloads(app))).isTrue()
     }
 
+    /** The app may be closed or its process gone: everything that is needed is in the notification. */
+    @Test
+    fun `TC-SHR-5 Play and Share, or Share first when that was asked for`() {
+        notifier.finished(3, TITLE, JobType.VIDEO, offerShare = false)
+        val ready = shown().single()
+        assertThat(ready.actions.map { it.title }).containsExactly("Play", "Share").inOrder()
+        assertThat(ready.publicVersion.actions).isNull()
+        val play = target(ready.actions[0].actionIntent)
+        val share = target(ready.actions[1].actionIntent)
+        assertThat(play.filterEquals(MainActivity.playing(app, 3, soundOnly = false))).isTrue()
+        assertThat(share.filterEquals(MainActivity.sharing(app, 3, JobType.VIDEO))).isTrue()
+        for (action in ready.actions) {
+            assertThat(shadowOf(action.actionIntent).isImmutable).isTrue()
+            assertThat(target(action.actionIntent).extras!!.keySet()).hasSize(1)
+            // Not the door that every app can use.
+            val door = app.packageManager.getActivityInfo(target(action.actionIntent).component!!, 0)
+            assertThat(door.exported).isFalse()
+            assertThat(door.targetActivity).isEqualTo(MainActivity::class.java.name)
+        }
+
+        notifier.finished(4, TITLE, JobType.AUDIO, offerShare = true)
+        val second = manager.activeNotifications.first { it.id == 4 }.notification
+        assertThat(second.actions.map { it.title }).containsExactly("Share", "Play").inOrder()
+        assertThat(target(second.actions[1].actionIntent).filterEquals(MainActivity.playing(app, 4, soundOnly = true))).isTrue()
+    }
+
+    @Test
+    fun `a tapped button takes its notification away, and the last one the summary`() {
+        notifier.finished(3, TITLE, JobType.VIDEO, offerShare = false)
+        notifier.finished(4, TITLE, JobType.VIDEO, offerShare = false)
+        assertThat(shown()).hasSize(3)
+        notifier.opened(3)
+        assertThat(shown()).hasSize(2)
+        notifier.opened(4)
+        assertThat(shown()).isEmpty()
+    }
+
     @Test
     fun `TC-JOB-13 without permission nothing is shown and nothing breaks`() {
         shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
@@ -106,13 +144,25 @@ class AndroidQueueNotifierTest {
     @Test
     fun `on the screen it is a message, else a notification`() {
         val inFront = MutableStateFlow(true)
-        val messages = Messages(FakeClock(), TestScope()) { it }
-        val news = DownloadNews(messages, notifier, inFront) { app.getString(it) }
+        val scope = TestScope()
+        val messages = Messages(FakeClock(), scope) { it }
+        val shared = mutableListOf<Pair<Long, JobType>>()
+        val news = DownloadNews(messages, notifier, inFront, { app.getString(it) }) { clip, type -> shared += clip to type }
         val done = JobEnd(7, 3, TITLE, Platform.YOUTUBE, JobType.VIDEO, thenShare = false, lower = LowerQuality(VideoQuality.BEST, VideoQuality.P480))
 
         news.tell(done)
         assertThat(messages.current.value!!.words.map { it.text(app.resources) }).containsExactly("Video ready", "1080p isn’t available. Got 480p instead.").inOrder()
         assertThat(shown()).isEmpty()
+
+        assertThat(messages.current.value!!.action).isNull()
+
+        // TC-SHR-5, app open
+        news.tell(done.copy(thenShare = true, lower = null))
+        val offer = messages.current.value!!
+        assertThat(offer.action).isEqualTo(R.string.action_share)
+        messages.tapped(offer)
+        scope.testScheduler.advanceUntilIdle()
+        assertThat(shared).containsExactly(3L to JobType.VIDEO)
 
         inFront.value = false
         news.tell(done)

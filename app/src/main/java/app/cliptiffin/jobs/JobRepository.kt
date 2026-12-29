@@ -109,6 +109,7 @@ class JobRepository(
             existing.outputUri?.let { db.trash().add(listOf(TrashEntity(it, now))) }
             EnqueueResult.Added(existing.id)
         } else {
+            if (thenShare) db.jobs().alsoShare(existing.id)
             EnqueueResult.AlreadyActive(existing.id)
         }
     }

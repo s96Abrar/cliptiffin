@@ -7,6 +7,8 @@ import android.content.IntentFilter
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import app.cliptiffin.core.AppDispatchers
 import app.cliptiffin.core.JobType
 import app.cliptiffin.core.MediaKind
@@ -30,28 +32,36 @@ import app.cliptiffin.fakes.FakeNetwork
 import app.cliptiffin.fakes.RecordingQueueScheduler
 import app.cliptiffin.fakes.RecordingScheduler
 import app.cliptiffin.jobs.JobRepository
+import app.cliptiffin.share.OpenFile
 import app.cliptiffin.share.OpenOutside
+import app.cliptiffin.share.ShareKind
+import app.cliptiffin.share.ShareOut
 import app.cliptiffin.ui.clip.ClipViewModel
 import app.cliptiffin.ui.components.Messages
 import app.cliptiffin.ui.library.LibraryUiState
 import app.cliptiffin.ui.library.LibraryViewModel
 import app.cliptiffin.ui.save.SaveUiState
 import app.cliptiffin.ui.save.SaveViewModel
+import app.cliptiffin.ui.shareout.ShareViewModel
 import app.cliptiffin.watch.FinishedPrompt
+import app.cliptiffin.watch.PlayFile
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import org.robolectric.Shadows.shadowOf
 
@@ -73,14 +83,17 @@ class Rig {
     val details = RecordingScheduler()
     val queue = RecordingQueueScheduler()
     val gallery = FakeMediaTarget()
+    val privateFiles = FakeMediaTarget()
     val clips = ClipRepository(db, details, clock)
-    val media = MediaRepository(db, gallery, FakeMediaTarget(), FakeFreeSpace(), clock)
+    val media = MediaRepository(db, gallery, privateFiles, FakeFreeSpace(), clock)
     val jobs = JobRepository(db, queue, { }, clock)
     private val store = PreferenceDataStoreFactory.create(scope = appScope) { File(context.filesDir, "rig.preferences_pb") }
     val settings = SettingsRepository(store)
     val moved = MovedClips()
     val outside = OpenOutside(context)
     val messages = Messages(clock, appScope) { it }
+    val shareOut = ShareOut(context, media, dispatchers)
+    val openFile = OpenFile(shareOut)
     val transfer = LibraryTransfer(db, details, clock, dispatchers)
     /** What the running jobs report, and what a failed one says for "Copy details". Tests set them. */
     val progress = MutableStateFlow<Map<Long, EngineProgress>>(emptyMap())
@@ -89,11 +102,19 @@ class Rig {
     /** A new process has a new one: it doesn't know yet that the app came to the front. */
     var finished = prompt()
     fun prompt() = FinishedPrompt(clips, settings, outside, clock)
+    fun playFile() = PlayFile(clips, media, jobs, finished, openFile, messages)
     val deleted = DeletedClips(clips, media, clock, laterScope)
 
-    fun library(saved: SavedStateHandle = SavedStateHandle()) = LibraryViewModel(clips, jobs, finished, deleted, messages, network, details, appScope, saved)
-    fun clipPage(id: Long) = ClipViewModel(id, clips, finished, deleted, messages, moved, network, media, jobs, settings, progress, jobDetails, appScope)
-    fun save(saved: SavedStateHandle = SavedStateHandle()) = SaveViewModel(clips, settings, network, finished, moved, appScope, saved)
+    private val pages = mutableListOf<ViewModel>()
+
+    /** Every screen's logic goes through here, so that [close] can wait for it. */
+    fun <T : ViewModel> page(model: T): T = model.also { pages += it }
+
+    fun library(saved: SavedStateHandle = SavedStateHandle()) = page(LibraryViewModel(clips, jobs, finished, deleted, messages, network, details, appScope, saved))
+    fun clipPage(id: Long) = page(ClipViewModel(id, clips, finished, deleted, messages, moved, network, media, jobs, settings, progress, jobDetails, appScope))
+    fun save(saved: SavedStateHandle = SavedStateHandle()) = page(SaveViewModel(clips, settings, network, finished, moved, appScope, saved))
+
+    fun sharePage(id: Long, first: ShareKind? = null) = page(ShareViewModel(id, first, clips, media, jobs, shareOut, messages, moved, dispatchers, appScope))
 
     /** [n]: 1 to 9. Saved [n] minutes ago, so 1 is the newest. */
     suspend fun clip(
@@ -132,11 +153,41 @@ class Rig {
         if (launcher) packages.addIntentFilterForActivity(page, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
     }
 
-    fun close() {
-        appScope.cancel()
-        laterScope.cancel()
+    /** Makes the phone believe that [name] is installed and takes whatever is shared. */
+    fun installTaker(name: String) {
+        val packages = shadowOf(context.packageManager)
+        val page = ComponentName(name, "$name.Take")
+        packages.addActivityIfNotPresent(page)
+        packages.addIntentFilterForActivity(page, IntentFilter(Intent.ACTION_SEND).apply {
+            addCategory(Intent.CATEGORY_DEFAULT)
+            addDataType("*/*")
+        })
+    }
+
+    /** A file in the app's own folder, as it is stored with the gallery switched off. */
+    suspend fun privateFile(clipId: Long, kind: MediaKind = MediaKind.VIDEO): File {
+        forgetProviderFolders()
+        val (name, mime) = if (kind == MediaKind.VIDEO) "$clipId.mp4" to "video/mp4" else "$clipId.m4a" to "audio/mp4"
+        val file = File(context.filesDir, "media/$name").apply { parentFile!!.mkdirs(); writeText("x") }
+        val uri = android.net.Uri.fromFile(file).toString()
+        privateFiles.files[uri] = 1
+        db.media().insert(MediaFileEntity(clipId = clipId, kind = kind, uri = uri, inGallery = false, mime = mime, sizeBytes = 1, lastUsedAt = 0, createdAt = 0))
+        return file
+    }
+
+    /** Waits for whatever still reads: an answer from a closed database would fail some later test, in another class. */
+    suspend fun close() = withContext(NonCancellable) {
+        val scopes = pages.map { it.viewModelScope } + appScope + laterScope
+        scopes.forEach { it.cancel() }
+        scopes.forEach { it.coroutineContext.job.join() }
         db.close()
     }
+}
+
+/** FileProvider remembers the folders of the first test that asked it, and every test has its own. */
+fun forgetProviderFolders() {
+    val kept = androidx.core.content.FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }
+    (kept.get(null) as MutableMap<*, *>).clear()
 }
 
 /** Runs [test] with a fresh [Rig]. Main is unconfined, so what a ViewModel starts runs at once. */
@@ -161,5 +212,9 @@ suspend fun Rig.jobTypes(): List<JobType> = db.jobs().observe().first().map { it
 
 /** For work in the app's scope that shows no flow. [check] asks the database, so every round really waits. */
 suspend fun until(check: suspend () -> Boolean) {
-    while (!check()) yield()
+    val end = System.nanoTime() + 20_000_000_000
+    while (!check()) {
+        check(System.nanoTime() < end) { "Never happened" }
+        yield()
+    }
 }

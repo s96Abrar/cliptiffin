@@ -37,7 +37,7 @@ runs:
         path: |
           ~/.android/avd/*
           ~/.android/adb*
-        key: avd-${{ runner.os }}-${{ inputs.api-level }}-${{ inputs.target }}-1
+        key: avd-${{ runner.os }}-${{ inputs.api-level }}-${{ inputs.target }}-2
 
     # If this fails, the first try below boots from nothing, so it isn't an error yet.
     - name: Boot once and keep the snapshot
@@ -50,6 +50,8 @@ runs:
         arch: x86_64
         profile: pixel_6
         cores: 4
+        # With less, Android itself ended the app on the 16 KB image: lowmemorykiller.
+        ram-size: 4096M
         emulator-boot-timeout: 300
         force-avd-creation: false
         emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
@@ -65,6 +67,7 @@ runs:
         arch: x86_64
         profile: pixel_6
         cores: 4
+        ram-size: 4096M
         emulator-boot-timeout: 300
         force-avd-creation: false
         emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
@@ -95,6 +98,7 @@ runs:
         arch: x86_64
         profile: pixel_6
         cores: 4
+        ram-size: 4096M
         emulator-boot-timeout: 300
         force-avd-creation: true
         emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none

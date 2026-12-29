@@ -102,6 +102,23 @@ class FinishedPromptTest {
     }
 
     @Test
+    fun `an app that does not start leaves everything as it was`() = rigTest { rig ->
+        rig.install("com.google.android.youtube")
+        val earlier = rig.clip(1)
+        val id = rig.clip(2)
+        rig.finished.open(earlier)
+        val question = rig.settings.settings.first().pendingFinish
+        rig.finished.open(id)
+        rig.finished.notOpened(id)
+        assertThat(rig.clips.clip(id).first()!!.row.watchState).isEqualTo(WatchState.NOT_WATCHED)
+        assertThat(rig.settings.settings.first().pendingFinish).isEqualTo(question)
+        // Said twice, or about another clip, it changes nothing.
+        rig.finished.notOpened(id)
+        rig.finished.notOpened(earlier)
+        assertThat(rig.clips.clip(earlier).first()!!.row.watchState).isEqualTo(WatchState.WATCHING)
+    }
+
+    @Test
     fun `a watched clip that is opened again takes the question about another one away`() = rigTest { rig ->
         rig.install("com.google.android.youtube")
         val first = rig.clip(1)

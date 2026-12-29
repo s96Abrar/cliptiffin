@@ -3,6 +3,7 @@ package app.cliptiffin.ui.nav
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import app.cliptiffin.R
+import app.cliptiffin.share.ShareKind
 import kotlinx.serialization.Serializable
 
 /** The three places in the navigation bar. */
@@ -17,9 +18,8 @@ enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int
 sealed interface Route {
     @Serializable data object Home : Route
     @Serializable data class Clip(val clipId: Long) : Route
-    /** [atMs]: the line to scroll to, from a search result or the player. */
+    /** [atMs]: the line to scroll to, from a search result. */
     @Serializable data class Transcript(val clipId: Long, val atMs: Long? = null) : Route
-    @Serializable data class Player(val clipId: Long, val atMs: Long? = null) : Route
     @Serializable data object Search : Route
     @Serializable data object Storage : Route
     @Serializable data object FirstRun : Route
@@ -32,7 +32,8 @@ sealed interface Sheet {
     @Serializable data object Filter : Sheet
     @Serializable data class Rename(val clipId: Long) : Sheet
     @Serializable data class Quality(val clipId: Long) : Sheet
-    @Serializable data class Share(val clipId: Long) : Sheet
+    /** [first]: what is chosen when it opens; the link when null. */
+    @Serializable data class Share(val clipId: Long, val first: ShareKind? = null) : Sheet
     /** Without a clip it was opened from Settings. */
     @Serializable data class TextHelp(val clipId: Long? = null) : Sheet
     @Serializable data class AddText(val clipId: Long) : Sheet

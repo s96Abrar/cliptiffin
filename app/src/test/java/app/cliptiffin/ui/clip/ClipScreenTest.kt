@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -16,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.unit.dp
 import app.cliptiffin.core.ErrorCode
 import app.cliptiffin.core.MetaState
@@ -38,6 +41,7 @@ import app.cliptiffin.core.JobStage
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class ClipScreenTest {
@@ -51,6 +55,7 @@ class ClipScreenTest {
     private val asked = mutableListOf<String>()
     private val actions = ClipActions(
         { asked += "back" }, { asked += "watch" }, { asked += "$it" }, { asked += "finished $it" }, { asked += "rename" }, { asked += "copy" }, { asked += "check" }, { asked += "delete" },
+        onPlay = { asked += "play $it" }, onShare = { asked += "share $it" },
     )
     private var state by mutableStateOf<ClipUiState>(ClipUiState.Loading)
 
@@ -99,6 +104,19 @@ class ClipScreenTest {
         compose.onAllNodesWithText("Check again").assertCountEquals(0)
     }
 
+    /** Coming back from the player to a page that is longer than the screen. */
+    @Test
+    @Config(qualifiers = "w400dp-h500dp-port")
+    fun `the finished card comes into view by itself`() {
+        state = ready(Samples.ridge)
+        show()
+        compose.runOnIdle { state = ready(Samples.ridge, ask = true) }
+        compose.waitForIdle()
+        val end = button("Not yet").getUnclippedBoundsInRoot().bottom
+        assertThat(end.value).isAtMost(500f - 16f)
+        assertThat(end.value).isAtLeast(400f)
+    }
+
     @Test
     fun `the finished card stands where the status was`() {
         state = ready(Samples.train, ask = true)
@@ -106,6 +124,61 @@ class ClipScreenTest {
         compose.onAllNodesWithText("Not watched").assertCountEquals(0)
         button("Not yet").performClick()
         compose.runOnIdle { assertThat(asked).containsExactly("finished false") }
+    }
+
+    @Test
+    fun `nothing stored, so Watch is the only main button`() {
+        state = ready(Samples.ridge)
+        show()
+        compose.onAllNodes(hasText("Play") and hasClickAction()).assertCountEquals(0)
+        compose.onNodeWithContentDescription("Watch in YouTube").assertIsDisplayed()
+    }
+
+    @Test
+    fun `video stored and not started, Play then Watch in YouTube`() {
+        state = ready(Samples.redis.copy(positionMs = 0))
+        show()
+        compose.onNodeWithContentDescription("Play").assertIsDisplayed()
+        // The first "Play" in the tree is the main button: the stored box below it says "Play" too.
+        compose.onAllNodes(hasText("Play") and hasClickAction())[0].performClick()
+        button("Watch in YouTube").performClick()
+        compose.runOnIdle { assertThat(asked).containsExactly("play false", "watch").inOrder() }
+    }
+
+    /** A place kept from an older version of the app is nobody's to go on from: another app plays the file. */
+    @Test
+    fun `an old place changes nothing, the picture and the button both say Play`() {
+        state = ready(Samples.redis)
+        show()
+        compose.onNodeWithContentDescription("Play").performClick()
+        compose.onAllNodes(hasText("Play") and hasClickAction())[0].performClick()
+        compose.onAllNodesWithText("Resume", substring = true).assertCountEquals(0)
+        compose.runOnIdle { assertThat(asked).containsExactly("play false", "play false").inOrder() }
+    }
+
+    @Test
+    fun `a tap on a stored audio box plays the sound`() {
+        state = ready(Samples.ridge.copy(slots = Samples.slots(audio = SlotStatus.STORED)))
+        show()
+        compose.onNodeWithContentDescription("Audio on this phone").performClick()
+        compose.runOnIdle { assertThat(asked).containsExactly("play true") }
+    }
+
+    @Test
+    fun `a long press on a stored video box offers Share for the video`() {
+        state = ready(Samples.redis.copy(positionMs = 0))
+        show()
+        compose.onNodeWithContentDescription("Video on this phone").performTouchInput { longClick() }
+        button("Share").performClick()
+        compose.runOnIdle { assertThat(asked).containsExactly("share VIDEO") }
+    }
+
+    @Test
+    fun `Share at the top opens the sheet with the link chosen`() {
+        state = ready(Samples.ridge)
+        show()
+        compose.onNodeWithContentDescription("Share").performClick()
+        compose.runOnIdle { assertThat(asked).containsExactly("share null") }
     }
 
     @Test

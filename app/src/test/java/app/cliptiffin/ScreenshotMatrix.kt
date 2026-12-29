@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.cliptiffin.testing.matchesScreenshot
 import app.cliptiffin.ui.theme.ClipTiffinTheme
+import app.cliptiffin.ui.theme.clipColors
 
 /** The looks for pictures (TC-UI-1). [everywhere] is for every component and screen, [MEDIUM_TEXT] for key screens too. */
 enum class Look(val dark: Boolean = false, val fontScale: Float = 1f, val rtl: Boolean = false) {
@@ -32,8 +33,11 @@ enum class Look(val dark: Boolean = false, val fontScale: Float = 1f, val rtl: B
     }
 }
 
-/** Compares [content] in every [looks] with app/src/test/snapshots/[name]-<look>.png. Nothing moves in a picture. */
-fun ComposeContentTestRule.matchesLooks(name: String, looks: List<Look> = Look.everywhere, content: @Composable () -> Unit) {
+/**
+ * Compares [content] in every [looks] with app/src/test/snapshots/[name]-<look>.png. Nothing moves in a picture.
+ * [sheet]: what goes into a ClipSheet, on that sheet's own colour, or a picture shows edges that nobody sees on a phone.
+ */
+fun ComposeContentTestRule.matchesLooks(name: String, looks: List<Look> = Look.everywhere, sheet: Boolean = false, content: @Composable () -> Unit) {
     var look by mutableStateOf(looks.first())
     setContent {
         key(look) {
@@ -42,7 +46,7 @@ fun ComposeContentTestRule.matchesLooks(name: String, looks: List<Look> = Look.e
                     DeviceConfigurationOverride.LayoutDirection(if (look.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr),
             ) {
                 ClipTiffinTheme(darkTheme = look.dark, reducedMotion = true) {
-                    Box(Modifier.testTag(TAG).fillMaxWidth().background(MaterialTheme.colorScheme.background)) { content() }
+                    Box(Modifier.testTag(TAG).fillMaxWidth().background(if (sheet) MaterialTheme.clipColors.raised else MaterialTheme.colorScheme.background)) { content() }
                 }
             }
         }

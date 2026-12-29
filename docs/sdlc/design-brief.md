@@ -59,7 +59,7 @@ Height 28 dp, corner 14 dp, padding 8 start and 12 end, icon 18 dp, 5 dp gap, `l
 Pills wrap to a second line rather than shrink.
 
 ### 3.3 Where yellow may appear
-Stored compartments and pills · Play and Resume buttons that use the phone's copy · playback progress · the player's play button and slider · highlighted words from text that is stored · the video part of the storage bar · the working line and wave (dark theme) · the app icon. **Nowhere else**, including the switch, selected pills, navigation, snackbars and buttons.
+Stored compartments and pills · Play buttons that use the phone's copy · highlighted words from text that is stored · the video part of the storage bar · the working line and wave (dark theme) · the app icon. **Nowhere else**, including the switch, selected pills, navigation, snackbars and buttons.
 
 ## 4. Colour
 Use `lightColorScheme(...)` and `darkColorScheme(...)` with **every** parameter below, so nothing falls back to Material's purple.
@@ -122,7 +122,6 @@ Use `lightColorScheme(...)` and `darkColorScheme(...)` with **every** parameter 
 | onPicture | `#FFFFFF` | `#FFFFFF` | Text and icons on pictures |
 | pictureChip | `#101216` at 80 % | same | Length, play disc |
 | pictureButton | `#101216` at 60 % | same | Round buttons on the hero |
-| pictureTrack | `#000000` at 60 % | same | Behind playback progress |
 
 Scrims, black: S-02 20 %, every other sheet and dialog 40 %.
 
@@ -249,8 +248,7 @@ Material Symbols **Rounded**, weight 400, grade 0, optical size 24, downloaded a
 | Video, Audio, Text | `movie`, `graphic_eq`, `notes` | Get | `download` |
 | Stored, Waiting, Failed | `check_circle` filled, `schedule`, `error` | Cancel, close, clear | `close` |
 | Not available | `block` | Finish setup | `key` |
-| Play, Pause | `play_arrow` filled, `pause` filled | Back 10, Forward 10 | `replay_10`, `forward_10` |
-| Speed | `speed` | Open in another app | `open_in_new` |
+| Play | `play_arrow` filled | Open in another app | `open_in_new` |
 | Library | `video_library`, filled when selected | Downloads | `download` |
 | Settings | `settings`, filled when selected | Add | `add` |
 | Search | `search` | Filter and sort | `filter_list` |
@@ -293,7 +291,6 @@ Material Symbols **Rounded**, weight 400, grade 0, optical size 24, downloaded a
 | Status choice, share choice | `ToggleButton` shape change (built in) | Instant |
 | Row leaves or enters a list | `Modifier.animateItem()` | Instant |
 | Finished card | Expand and fade with `defaultSpatialSpec()` | Instant |
-| Player controls | Fade in 120 ms, out 200 ms, hide after 3 s | Instant; still hide |
 | First load | Skeleton rows appear only after 300 ms; no shimmer | Same |
 
 ### 6.2 Haptics
@@ -307,7 +304,6 @@ Material Symbols **Rounded**, weight 400, grade 0, optical size 24, downloaded a
 | Row swipe passes its threshold | `GestureThresholdActivate` |
 | Switch | `ToggleOn`, `ToggleOff` |
 | Long press starts selection or a menu | `LongPress` |
-| Player slider passes a transcript line | None |
 
 ### 6.3 Components
 | Component | Spec and states |
@@ -318,8 +314,7 @@ Material Symbols **Rounded**, weight 400, grade 0, optical size 24, downloaded a
 | `ClipPicture` | Landscape 16:9, portrait 4:5 in rows, `ContentScale.Crop`. In a landscape frame, a portrait picture is shown whole on its own blurred copy (`Modifier.blur(14.dp)`, black 40 %). Below Android 12, use the clip's average colour instead of the blur. **States:** loading and missing = `surfaceContainerHigh` tile with `smart_display` 24 dp and the site's name in `labelSmall`, `onSurfaceVariant`. Never an empty grey box |
 | Length chip | Bottom end, 6 dp in; `pictureChip`, `labelSmall` 600, corner 6, padding 6 |
 | Play disc | 32 dp, bottom start, 6 dp in; `pictureChip` with a 20 dp `play_arrow`. Only when the video or audio is stored |
-| Playback progress | 4 dp at the bottom edge, `stored` over `pictureTrack` across the full width. Only when stored and stopped part-way. The chip and disc move up 4 dp. Always left to right |
-| `ClipRow` | Picture 120 dp wide (68 or 150 high), then title (2 lines), author, "Site, saved when" or "Stopped at 7:58", then pills 10 dp below. Row height follows content. Picture and row are separate touch targets. **States:** normal, details pending, no details, selected (24 dp check disc top start of the picture, `secondaryContainer` behind the row, corner 20), swiping |
+| `ClipRow` | Picture 120 dp wide (68 or 150 high), then title (2 lines), author, "Site, saved when" or "Opened in …", then pills 10 dp below. Row height follows content. Picture and row are separate touch targets. **States:** normal, details pending, no details, selected (24 dp check disc top start of the picture, `secondaryContainer` behind the row, corner 20), swiping |
 | `SearchField` | 52 dp, full, `raised`, `bodyLarge` |
 | `StatusPill` | 40 dp high in a 48 dp target, 16 dp padding, `titleSmall`. Off `surfaceContainerHigh`; on `primary`. Count in the same colour at 80 % |
 | `ChoiceGroup` | Connected `ToggleButton`s, 48 dp, 2 dp apart, inner corners 8, outer 24; selected is `primary` and fully round. `fontScale` ≥ 1.3, or a label that doesn't fit: full-width radio rows, 56 dp |
@@ -392,13 +387,13 @@ Curly apostrophes (’) need no escaping in XML. `%1$s` and `%1$d` are filled in
 | `app_name` | ClipTiffin |
 | `site_youtube`, `site_facebook` | YouTube, Facebook |
 | `nav_library`, `nav_downloads`, `nav_settings` | Library, Downloads, Settings |
-| `kind_video`, `kind_audio`, `kind_text` | Video, Audio, Text |
+| `kind_link`, `kind_video`, `kind_audio`, `kind_text` | Link, Video, Audio, Text |
 | `status_not_watched`, `status_watching`, `status_watched` | Not watched, Watching, Watched |
 | `action_open`, `action_done`, `action_close`, `action_cancel`, `action_undo` | Open, Done, Close, Cancel, Undo |
 | `action_not_now`, `action_no_thanks`, `action_turn_on` | Not now, No thanks, Turn on |
 | `action_try_again`, `action_try_now`, `action_check_again`, `action_check_now` | Try again, Try now, Check again, Check now |
 | `action_watch_in`, `action_check_in` | Watch in %1$s, Check in %1$s |
-| `action_play`, `action_resume`, `action_read` | Play, Resume at %1$s, Read |
+| `action_play`, `action_read` | Play, Read |
 | `action_share`, `action_copy`, `action_copy_link`, `action_copy_all`, `action_copy_details` | Share, Copy, Copy link, Copy all, Copy details |
 | `action_paste`, `action_paste_text`, `action_choose_another` | Paste, Paste text, Choose another |
 | `action_rename`, `action_add_name`, `action_save` | Rename, Add a name, Save |
@@ -411,7 +406,7 @@ Curly apostrophes (’) need no escaping in XML. `%1$s` and `%1$d` are filled in
 | `saved_just_now`, `saved_today`, `saved_yesterday` | saved just now, saved today, saved yesterday |
 | `saved_weekday` | saved %1$s (weekday name, 2 to 6 days ago) |
 | `saved_date` | saved %1$s (medium date) |
-| `meta_stopped_at` | Stopped at %1$s |
+| `meta_opened_elsewhere` | Opened in another app (a stored clip) |
 | `meta_opened_in` | Opened in %1$s |
 | `snack_details_copied`, `snack_link_copied`, `snack_text_copied` | Details copied, Link copied, Text copied |
 
@@ -673,12 +668,11 @@ Deleting a clip with **no** stored files needs no dialog, only "Clip deleted" wi
 | `set_personal`, `set_source`, `set_licences`, `set_app_version` | Personal use, Source code, Licences, Version %1$s |
 | `set_wipe` | Delete everything |
 
-### 8.13 Player: S-07
+### 8.13 Opening a stored file
 | Key | Text |
 |---|---|
-| `player_gone`, `player_get_again` | This file is gone, Get it again |
-| `player_cant_play` | Couldn’t play this file |
-| `player_speed_title`, `player_speed_value` | Speed, %1$s× |
+| `file_gone`, `file_get_again` | This file is gone, Get it again |
+| `play_no_app` | No app on this phone can play this. VLC is one that can. |
 
 ### 8.14 Search: S-08
 | Key | Text |
@@ -697,7 +691,7 @@ Sizes are for a 412 dp wide phone. All screens: edge to edge, `contentPadding` f
 Order from the top: title `headlineLarge` with **Add** (48 dp) at the end → search field → status pills with the filter button pinned at the end → finished card, if any → **Continue** row → clips. Title and search scroll away (`enterAlwaysScrollBehavior`); the pills stay.
 
 - **Pills:** Not watched, Watching, Watched, All. Horizontal scroll with a 28 dp fade before the filter button. The first two show counts. The selected pill scrolls into view.
-- **Continue** (Not watched tab only, hidden when empty): up to five Watching clips, newest activity first. Cards 160 × 90 dp, corner 16, 12 dp apart, title on one line, then "Stopped at 7:58" (only when stored) or "Opened in Facebook". Tapping the picture plays or opens; tapping the text opens S-03.
+- **Continue** (Not watched tab only, hidden when empty): up to five Watching clips, newest activity first. Cards 160 × 90 dp, corner 16, 12 dp apart, title on one line, then "Opened in another app" (when stored) or "Opened in Facebook". Tapping the picture plays or opens; tapping the text opens S-03.
 - **Row:** tapping the picture plays the stored copy, else opens the original app. Tapping elsewhere opens S-03. Swipe towards the end marks watched, towards the start deletes; both with Undo. Swipe background `surfaceContainerHigh` with icon and word, threshold 35 % of the width.
 - **Filter button:** opens "Show and sort". When something is set, the button shows a count badge (`primary`), and removable chips appear under the pills. Sorting shows a chip only when it isn't Newest first.
 - **Pull down** tries missing details again. The app also does this by itself when it opens online.
@@ -739,7 +733,7 @@ Opens over the other app with a 20 % scrim, so the feed stays in view. Content: 
 **Hero**, full width behind the status bar, bottom corners 28 dp, light status bar icons:
 - *Landscape picture:* 16:9 (232 dp high). *Portrait:* height `min(42 % of the window, 400 dp)`; the whole picture at 9:16 with corner 20, centred, 16 dp above the bottom edge, on its own copy filled and blurred 24 dp under 40 % black.
 - Top gradient black 70 % → 0 over 120 dp. Back, Share and Menu: 48 dp targets, 40 dp `pictureButton` circles.
-- Tapping the hero does what the main button does. Length chip bottom end, 16 dp in. Playback progress 4 dp, 16 dp from the sides, 14 dp from the bottom.
+- Tapping the hero does what the main button does. Length chip bottom end, 16 dp in.
 - Below the hero, the page starts with the picture's average colour at 12 % and fades to `background` over 160 dp. It begins 28 dp higher, behind the hero's round corners.
 
 **Below**, 20 dp from the hero, 16 dp from the edges: title `headlineSmall` in full → author → "YouTube, saved yesterday" → 20 dp → main button → notice, if any → 24 dp → heading and `TiffinBox` → Protect row, when video or audio is stored → 24 dp → status choice.
@@ -747,7 +741,7 @@ Opens over the other app with a 20 % scrim, so the feed stays in view. Content: 
 | Clip | Main button | Second button |
 |---|---|---|
 | Nothing to play | **Watch in YouTube**, ink | – |
-| Video or audio stored | **Play**, or **Resume at 7:58**, yellow | **Watch in YouTube**, tonal |
+| Video or audio stored | **Play**, yellow | **Watch in YouTube**, tonal |
 
 - **Video** starts at once at the saved quality. S-05 opens only on the first video ever for each site, on long press, or from Change quality.
 - **Protect** switch: on protects every stored file of this clip. It shows on only when all of them are protected.
@@ -767,7 +761,7 @@ Opens over the other app with a 20 % scrim, so the feed stays in view. Content: 
 ### S-04 Transcript
 Bar: back, find, menu. Header: title `titleLarge`, source line, and a 96 × 54 picture at the end that plays or opens. Lines: `bodyLarge`, 16 dp apart, with the time in a 50 × 26 dp `surfaceContainerHigh` pill. Bottom: **Copy all** (tonal) and **Share** (ink), 56 dp, over a 40 dp fade.
 
-- **Tappable lines:** stored clip → plays from there. Not stored, YouTube → opens the link with `&t=<seconds>s`. Not stored, Facebook → not tappable: time as plain text without a pill, no ripple.
+- **Tappable lines:** YouTube → opens the link with `&t=<seconds>s`, stored or not (the phone's player can't be told where to start). Facebook → not tappable: time as plain text without a pill, no ripple.
 - Long press selects text. Menu: Hide times · Save as .txt · Save as .srt · Replace text · Remove text. No times in the source: hide times, Save as .srt and the pills.
 - **Find:** field in the bar, "3 of 7", previous and next. Matches in `stored`; the current one also has a 2 dp `onSurface` outline.
 - *Loading:* skeleton lines after 300 ms. *No match:* `text_find_none` under the field. *Text removed meanwhile:* `text_gone`, **Get text**.
@@ -788,8 +782,7 @@ Title, then `ListGroup`s: Now, Next, Needs you, Done today. Empty groups are hid
 | Cancelled | Row leaves; "Download cancelled", Undo queues it again |
 | `close` under Needs you | Row leaves and the clip's box is empty again. No Undo: it would start the download again |
 
-### S-07 Player
-Always the dark scheme on black, bars hidden. Controls: title and close at the top; back 10, play or pause (72 dp, `stored`), forward 10 in the middle; at the bottom the slider (`stored` over white at 30 %), times, speed and **Text**. Tap shows or hides them; they hide after 3 s, but stay with TalkBack on or while paused. Speeds 0.75, 1, 1.25, 1.5, 2. **Text** opens S-04 at the current line. Audio only: the clip's picture centred, controls always visible. Past 90 % the clip becomes Watched; on leaving: "Marked as watched", Undo. *Loading:* nothing for 300 ms, then `LoadingIndicator` in white. *File gone:* `player_gone`, **Get it again**. *Can't play:* `player_cant_play`, **Get it again**, **Watch in YouTube**.
+S-07 (the player) is gone: files open in the phone's player. The other screens keep their numbers.
 
 ### S-08 Search
 Field with back and clear; the keyboard opens at once. Results after two characters and 200 ms, as a `ListGroup`: picture 88 dp wide, title, where it was found, and up to three lines of text around the match. Matches in **text** get the yellow highlight; matches in a title or author get a 2 dp underline. Tapping opens S-04 at the line, or S-03. *Before typing:* `search_prompt`, or the last five searches. *Searching:* old results stay until new ones arrive. *No results:* §8.14.
@@ -808,7 +801,7 @@ Title; the four kinds in a 2 × 2 `ChoiceGroup` (min height 68 dp, 3 dp apart, o
 - Selected: `primary`, fully round, `check` instead of the kind icon.
 - **Kind not on the phone:** the apps are replaced by one ink button, "Get video, then share". It closes the sheet and starts the download. When ready: snackbar "Video ready", **Share**, or a notification if the app isn't on screen.
 - Video over 100 MB: add `share_large`. TC-LIVE-3 may change the limit.
-- WhatsApp Business has its own circle, with the name Android gives it. Text can go to WhatsApp, Copy and More. Facebook is hidden for text. WhatsApp and Facebook are hidden when not installed.
+- WhatsApp Business has its own circle, with the name Android gives it. Copy is there for the link and the text only; a file can't be copied. Without `Ready.TEXT` there are three kinds, and the third fills its row. Text can go to WhatsApp, Copy and More. Facebook is hidden for text. WhatsApp and Facebook are hidden when not installed.
 
 ### S-12 Text help
 **Step A** and **Step B** as drawn; §8.7 has every text. If the owner leaves during step B, the sheet opens at step B next time, also after a restart, and the Text compartment says "Finish setup".
@@ -850,7 +843,7 @@ Back; "Storage" and the total in `displayLarge`; a 12 dp bar split into video (`
 ## 11. Accessibility
 - Touch targets at least 48 dp. Screen titles and group headings are marked as headings.
 - **Large text.** From 1.3: status and share choices become full-width radio rows. From 1.5: tiffin compartments and the finished card's buttons stack, S-01 pictures go above the text, titles may use 4 lines, buttons in pairs stack. Navigation labels stop growing at 1.3; pressing and holding shows them large. At 2.0 nothing is cut off; everything scrolls.
-- **Right to left.** Layout and the back arrow mirror. The player's controls, playback progress and times don't.
+- **Right to left.** Layout and the back arrow mirror. Times don't.
 - **Never colour alone:** see §3.
 
 ### 11.1 TalkBack
@@ -869,13 +862,12 @@ Back; "Storage" and the total in `displayLarge`; a 12 dp bar split into video (`
 | Something is stored, politely | `a11y_stored` | "Video on this phone" |
 | Progress | `a11y_working` | At the start, 25, 50, 75 percent and the end only |
 | Save sheet, on opening | `a11y_saved` | Saved. %1$s |
-| Transcript line action | `a11y_play_from`, `a11y_open_from` | Play from %1$s; Open YouTube at %1$s |
+| Transcript line action | `a11y_open_from` | Open YouTube at %1$s |
 | Times | `a11y_hours`, `a11y_minutes`, `a11y_seconds` (plurals) | %1$d hour/hours, %1$d minute/minutes, %1$d second/seconds. Never "zero colon eleven" |
 | Icon buttons | `a11y_back`, `a11y_add`, `a11y_menu`, `a11y_filter`, `a11y_clear`, `a11y_cancel_job`, `a11y_dismiss_job` | Back; Add a link; More options; Show and sort; Clear; Cancel %1$s; Take %1$s off the list |
 | Filter with something set | `a11y_filter_on` (plurals) | Show and sort, %1$d filter on / %1$d filters on |
 | Filter chip | `a11y_remove_filter` | Remove filter: %1$s |
 | Find | `a11y_find`, `a11y_previous`, `a11y_next` | Find in this text; Previous match; Next match |
-| Player | `a11y_pause`, `a11y_back10`, `a11y_forward10`, `a11y_position` | Pause; Back 10 seconds; Forward 10 seconds; %1$s of %2$s |
 | Status pill | `a11y_tab_count` (plurals) | %1$s, %2$d clip / %1$s, %2$d clips |
 | Storage bar | – | Not read; the text below says the same |
 | Protected file | `a11y_protected` | Protected |

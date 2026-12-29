@@ -47,7 +47,6 @@ Put these in `gradle/libs.versions.toml`. This exact set was built together on 2
 | Navigation Compose | 2.10.2 |
 | Lifecycle / Activity | 2.11.1 / 1.13.1 |
 | DataStore Preferences | 1.3.0 |
-| Media3 (`media3-exoplayer`, `media3-ui-compose`) | 1.11.2 |
 | Coil 3 (`coil-compose`; no network module) | 3.7.0 |
 | OkHttp / mockwebserver3 / okhttp-tls (the last two: tests only) | 5.5.1 |
 | kotlinx-serialization-json / coroutines | 1.13.0 / 1.11.0 |
@@ -103,7 +102,7 @@ app/src/main/java/app/cliptiffin/
                             GroqTranscriptService, ServiceKeyStore, KeyCipher
   share/                    ShareReceiverActivity, SaveCopiedActivity, ShareOut, OpenOutside
   ui/theme/  ui/components/  ui/nav/  ui/save/  ui/library/  ui/clip/  ui/transcript/
-  ui/downloads/  ui/player/  ui/search/  ui/settings/  ui/storage/  ui/firstrun/  ui/shareout/
+  ui/downloads/  ui/search/  ui/settings/  ui/storage/  ui/firstrun/  ui/shareout/
 app/src/test/               JVM tests (JUnit, Robolectric, Roborazzi)
 app/src/androidTest/        emulator tests
 app/src/main/assets/cacert.pem
@@ -580,7 +579,7 @@ sealed interface TranscriptOutcome {
 ```
 ```kotlin
 // watch/WatchRules.kt : pure Kotlin
-enum class WatchEvent { OPENED_IN_APP, OPENED_OUTSIDE, FINISHED, SET_NOT_WATCHED, SET_WATCHING, SET_WATCHED }
+enum class WatchEvent { OPENED_OUTSIDE, FINISHED, SET_NOT_WATCHED, SET_WATCHING, SET_WATCHED }
 fun nextWatchState(current: WatchState, event: WatchEvent): WatchState
 data class PendingFinish(val clipId: Long, val openedAt: Long)
 fun shouldAskFinished(pending: PendingFinish?, now: Long): Boolean
@@ -623,7 +622,8 @@ class ClipRepository(db: ClipTiffinDatabase, scheduler: DetailsScheduler, clock:
     suspend fun retryDetails(id: Long? = null, atOnce: Boolean = false) // null: every clip that may be retried; atOnce: without the hour of §7.6
     suspend fun watch(ids: List<Long>, event: WatchEvent): Map<Long, WatchState>   // previous states, for Undo
     suspend fun restoreWatch(previous: Map<Long, WatchState>)
-    suspend fun setPosition(id: Long, positionMs: Long)
+    suspend fun lastOpened(id: Long): Long?
+    suspend fun restoreLastOpened(id: Long, at: Long?)              // a start that failed puts it back
     suspend fun delete(ids: List<Long>)                                 // with their files, also from the gallery
     suspend fun undoDelete(ids: List<Long>)
     suspend fun purgeDeleted(now: Long)
@@ -695,8 +695,9 @@ class SettingsRepository(store: DataStore<Preferences>) {
 enum class ShareKind { LINK, VIDEO, AUDIO, TEXT }
 data class ShareTarget(val packageName: String, val label: String)      // WhatsApp, WhatsApp Business, Facebook, if installed
 const val LARGE_VIDEO_BYTES = 100_000_000L                              // unverified placeholder, see TC-LIVE-3
-class ShareOut(context: Context, transcripts: TranscriptRepository, media: MediaRepository) {
-    fun targets(kind: ShareKind): List<ShareTarget>
+class ShareOut(context: Context, media: MediaRepository, dispatchers: AppDispatchers) {        // phase 8 adds transcripts: TranscriptRepository
+    fun targets(kind: ShareKind): List<ShareTarget>                      // asks Android: not on the main thread
+    suspend fun icon(target: ShareTarget, size: Int): Bitmap?
     suspend fun intent(clip: ClipView, kind: ShareKind, target: ShareTarget?): Outcome<Intent>   // null target: system menu
 }
 class OpenOutside(context: Context) {
@@ -738,25 +739,23 @@ sealed interface TranscriptUiState {
         val linesOpen: LineTarget,
     ) : TranscriptUiState
 }
-enum class LineTarget { STORED_COPY, YOUTUBE, NOTHING }
+enum class LineTarget { YOUTUBE, NOTHING }
 enum class DownloadGroup { NOW, NEXT, NEEDS_YOU, DONE_TODAY }
 fun downloadGroup(item: DownloadItem, startOfToday: Long): DownloadGroup?   // null: not shown. Rule in §7.9
 data class DownloadsUiState(
     val now: List<DownloadItem>, val next: List<DownloadItem>, val needsYou: List<DownloadItem>, val doneToday: List<DownloadItem>,
     val showNotificationHint: Boolean,
 )
-sealed interface PlayerUiState {
-    data object Loading : PlayerUiState
-    data object FileGone : PlayerUiState
-    data class Ready(val uri: String, val isVideo: Boolean, val startMs: Long, val hasTranscript: Boolean) : PlayerUiState
-}
 data class SearchUiState(val query: String, val recent: List<String>, val searching: Boolean, val hits: List<SearchHit>?)
 data class StorageUiState(
     val usage: StorageUsage, val files: List<StoredFileRow>, val rule: CleanupRule, val watchedCount: Int, val watchedBytes: Long,
     val failed: ErrorCode?,
 )
 data class SettingsUiState(val settings: Settings, val engine: EngineStatus, val hasKey: Boolean, val usage: StorageUsage)
-data class ShareUiState(val clip: ClipView, val kind: ShareKind, val targets: List<ShareTarget>, val missing: Boolean)
+data class ShareUiState(
+    val clip: ClipView, val kind: ShareKind, val targets: List<ShareTarget>, val missing: Boolean,
+    val bytes: Long? = null, val large: Boolean = false,                // the chosen file; large: show share_large
+)
 sealed interface ServiceUiState {
     data object Explain : ServiceUiState
     data class EnterKey(val opened: Boolean, val clipboardHasText: Boolean, val check: KeyCheck) : ServiceUiState
@@ -1102,18 +1101,25 @@ Address, model and file types **[checked]** in Groq's official client.
 
 | From | Event | To |
 |---|---|---|
-| Not watched | Played in the app for 5 s, or opened in YouTube or Facebook | Watching |
-| Not watched, Watching | Played past 90 % in the app, or **Watched** on the Finished card | Watched |
+| Not watched | Opened in the phone's player, or in YouTube or Facebook | Watching |
+| Not watched, Watching | **Watched** on the Finished card | Watched |
 | Any | Set by hand | As chosen |
 | Watched | Opened again | Watched, no change |
 
 `watched_at` is set when the state becomes `WATCHED` and cleared when it leaves it. Saving a clip again never changes its status.
 
-**Finished card.** YouTube and Facebook don't tell other apps how far you watched, so the app asks.
-- When a link is opened outside, save `pendingFinish(clipId, now)`, except for a Watched clip. A new one replaces the old one.
+An app that doesn't start changes nothing: status, `last_opened_at` and `pendingFinish` are put back.
+
+**Finished card.** Other apps don't tell how far you watched, so the app asks.
+- When a link or a stored file is opened in another app, save `pendingFinish(clipId, now)`, except for a Watched clip. A new one replaces the old one.
 - `shouldAskFinished`: true when 20 s to 7 days have passed since `openedAt`. There is no rule about the clip's length.
 - Checked whenever the app comes to the front, also after its process was killed. The card is shown on S-01 and S-03 (design brief).
 - **Watched** → state `WATCHED`, snackbar with Undo. **Not yet** → stays Watching. Both clear `pendingFinish`. Deleting the clip or setting its status by hand clears it too.
+
+### 9A.1 Playing a stored file
+- There is no player in the app. `share/OpenFile` builds `ACTION_VIEW` with the file's content address (gallery items by their own, private ones through the FileProvider) and its MIME type, read permission for that one address, never write, `FLAG_ACTIVITY_NEW_TASK`. No extras, no chooser of our own (Android's question has "Always"), no app named.
+- `watch/PlayFile`: the video, or else the audio; `FinishedPrompt.opening`, then `startSafely`. It worked: `last_used_at` is set. It didn't: everything is put back and `play_no_app` is said. The file is gone: it is forgotten, `file_gone` with "Get it again" (the same kind).
+- `clip.position_ms` is no longer written. The column stays, with its place in export and merging.
 
 ## 9B. Storage clean-up
 - `CleanupPolicy.removable` picks files where **all** of these hold: the rule is on; the clip is `WATCHED`; `enabledAt <= watched_at <= now - 7 days`; the file is not Protected; `last_used_at` is over an hour ago; the clip has no active job.
@@ -1154,13 +1160,14 @@ One JSON file through the system file picker. Suggested name `cliptiffin-library
 
 | Item | Type | Content |
 |---|---|---|
-| Link (first, and the default) | `text/plain` | Title, newline, `canonical_url` (`original_url` if unresolved) |
+| Link (first, and the default) | `text/plain` | Title, newline, `canonical_url`. Never `original_url`: it can carry marks that say who shared it. An unresolved Facebook link is already without them in `canonical_url` |
 | Video, audio | `video/mp4`, `audio/mp4` | MediaStore link, or FileProvider when the gallery is off. The size is shown before sending |
 | Transcript | `text/plain` | Text; above 50,000 characters a `.txt` file instead |
 | Transcript file | `text/plain`, `application/x-subrip` | FileProvider, `cacheDir/export/<clipId>/` |
 
 - For a video over `LARGE_VIDEO_BYTES` = 100,000,000 bytes, S-11 adds the hint `share_large`. **This number is an unverified placeholder.** It is one constant in `ShareOut`; the owner checks the real limit in TC-LIVE-3.
-- A kind that isn't stored: "Get video, then share" starts a job with `then_share = 1`. When it is done, a snackbar in the app or a notification offers **Share**.
+- A kind that isn't stored: "Get video, then share" starts a job with `then_share = 1`. When it is done, a snackbar in the app or a notification offers **Share**. Asked for while the job is already on its way: `then_share` is set on that job, and `JobRunner` reads it again at the end.
+- A finished notification has **Play** and **Share**; Share stands first when it was asked for. Both go through `.FromNotification`, a second name of `MainActivity` that is not exported. `MainActivity` itself is exported, so there an intent can open a clip but never play or share it.
 - `<queries>` lists `com.whatsapp`, `com.whatsapp.w4b`, `com.facebook.katana`, `com.google.android.youtube`, and `ACTION_VIEW` with `https`. A chosen app that has disappeared → system menu.
 
 **Open outside.** `ACTION_VIEW` on `canonical_url` (`original_url` for Facebook), with the platform's app as package if installed, otherwise without. YouTube lines in a transcript add `&t=<seconds>s`. Nothing can open it → offer Copy link.

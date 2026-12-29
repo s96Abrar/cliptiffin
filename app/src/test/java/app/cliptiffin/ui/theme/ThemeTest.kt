@@ -31,7 +31,6 @@ class ThemeTest {
     fun `TC-A11Y-1 every pair of brief 4_1 has enough contrast`() {
         schemes.forEach { (name, s, c) ->
             val white = Color.White
-            val pictureWorst = c.pictureTrack.compositeOver(white)
             val tintWorst = (if (name == "light") Color.Black else white).copy(alpha = 0.12f).compositeOver(s.background)
             val pairs = buildList {
                 for (background in listOf(s.background, s.surface, c.raised, s.surfaceContainerLow, s.surfaceContainer, s.surfaceContainerHigh, s.surfaceContainerHighest)) {
@@ -69,7 +68,6 @@ class ThemeTest {
                 add(Pair3("icon on a picture button", c.onPicture, c.pictureButton.compositeOver(white), 3.0))
                 // The hero's gradient, 70 % black fading out over 120 dp, 28 dp from the top.
                 add(Pair3("status bar on the hero", white, Color.Black.copy(alpha = 0.7f * (1 - 28f / 120f)).compositeOver(white), 4.5))
-                add(Pair3("playback progress", c.stored, pictureWorst, 3.0))
             }
             pairs.forEach { assertWithMessage("$name ${it.name} on ${it.background}").that(contrast(it.foreground, it.background)).isAtLeast(it.needed) }
         }

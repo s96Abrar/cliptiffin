@@ -45,9 +45,9 @@ One role: the phone's owner. There are no accounts, admins or server.
 | FR-10 | Reliable queue | J-3 | I see progress, can cancel and retry, and a dropped connection or closed app resumes instead of starting over. Wi-Fi only applies to video and sound, not to details and captions; I can allow mobile data for one item. One notification covers the queue. |
 | FR-11 | Transcript from captions | J-3 | Given a clip with captions, then the transcript uses them, preferring human-made over automatic. No repeated lines. |
 | FR-12 | Transcript from a free online service | J-3 | Given a clip of up to 20 minutes without captions, when I have added my free key and agreed once, then the sound is sent and the text comes back. Temporary sound files are removed. Without a key, everything else still works. |
-| FR-13 | Read a transcript | J-3 | I can read with or without times, search within it, copy all or a selection, and tap a line to play from there if the clip is downloaded. |
+| FR-13 | Read a transcript | J-3 | I can read with or without times, search within it, copy all or a selection, and tap a line of a YouTube clip to open it at that time. |
 | FR-14 | Export a transcript | J-3 | I can save or share `.txt` and `.srt`. |
-| FR-15 | Play offline | J-2 | Downloaded video and audio play in the app in flight mode and resume where I stopped. |
+| FR-15 | Play offline | J-2 | Downloaded video and audio open in the phone's video or audio player, such as VLC, in flight mode too. The app has no player of its own. |
 | FR-16 | Share out | J-4 | I can share the link **or the downloaded file**, and the audio or transcript. Link is offered first, and file sizes are shown. If something is not downloaded yet, I can ask for it and share when it is ready. WhatsApp and Facebook show first when installed; "More" opens the system menu. |
 | FR-17 | Search | J-5 | A word, or the start of a word, from a title, author or transcript finds the clip, in Latin and non-Latin scripts. |
 | FR-18 | Delete | J-2 | Deleting a clip offers Undo. I can remove a stored file and keep the clip, also with Undo. When a clip has stored files, the app first says that its files are removed too, also from the gallery, and how much space that frees. |

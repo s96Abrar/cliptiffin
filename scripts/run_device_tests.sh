@@ -26,9 +26,28 @@ mkdir -p "$out/ui-screens"
 # From here on a failure belongs to the app or the tests, not to the emulator, so CI doesn't try again.
 touch "$out/started"
 
+# Says which test hangs, and what the app's threads wait for. Without it the job only runs out of time.
+hang_report() {
+  echo "FAIL: the device tests still run after $1. Last tests:"
+  adb logcat -d -v time TestRunner:I '*:S' | tail -8
+  local pid
+  pid=$(adb shell pidof app.cliptiffin.debug | tr -d '\r')
+  adb shell run-as app.cliptiffin.debug kill -3 "$pid"
+  sleep 5
+  adb root >/dev/null
+  sleep 5
+  # shellcheck disable=SC2016
+  adb shell 'cat /data/anr/$(ls -t /data/anr | head -1)' \
+    | awk 'BEGIN { RS = "" } /^"(main|Instr|binder:|DefaultDispatcher)/' | grep -vE '^  \|' | cut -c1-200 | head -260
+}
+
+
 status=0
 rm -rf app/build/outputs/androidTest-results/connected
-./gradlew :app:connectedDebugAndroidTest || status=1
+(set +e; sleep 600; hang_report "10 minutes") &
+watcher=$!
+timeout 690 ./gradlew :app:connectedDebugAndroidTest || status=1
+kill "$watcher" 2>/dev/null || true
 count app/build/outputs/androidTest-results/connected || status=1
 if [ "$status" -ne 0 ]; then
   # When Android ends the whole test run, no test can say why.

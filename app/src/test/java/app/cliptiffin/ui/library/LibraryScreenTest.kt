@@ -57,6 +57,7 @@ class LibraryScreenTest {
         onTab = { asked += "tab $it" }, onFilter = { asked += "filter ${it.amount}" }, onClearFilters = { asked += "clear" }, onAdd = { asked += "add" },
         onWatch = { asked += "watch ${it.id}" }, onOpen = { asked += "open ${it.id}" }, onSelect = { asked += "select $it" }, onSelectAll = { asked += "all" },
         onStopSelecting = { asked += "stop" }, onStatus = { id, to -> asked += "$to $id" }, onDelete = { asked += "delete $it" }, onFinished = { id, yes -> asked += "finished $id $yes" },
+        onShare = { asked += "share $it" },
     )
     private val plain = Samples.slots()
     private val rows = listOf(Samples.biryani, Samples.ridge, Samples.khichuri).map { it.copy(slots = plain) }
@@ -75,6 +76,8 @@ class LibraryScreenTest {
     }
 
     private fun row(title: String): SemanticsNodeInteraction = compose.onNode(hasContentDescription(title, substring = true) and hasClickAction())
+
+    private fun actionsOf(title: String) = row(title).fetchSemanticsNode().config[SemanticsActions.CustomActions]
 
     @Test
     fun `TC-LIB-3 each emptiness has its own words`() {
@@ -161,11 +164,33 @@ class LibraryScreenTest {
     fun `TC-A11Y-6 everything a finger can do is an action`() {
         state = ready(listOf(rows[0], rows[1].copy(watchState = WatchState.WATCHED)))
         show()
-        fun actionsOf(title: String) = row(title).fetchSemanticsNode().config[SemanticsActions.CustomActions]
-        assertThat(actionsOf("One-pot").map { it.label }).containsExactly("Watch in Facebook", "Mark as watched", "Select", "Delete clip").inOrder()
-        assertThat(actionsOf("Three days").map { it.label }).containsExactly("Watch in YouTube", "Mark as not watched", "Select", "Delete clip").inOrder()
+        assertThat(actionsOf("One-pot").map { it.label }).containsExactly("Watch in Facebook", "Share", "Mark as watched", "Select", "Delete clip").inOrder()
+        assertThat(actionsOf("Three days").map { it.label }).containsExactly("Watch in YouTube", "Share", "Mark as not watched", "Select", "Delete clip").inOrder()
         compose.runOnIdle { actionsOf("One-pot").forEach { it.action() } }
-        assertThat(asked).containsExactly("watch 1", "WATCHED 1", "select 1", "delete 1").inOrder()
+        assertThat(asked).containsExactly("watch 1", "share 1", "WATCHED 1", "select 1", "delete 1").inOrder()
+    }
+
+    @Test
+    fun `a row without a file offers Watch in the site, then Share`() {
+        state = ready(listOf(rows[1]))
+        show()
+        assertThat(actionsOf("Three days").map { it.label }).containsExactly("Watch in YouTube", "Share", "Mark as watched", "Select", "Delete clip").inOrder()
+    }
+
+    @Test
+    fun `a row with a stored video offers Play, then Share`() {
+        state = ready(listOf(Samples.biryani))
+        show()
+        assertThat(actionsOf("One-pot").map { it.label }).containsExactly("Play", "Share", "Mark as watched", "Select", "Delete clip").inOrder()
+    }
+
+    @Test
+    fun `TC-WCH-6 the Continue card of a stored clip says it was opened and plays`() {
+        state = ready(continueRow = listOf(Samples.redis))
+        show()
+        compose.onNodeWithText("Opened in another app").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Play. Redis", substring = true).performClick()
+        compose.runOnIdle { assertThat(asked).containsExactly("watch 4") }
     }
 
     @Test

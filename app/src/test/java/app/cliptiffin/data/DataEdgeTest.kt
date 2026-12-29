@@ -125,7 +125,7 @@ class DataEdgeTest {
     @Test
     fun `TC-SEL-1 no statement gets more than 999 values`() = runTest {
         val ids = (1L..1_200L).toList()
-        clips.watch(ids, WatchEvent.OPENED_IN_APP)
+        clips.watch(ids, WatchEvent.OPENED_OUTSIDE)
         clips.delete(ids)
         clips.undoDelete(ids)
         media.remove(ids)

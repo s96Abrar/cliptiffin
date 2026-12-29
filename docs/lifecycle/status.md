@@ -1,6 +1,6 @@
 # Lifecycle status: ClipTiffin 1.0 (native Android, no backend)
 
-Updated: 2026-12-29   Phase: 6 finished   Next step: build phase 7
+Updated: 2026-12-29   Phase: 7 finished   Next step: Phase 8: transcript and search screens
 
 **Nothing is released.** There is no tag and no release key. A test app comes from the "Preview APK" workflow.
 
@@ -24,7 +24,7 @@ Updated: 2026-12-29   Phase: 6 finished   Next step: build phase 7
 | 4 Save and library | done | done | [report](../testing/reports/phase-4.md) | with its pull request |
 | 5 Engine | done | done | [report](../testing/reports/phase-5.md) | with its pull request |
 | 6 Downloads | done | done | [report](../testing/reports/phase-6.md) | with its pull request |
-| 7 Watch and share | – | – | – | – |
+| 7 Watch and share | done | done | [report](../testing/reports/phase-7.md) | with its pull request |
 | 8 Transcripts | – | – | – | – |
 | 9 Storage and settings | – | – | – | – |
 | 10 Hardening | – | – | – | – |
@@ -41,6 +41,11 @@ Updated: 2026-12-29   Phase: 6 finished   Next step: build phase 7
 | D-8 | Storage cleanup is in v1 |
 
 The rulings on the critique, and their reasons, are in `critique-review.md`. Technical decisions are in TRD §14.
+
+## Decided on 2026-12-29
+| # | Decision |
+|---|---|
+| D-12 | No player and no play controls in the app. Stored files open in the phone's player (VLC or the system's). The player built in phase 7 was removed |
 
 ## Decided when the owner created the repository
 | # | Decision |

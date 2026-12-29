@@ -30,7 +30,7 @@ State numbers: 1 empty, 2 loading, 3 error, 4 offline, 5 slow, 6 no results, 7 p
 | S-04 | Transcript | FR-13, 14 | 2, 3, 6, 10 |
 | S-05 | Video quality sheet | FR-08 | 2 |
 | S-06 | Downloads | FR-10, 19 | 1, 3, 4, 5, 7, 10 |
-| S-07 | Player | FR-15 | 2, 3 |
+| S-07 | (gone: there is no player in the app; files open in the phone's player) | – | – |
 | S-08 | Search | FR-17 | 1, 2, 6 |
 | S-09 | Settings | FR-19, 20, 26 | 2, 3, 4, 9, 10 |
 | S-10 | First run | FR-21 | – |
@@ -130,11 +130,11 @@ flowchart TD
 - Leaving at step B is fine: the Text compartment says "Finish setup" and opens step B again, also after a restart.
 
 ### F-05 Watch and finish
-- **From S-01:** tap the picture: the stored copy plays (S-07), otherwise YouTube or Facebook opens.
-- **From S-03:** the main button is Play or Resume when a copy is stored, with "Watch in {site}" below it; otherwise "Watch in {site}".
+- **From S-01:** tap the picture: the stored copy opens in the phone's player, otherwise YouTube or Facebook opens.
+- **From S-03:** the main button is Play when a copy is stored, with "Watch in {site}" below it; otherwise "Watch in {site}".
 - Opening makes the clip Watching. It then sits in the **Continue** row at the top of Not watched.
 - Coming back after 20 s or more: the **Finished card** names the clip. **Watched** → Watched, with Undo. **Not yet** → stays Watching. It waits up to 7 days and survives a restart.
-- In S-07, past 90 % the clip becomes Watched, with Undo.
+- No app can play the file → a message that names VLC. File gone → "This file is gone", **Get it again**.
 - Nothing can open the link → offer Copy link.
 
 ### F-06 Share out
@@ -170,7 +170,7 @@ S-01 → long press a row → tap more → Get video, Get audio, Watched, Delete
 S-09 → Delete everything → offer to export first → type DELETE → downloads stop, gallery files go, all app storage is cleared, the app closes. If gallery files remain, the app says how many and offers **Try again** or **Delete the rest**.
 
 ## 4. Navigation
-Three destinations: Library, Downloads, Settings, in a bar, or a rail in landscape. S-03, S-04, S-07, S-08 and S-14 are pushed on top, without the bar. Sheets close on back. Tab, scroll position, filters, search text, selection and an open sheet survive rotation and process death (`SavedStateHandle`).
+Three destinations: Library, Downloads, Settings, in a bar, or a rail in landscape. S-03, S-04, S-08 and S-14 are pushed on top, without the bar. Sheets close on back. Tab, scroll position, filters, search text, selection and an open sheet survive rotation and process death (`SavedStateHandle`).
 
 ## 5. Edge cases
 | Case | Behaviour |

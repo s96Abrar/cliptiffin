@@ -13,9 +13,6 @@ class WatchRulesTest {
     fun `TC-WCH-1 every state and event`() {
         // current state, event, next state (TRD section 9A)
         val table = listOf(
-            Triple(NOT_WATCHED, WatchEvent.OPENED_IN_APP, WATCHING),
-            Triple(WATCHING, WatchEvent.OPENED_IN_APP, WATCHING),
-            Triple(WATCHED, WatchEvent.OPENED_IN_APP, WATCHED),
             Triple(NOT_WATCHED, WatchEvent.OPENED_OUTSIDE, WATCHING),
             Triple(WATCHING, WatchEvent.OPENED_OUTSIDE, WATCHING),
             Triple(WATCHED, WatchEvent.OPENED_OUTSIDE, WATCHED),
@@ -32,7 +29,7 @@ class WatchRulesTest {
             Triple(WATCHING, WatchEvent.SET_WATCHED, WATCHED),
             Triple(WATCHED, WatchEvent.SET_WATCHED, WATCHED),
         )
-        assertThat(table).hasSize(18)
+        assertThat(table).hasSize(15)
         for ((current, event, next) in table) {
             assertWithMessage("$current + $event").that(nextWatchState(current, event)).isEqualTo(next)
         }

@@ -281,7 +281,6 @@ private fun ColumnScope.Saved(state: SaveUiState.Done, naming: Boolean, onNaming
             remember(row) { row.picture() },
             Modifier.width(80.dp).aspectRatio(if (tall) 4f / 5f else 16f / 9f),
             showDisc = false,
-            showPlayed = false,
         )
         if (naming) NameField(name, { name = it }, save, Modifier.weight(1f)) else ClipWords(state, Modifier.weight(1f))
     }
