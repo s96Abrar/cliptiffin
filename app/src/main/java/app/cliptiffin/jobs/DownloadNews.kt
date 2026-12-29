@@ -13,6 +13,8 @@ class DownloadNews(
     private val notifier: QueueNotifier,
     private val isInFront: StateFlow<Boolean>,
     private val text: (Int) -> String,
+    /** Opens the share sheet over whatever is on the screen. */
+    private val onShare: (clipId: Long, type: JobType) -> Unit,
 ) {
     fun tell(end: JobEnd) {
         val error = end.error
@@ -23,7 +25,8 @@ class DownloadNews(
             else -> {
                 val ready = Words.text(readyText(end.type))
                 val lower = end.lower?.let { Words(R.string.snack_quality_lower, word = text(it.asked.shortName), word2 = text(it.got.shortName)) }
-                messages.show(*listOfNotNull(ready, lower).toTypedArray())
+                val words = listOfNotNull(ready, lower)
+                if (end.thenShare) messages.show(words, R.string.action_share) { onShare(end.clipId, end.type) } else messages.show(*words.toTypedArray())
             }
         }
     }

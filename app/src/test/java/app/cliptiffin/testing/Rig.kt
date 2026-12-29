@@ -31,12 +31,15 @@ import app.cliptiffin.fakes.RecordingQueueScheduler
 import app.cliptiffin.fakes.RecordingScheduler
 import app.cliptiffin.jobs.JobRepository
 import app.cliptiffin.share.OpenOutside
+import app.cliptiffin.share.ShareKind
+import app.cliptiffin.share.ShareOut
 import app.cliptiffin.ui.clip.ClipViewModel
 import app.cliptiffin.ui.components.Messages
 import app.cliptiffin.ui.library.LibraryUiState
 import app.cliptiffin.ui.library.LibraryViewModel
 import app.cliptiffin.ui.save.SaveUiState
 import app.cliptiffin.ui.save.SaveViewModel
+import app.cliptiffin.ui.shareout.ShareViewModel
 import app.cliptiffin.watch.FinishedPrompt
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -73,14 +76,16 @@ class Rig {
     val details = RecordingScheduler()
     val queue = RecordingQueueScheduler()
     val gallery = FakeMediaTarget()
+    val privateFiles = FakeMediaTarget()
     val clips = ClipRepository(db, details, clock)
-    val media = MediaRepository(db, gallery, FakeMediaTarget(), FakeFreeSpace(), clock)
+    val media = MediaRepository(db, gallery, privateFiles, FakeFreeSpace(), clock)
     val jobs = JobRepository(db, queue, { }, clock)
     private val store = PreferenceDataStoreFactory.create(scope = appScope) { File(context.filesDir, "rig.preferences_pb") }
     val settings = SettingsRepository(store)
     val moved = MovedClips()
     val outside = OpenOutside(context)
     val messages = Messages(clock, appScope) { it }
+    val shareOut = ShareOut(context, media, dispatchers)
     val transfer = LibraryTransfer(db, details, clock, dispatchers)
     /** What the running jobs report, and what a failed one says for "Copy details". Tests set them. */
     val progress = MutableStateFlow<Map<Long, EngineProgress>>(emptyMap())
@@ -94,6 +99,8 @@ class Rig {
     fun library(saved: SavedStateHandle = SavedStateHandle()) = LibraryViewModel(clips, jobs, finished, deleted, messages, network, details, appScope, saved)
     fun clipPage(id: Long) = ClipViewModel(id, clips, finished, deleted, messages, moved, network, media, jobs, settings, progress, jobDetails, appScope)
     fun save(saved: SavedStateHandle = SavedStateHandle()) = SaveViewModel(clips, settings, network, finished, moved, appScope, saved)
+
+    fun sharePage(id: Long, first: ShareKind? = null) = ShareViewModel(id, first, clips, media, jobs, shareOut, messages, moved, dispatchers, appScope)
 
     /** [n]: 1 to 9. Saved [n] minutes ago, so 1 is the newest. */
     suspend fun clip(
@@ -132,6 +139,17 @@ class Rig {
         if (launcher) packages.addIntentFilterForActivity(page, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
     }
 
+    /** Makes the phone believe that [name] is installed and takes whatever is shared. */
+    fun installTaker(name: String) {
+        val packages = shadowOf(context.packageManager)
+        val page = ComponentName(name, "$name.Take")
+        packages.addActivityIfNotPresent(page)
+        packages.addIntentFilterForActivity(page, IntentFilter(Intent.ACTION_SEND).apply {
+            addCategory(Intent.CATEGORY_DEFAULT)
+            addDataType("*/*")
+        })
+    }
+
     fun close() {
         appScope.cancel()
         laterScope.cancel()
@@ -161,5 +179,9 @@ suspend fun Rig.jobTypes(): List<JobType> = db.jobs().observe().first().map { it
 
 /** For work in the app's scope that shows no flow. [check] asks the database, so every round really waits. */
 suspend fun until(check: suspend () -> Boolean) {
-    while (!check()) yield()
+    val end = System.nanoTime() + 20_000_000_000
+    while (!check()) {
+        check(System.nanoTime() < end) { "Never happened" }
+        yield()
+    }
 }

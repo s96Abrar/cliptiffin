@@ -23,6 +23,7 @@ import app.cliptiffin.R
 import app.cliptiffin.core.AppError
 import app.cliptiffin.core.JobType
 import app.cliptiffin.core.Platform
+import app.cliptiffin.core.Ready
 import app.cliptiffin.ui.theme.texts
 import java.text.NumberFormat
 import kotlinx.coroutines.launch
@@ -56,8 +57,21 @@ class AndroidQueueNotifier(private val context: Context) : QueueNotifier {
             JobType.AUDIO -> R.string.snack_ready_audio
             JobType.TRANSCRIPT -> R.string.snack_ready_text
         }
-        // Phase 7 adds Play and Share, and uses offerShare.
-        ended(READY, R.plurals.notif_ready_n, clipId, context.getString(ready), title, open(clipId.toInt(), MainActivity.openingClip(context, clipId)))
+        val code = clipId.toInt()
+        val share = context.getString(R.string.action_share) to open(code, MainActivity.sharing(context, clipId, type))
+        val play = context.getString(R.string.action_play) to open(code, MainActivity.playing(context, clipId, soundOnly = type == JobType.AUDIO))
+        val buttons = when {
+            !Ready.WATCH_AND_SHARE || type == JobType.TRANSCRIPT -> emptyList()     // phase 8: Read and Share
+            offerShare -> listOf(share, play)                           // the owner asked for this file to share it
+            else -> listOf(play, share)
+        }
+        ended(READY, R.plurals.notif_ready_n, clipId, context.getString(ready), title, open(code, MainActivity.openingClip(context, clipId)), buttons)
+    }
+
+    override fun opened(clipId: Long) {
+        manager.cancel(READY, clipId.toInt())
+        val others = context.getSystemService(NotificationManager::class.java).activeNotifications.count { it.tag == READY && it.id != clipId.toInt() && it.id != SUMMARY_ID }
+        if (others == 0) manager.cancel(READY, SUMMARY_ID)
     }
 
     override fun failed(clipId: Long, title: String?, platform: Platform, error: AppError) {
@@ -87,9 +101,12 @@ class AndroidQueueNotifier(private val context: Context) : QueueNotifier {
     }
 
     /** One per clip, and one above them all as soon as there are two. */
-    private fun ended(channel: String, @PluralsRes many: Int, clipId: Long, words: String, title: String?, tap: PendingIntent) {
+    private fun ended(channel: String, @PluralsRes many: Int, clipId: Long, words: String, title: String?, tap: PendingIntent, buttons: List<Pair<String, PendingIntent>> = emptyList()) {
         fun count(n: Int) = context.resources.getQuantityString(many, n, n)
-        post(channel, clipId.toInt(), base(channel, words, title, tap, count(1)).setGroup(channel).setAutoCancel(true).build())
+        val one = base(channel, words, title, tap, count(1)).setGroup(channel).setAutoCancel(true)
+        // Only here, not in the public version: a locked phone that hides the title hides the buttons too.
+        buttons.forEach { (name, does) -> one.addAction(0, name, does) }
+        post(channel, clipId.toInt(), one.build())
         val others = context.getSystemService(NotificationManager::class.java).activeNotifications.count { it.tag == channel && it.id != clipId.toInt() && it.id != SUMMARY_ID }
         if (others == 0) return
         val all = count(others + 1)
@@ -105,7 +122,7 @@ class AndroidQueueNotifier(private val context: Context) : QueueNotifier {
             .setPublicVersion(plain(channel, onLockScreen).build())
     }
 
-    /** [code] tells two clips apart: Android compares it, but not the extras. */
+    /** [code] tells two clips apart: Android compares it and the intent's action, but not the extras. */
     private fun open(code: Int, intent: Intent) = PendingIntent.getActivity(context, code, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     private fun openDownloads() = open(0, MainActivity.openingDownloads(context))

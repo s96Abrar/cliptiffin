@@ -349,8 +349,10 @@ class JobRunner(
 
     private suspend fun tell(job: JobEntity, error: AppError? = null, lower: LowerQuality? = null) {
         val clip = db.clips().byId(job.clipId)?.takeIf { it.deletedAt == null } ?: return
+        // Asked again: "then share" can have been tapped while it was running.
+        val thenShare = jobs.byId(job.id)?.thenShare ?: job.thenShare
         try {
-            onEnded(JobEnd(job.id, clip.id, clip.title ?: clip.sharedTitle, clip.platform, job.type, job.thenShare, error, lower))
+            onEnded(JobEnd(job.id, clip.id, clip.title ?: clip.sharedTitle, clip.platform, job.type, thenShare, error, lower))
         } catch (_: Exception) {
             // A message that can't be shown must not hold up the queue.
         }

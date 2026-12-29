@@ -53,6 +53,9 @@ object Sizes {
     val searchField = 52.dp
 
     val playDisc = 32.dp
+    val playerButton = 72.dp
+    val playerSkip = 56.dp
+    val playerIcon = 40.dp
     val pictureInset = 6.dp
     val playbackBar = 4.dp
     val wavyStroke = 4.dp

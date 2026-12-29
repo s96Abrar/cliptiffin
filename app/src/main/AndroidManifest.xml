@@ -49,6 +49,23 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- A second name for the same activity, for "Play" and "Share" in a notification. Only this app can use it. -->
+        <activity-alias
+            android:name=".FromNotification"
+            android:exported="false"
+            android:targetActivity=".MainActivity" />
+
+        <!-- Lets another app read the one file that was shared with it. The folders are in file_paths.xml. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <!-- Everybody may start it, so it reads two texts and nothing else (TRD section 10). -->
         <activity
             android:name=".share.ShareReceiverActivity"

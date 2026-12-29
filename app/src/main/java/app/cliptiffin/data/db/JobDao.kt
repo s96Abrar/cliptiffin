@@ -55,6 +55,10 @@ interface JobDao {
     )
     suspend fun askAgain(id: Long, quality: VideoQuality?, thenShare: Boolean, now: Long): Int
 
+    /** "Get it, then share" for a job that is on its way already. */
+    @Query("UPDATE job SET then_share = 1 WHERE id = :id AND state IN ('QUEUED', 'RUNNING')")
+    suspend fun alsoShare(id: Long): Int
+
     /** Try again: keeps the quality, "Use mobile data" and "then share". */
     @Query(
         """UPDATE job SET state = 'QUEUED', needs_media = CASE WHEN type = 'TRANSCRIPT' THEN 0 ELSE 1 END,

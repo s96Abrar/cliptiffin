@@ -114,6 +114,19 @@ class JobRunnerTest {
         assertThat(downloading.size).isIn(15..22)
     }
 
+    @Test
+    fun `TC-SHR-5 then share, asked for while it runs, is in the news`() = queueTest { rig ->
+        val clip = rig.clip(1)
+        rig.job(clip)
+        rig.engine.onDownload = { request, _ ->
+            rig.jobs.enqueue(clip, JobType.VIDEO, thenShare = true)
+            rig.fetched(request)
+        }
+        rig.runner.runEligible()
+        assertThat(rig.ended.single().thenShare).isTrue()
+        assertThat(rig.ended.single().error).isNull()
+    }
+
     // ---- Stopping ----
 
     @Test

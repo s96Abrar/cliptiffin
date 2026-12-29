@@ -92,6 +92,19 @@ class JobRepositoryTest {
     }
 
     @Test
+    fun `TC-SHR-5 then share is remembered for a job that is on its way, and never taken back`() = runTest {
+        val clipId = clip("a")
+        val id = (repo.enqueue(clipId, JobType.VIDEO, VideoQuality.P720) as EnqueueResult.Added).jobId
+        assertThat(db.jobs().byId(id)!!.thenShare).isFalse()
+        db.jobs().start(id, 1)
+        assertThat(repo.enqueue(clipId, JobType.VIDEO, thenShare = true)).isEqualTo(EnqueueResult.AlreadyActive(id))
+        assertThat(db.jobs().byId(id)!!.thenShare).isTrue()
+        assertThat(db.jobs().byId(id)!!.quality).isEqualTo(VideoQuality.P720)
+        repo.enqueue(clipId, JobType.VIDEO)
+        assertThat(db.jobs().byId(id)!!.thenShare).isTrue()
+    }
+
+    @Test
     fun `only a failed job can be taken off the list, and it can be asked for again`() = runTest {
         val clipId = clip("a")
         val id = (repo.enqueue(clipId, JobType.VIDEO, VideoQuality.P720) as EnqueueResult.Added).jobId

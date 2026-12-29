@@ -48,12 +48,17 @@ import app.cliptiffin.jobs.WorkDetailsScheduler
 import app.cliptiffin.link.LinkResolver
 import app.cliptiffin.link.OEmbedClient
 import app.cliptiffin.share.OpenOutside
+import app.cliptiffin.share.ShareKind
+import app.cliptiffin.share.ShareOut
 import app.cliptiffin.ui.clip.ClipViewModel
 import app.cliptiffin.ui.components.Messages
 import app.cliptiffin.ui.downloads.DownloadsViewModel
 import app.cliptiffin.ui.library.LibraryViewModel
+import app.cliptiffin.ui.player.PlayerViewModel
+import app.cliptiffin.ui.player.phonePlayer
 import app.cliptiffin.ui.save.SaveViewModel
 import app.cliptiffin.ui.settings.SettingsViewModel
+import app.cliptiffin.ui.shareout.ShareViewModel
 import app.cliptiffin.watch.FinishedPrompt
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -134,6 +139,18 @@ open class AppContainer(private val context: Context) {
         ClipViewModel(clipId, clipRepository, finishedPrompt, deletedClips, messages, movedClips, network, mediaRepository, jobRepository, settingsRepository, jobRunner.progress, jobRunner.details, appScope)
     fun settingsViewModel() = SettingsViewModel(transfer, context.contentResolver, messages, clock, dispatchers, appScope)
 
+    // --- Watching and sharing (phase 7) ---
+
+    val shareOut: ShareOut by lazy { ShareOut(context, mediaRepository, dispatchers) }
+
+    /** "Share" was tapped in the message after a download. The screens open the sheet and set it back to null. */
+    val shareNow = MutableStateFlow<Opening.Share?>(null)
+
+    fun playerViewModel(clipId: Long, atMs: Long?, soundOnly: Boolean, saved: SavedStateHandle) =
+        PlayerViewModel(clipId, atMs, soundOnly, clipRepository, mediaRepository, jobRepository, finishedPrompt, messages, movedClips, saved, { phonePlayer(context) }, appScope)
+    fun shareViewModel(clipId: Long, first: ShareKind?) =
+        ShareViewModel(clipId, first, clipRepository, mediaRepository, jobRepository, shareOut, messages, movedClips, dispatchers, appScope)
+
     // --- Engine. Nothing here runs before the first engine call: opening the app must not touch it. ---
 
     private val engineGate = EngineGate()
@@ -168,7 +185,7 @@ open class AppContainer(private val context: Context) {
     val queueNotifier: QueueNotifier by lazy { AndroidQueueNotifier(context) }
 
     private val downloadNews by lazy {
-        DownloadNews(messages, queueNotifier, isInFront, context::getString)
+        DownloadNews(messages, queueNotifier, isInFront, context::getString) { clipId, type -> shareNow.value = Opening.Share(clipId, type) }
     }
 
     val jobRunner: JobRunner by lazy {

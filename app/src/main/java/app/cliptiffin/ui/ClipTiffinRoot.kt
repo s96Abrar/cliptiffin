@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.text.format.Formatter
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,6 +36,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.toRoute
 import app.cliptiffin.AppContainer
 import app.cliptiffin.BuildConfig
+import app.cliptiffin.Opening
 import app.cliptiffin.R
 import app.cliptiffin.core.JobState
 import app.cliptiffin.core.NetworkState
@@ -71,41 +73,67 @@ import app.cliptiffin.ui.nav.AppNavState
 import app.cliptiffin.ui.nav.Route
 import app.cliptiffin.ui.nav.Sheet
 import app.cliptiffin.ui.nav.Tab
+import app.cliptiffin.ui.player.PlayerActions
+import app.cliptiffin.ui.player.PlayerScreen
+import app.cliptiffin.ui.player.PlayerUiState
+import app.cliptiffin.ui.player.PlayerViewModel
 import app.cliptiffin.ui.nav.rememberAppNavState
 import app.cliptiffin.ui.save.AddLinkSheet
 import app.cliptiffin.ui.save.SaveActions
 import app.cliptiffin.ui.save.SaveViewModel
 import app.cliptiffin.ui.settings.SettingsScreen
 import app.cliptiffin.ui.settings.SettingsViewModel
+import app.cliptiffin.ui.shareout.shareKindOf
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
  * Puts the screens together: gives each its ViewModel, and does what needs an Activity (starting other apps, the
- * clipboard, the file picker). [clipToOpen] is a clip the save sheet or a notification asked for, [openDownloads] the list
- * of downloads; [onOpened] forgets both.
+ * clipboard, the file picker). [toOpen] is what the save sheet or a notification asked for; [onOpened] forgets it.
  */
 @Composable
-fun ClipTiffinRoot(container: AppContainer, clipToOpen: Long?, openDownloads: Boolean = false, onOpened: () -> Unit) {
+fun ClipTiffinRoot(container: AppContainer, toOpen: Opening?, onOpened: () -> Unit) {
     val nav = rememberAppNavState()
     // Null until the settings are read: a few hundredths of a second with nothing but the background.
     val firstRunDone by remember { container.settingsRepository.settings.map { it.firstRunDone } }.collectAsStateWithLifecycle(null)
     // "Open" in the save sheet wants the clip now. The three steps can wait for the next start.
     var firstRunLater by rememberSaveable { mutableStateOf(false) }
-    if (clipToOpen != null) firstRunLater = true
+    if (toOpen != null && toOpen != Opening.Downloads) firstRunLater = true
     val outside = rememberOutside(container)
     AppInFront(container)
     UndoHost(container.messages, nav.snackbars)
 
-    LaunchedEffect(clipToOpen, openDownloads, firstRunDone) {
-        if (clipToOpen == null && !openDownloads || firstRunDone == null) return@LaunchedEffect
+    LaunchedEffect(toOpen, firstRunDone) {
+        if (toOpen == null || firstRunDone == null) return@LaunchedEffect
         // The start screen has to exist before anything can be pushed on it.
         nav.controller.currentBackStackEntryFlow.first()
-        nav.openTab(if (clipToOpen != null) Tab.LIBRARY else Tab.DOWNLOADS)
+        nav.openTab(if (toOpen == Opening.Downloads) Tab.DOWNLOADS else Tab.LIBRARY)
         nav.closeSheet()
-        if (clipToOpen != null) nav.open(Route.Clip(clipToOpen))
+        // The clip's page is always under the player and the share sheet, so Back leads to it.
+        when (toOpen) {
+            Opening.Downloads -> Unit
+            is Opening.Clip -> nav.open(Route.Clip(toOpen.clipId))
+            is Opening.Play -> {
+                container.queueNotifier.opened(toOpen.clipId)
+                nav.open(Route.Clip(toOpen.clipId))
+                nav.open(Route.Player(toOpen.clipId, soundOnly = toOpen.soundOnly))
+            }
+            is Opening.Share -> {
+                container.queueNotifier.opened(toOpen.clipId)
+                nav.open(Route.Clip(toOpen.clipId))
+                nav.open(Sheet.Share(toOpen.clipId, shareKindOf(toOpen.type)))
+            }
+        }
         onOpened()
+    }
+    // "Share" in the message after a download: over the screen that is open.
+    LaunchedEffect(container, nav) {
+        container.shareNow.filterNotNull().collect { wish ->
+            container.shareNow.value = null
+            nav.open(Sheet.Share(wish.clipId, shareKindOf(wish.type)))
+        }
     }
 
     when {
@@ -158,6 +186,7 @@ private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside)
             val id = entry.toRoute<Route.Clip>().clipId
             Clip(container, id, tapped[id], nav, outside, downloads)
         }
+        screen<Route.Player> { entry -> Player(entry.toRoute(), nav, outside) }
         screen<Route.FirstRun> { FirstRun(outside) { pasting -> nav.back(); if (pasting) nav.open(Sheet.AddLink) } }
     }
 }
@@ -235,6 +264,34 @@ private fun Clip(container: AppContainer, id: Long, known: ClipRow?, nav: AppNav
         hasDetails = { jobId -> details.containsKey(jobId) },
     )
     question?.let { asked -> DeleteDialog(asked, fileSize(asked.bytes)) { yes -> model.answerDelete(yes, nav::back) } }
+}
+
+@Composable
+private fun Player(route: Route.Player, nav: AppNavState, outside: Outside) {
+    val model = viewModel<PlayerViewModel>(factory = viewModelFactory { app, saved -> app.playerViewModel(route.clipId, route.atMs, route.soundOnly, saved) })
+    val state by model.state.collectAsStateWithLifecycle()
+    val player by model.player.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
+    LifecycleStartEffect(model) {
+        model.start()
+        // While the phone is turned the player goes on; anything else that hides the screen ends it.
+        onStopOrDispose { if (activity?.isChangingConfigurations != true) model.stop() }
+    }
+    val current by rememberUpdatedState(state)
+    LaunchedEffect(model) {
+        snapshotFlow { current }.first { it == PlayerUiState.Gone }
+        nav.back()
+    }
+    PlayerScreen(
+        state, player,
+        PlayerActions(
+            onClose = nav::back,
+            onSpeed = model::setSpeed,
+            onGetAgain = { model.getAgain(); nav.back() },
+            onWatchOutside = { outside.watch(route.clipId) },
+            onText = null,                                              // phase 8 opens S-04 at the line that is heard
+        ),
+    )
 }
 
 @Composable
@@ -410,8 +467,8 @@ private class Outside(private val context: Context, private val container: AppCo
         container.appScope.launch(container.dispatchers.main) {
             val intent = container.finishedPrompt.open(clipId)
             if (intent != null && context.startSafely(intent)) return@launch
+            container.finishedPrompt.notOpened(clipId)
             val clip = container.clipRepository.clip(clipId).first() ?: return@launch
-            container.finishedPrompt.forget(listOf(clipId))
             container.messages.show(listOf(Words.text(R.string.clip_no_app)), R.string.action_copy_link) { copyLink(clip) }
         }
     }
