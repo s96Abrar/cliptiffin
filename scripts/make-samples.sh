@@ -4,6 +4,7 @@
 #   sample-video.mp4   picture only, and
 #   sample-audio.m4a   sound only: in pieces, as YouTube sends them
 #   sample-whole.mp4   both in one file, with the index first, as Facebook sends it
+#   sample-long.mp4    30 seconds, upright, for the player
 set -euo pipefail
 out="$(cd "$(dirname "$0")/.." && pwd)/app/src/androidTest/assets"
 mkdir -p "$out"
@@ -19,4 +20,6 @@ run() { ffmpeg -hide_banner -loglevel error -y "$@"; }
 run "${picture[@]}" "${x264[@]}" "${plain[@]}" "${pieces[@]}" "$out/sample-video.mp4"
 run "${sound[@]}" "${aac[@]}" "${plain[@]}" "${pieces[@]}" -f mp4 "$out/sample-audio.m4a"
 run "${picture[@]}" "${sound[@]}" "${x264[@]}" "${aac[@]}" "${plain[@]}" -movflags +faststart "$out/sample-whole.mp4"
+run -f lavfi -i "testsrc=size=180x320:rate=10:duration=30" -f lavfi -i "sine=frequency=440:sample_rate=44100:duration=30" \
+  "${x264[@]}" -g 10 "${aac[@]}" -b:a 16k "${plain[@]}" -movflags +faststart "$out/sample-long.mp4"
 ls -l "$out"
