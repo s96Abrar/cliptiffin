@@ -60,7 +60,9 @@ abstract class SaveActivity : ComponentActivity() {
         lifecycleScope.launch {
             val intent = model.watchAgain(id)
             // Nothing opens the link: the clip's own page says so and has "Copy link".
-            if (intent == null || !startSafely(intent)) openClip(id) else finish()
+            if (intent != null && startSafely(intent)) return@launch finish()
+            model.notWatched(id)
+            openClip(id)
         }
     }
 

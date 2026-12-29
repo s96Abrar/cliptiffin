@@ -121,6 +121,9 @@ class SaveViewModel(
     /** What "Watch again" starts, or null when nothing can open the link. */
     suspend fun watchAgain(clipId: Long): Intent? = finished.open(clipId)
 
+    /** The app that [watchAgain] named didn't start. */
+    suspend fun notWatched(clipId: Long) = finished.notOpened(clipId)
+
     companion object {
         /** Another app decides how long a shared text is. */
         const val MOST_TEXT = 10_000

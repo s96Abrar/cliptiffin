@@ -26,6 +26,10 @@ class FinishedPrompt(
 ) {
     private val cameBackAt = MutableStateFlow(0L)
 
+    /** How it was before the last [open], for [notOpened]. */
+    private class Before(val clipId: Long, val state: WatchState, val pending: PendingFinish?)
+    @Volatile private var before: Before? = null
+
     /** The clip to ask about, or null. */
     val clipToAsk: Flow<Long?> = combine(settings.settings.map { it.pendingFinish }, cameBackAt) { pending, now ->
         pending?.clipId?.takeIf { shouldAskFinished(pending, now) }
@@ -40,11 +44,23 @@ class FinishedPrompt(
      * other app opens: Android may stop this app a moment later. A clip that is Watched already is never asked about.
      */
     suspend fun open(clipId: Long): Intent? {
+        before = null
         val clip = clips.clip(clipId).first() ?: return null
         val intent = outside.intent(clip) ?: return null
+        before = Before(clipId, clip.row.watchState, settings.settings.first().pendingFinish)
         remember(clip)
         clips.watch(listOf(clipId), WatchEvent.OPENED_OUTSIDE)
         return intent
+    }
+
+    /**
+     * The other app did not start after all: nothing was watched, so the status and the question are as before [open].
+     */
+    suspend fun notOpened(clipId: Long) {
+        val was = before?.takeIf { it.clipId == clipId } ?: return
+        before = null
+        settings.update { it.copy(pendingFinish = was.pending) }
+        clips.restoreWatch(mapOf(clipId to was.state))
     }
 
     private suspend fun remember(clip: ClipView) {
