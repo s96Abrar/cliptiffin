@@ -97,9 +97,10 @@ class UiWalkTest {
             compose.waitGone(hasText("Works everywhere"))
             tapIcon("More options")
             tap(clean.app.getString(R.string.clip_add_text))
-            compose.wait(hasText(clean.app.getString(R.string.addtext_title)))
+            // The sheet's own words: its title is also what the menu entry says.
+            compose.wait(hasText(clean.app.getString(R.string.addtext_body)))
             savePhoneScreenshot("walk-07d-add-text")
-            compose.goBackPastKeyboard(hasText(clean.app.getString(R.string.addtext_title)))
+            compose.goBackPastKeyboard(hasText(clean.app.getString(R.string.addtext_body)))
             tapIcon("More options")
             tap("Rename")
             compose.wait(hasText("Use the original name"))

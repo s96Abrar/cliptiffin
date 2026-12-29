@@ -19,6 +19,7 @@ import app.cliptiffin.engine.DownloadedMedia
 import app.cliptiffin.engine.EngineUpdateResult
 import app.cliptiffin.fakes.FakeVideoEngine.Companion.failed
 import app.cliptiffin.files.JoinedMedia
+import app.cliptiffin.files.WorkDirs
 import app.cliptiffin.testing.QueueRig
 import app.cliptiffin.testing.fixture
 import app.cliptiffin.testing.queueTest
@@ -347,5 +348,49 @@ class TranscriptJobTest {
         assertThat(rig.row(again)!!.state).isEqualTo(JobState.DONE)
         assertThat(rig.engine.urls).hasSize(1)
         assertThat(rig.stored(clip)!!.source).isEqualTo(TranscriptSource.IMPORTED)
+    }
+
+    @Test
+    fun `TC-TRN-6 killed after the sound was sent, it is not sent again`() = queueTest { rig ->
+        rig.agreed()
+        rig.sound()
+        val id = rig.text(rig.clip(1))
+        rig.db.jobs().start(id, 1)
+        rig.db.jobs().setNeedsMedia(id)
+        val folder = rig.workDirs.dirFor(id)
+        File(folder, WorkDirs.QUALITY).writeText("-")                       // as the queue leaves it
+        File(folder, "speech.m4a").writeText("sound")
+        File(folder, TranscriptService.SENT).createNewFile()
+        rig.recovery().run()
+        assertThat(folder.list()!!.toList()).doesNotContain("speech.m4a")
+        rig.runner.runEligible()
+        assertThat(rig.service.sent).isEmpty()
+        rig.assertFailed(id, ErrorCode.TRANSCRIBE_FAILED)
+        // The owner asks again: that is their choice, and it goes.
+        rig.jobs.retry(id)
+        rig.runner.runEligible()
+        assertThat(rig.service.sent).hasSize(1)
+        assertThat(rig.row(id)!!.state).isEqualTo(JobState.DONE)
+    }
+
+    @Test
+    fun `Wi-Fi lost while waiting for the answer, the sound is not sent again`() = queueTest { rig ->
+        rig.agreed()
+        rig.sound()
+        val there = CompletableDeferred<Unit>()
+        rig.service.onTranscribe = { sound ->
+            File(sound.parentFile, TranscriptService.SENT).createNewFile()      // as the real service does
+            there.complete(Unit)
+            awaitCancellation()
+        }
+        val id = rig.text(rig.clip(1))
+        val run = launch(rig.dispatchers.io) { rig.runner.runEligible() }
+        there.await()
+        rig.network.state.value = NetworkState.METERED
+        run.join()
+        rig.network.state.value = NetworkState.UNMETERED
+        rig.runner.runEligible()
+        assertThat(rig.service.sent).hasSize(1)
+        rig.assertFailed(id, ErrorCode.TRANSCRIBE_FAILED)
     }
 }

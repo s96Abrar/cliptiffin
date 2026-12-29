@@ -39,11 +39,16 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -53,6 +58,7 @@ import app.cliptiffin.R
 import app.cliptiffin.core.TranscriptSource
 import app.cliptiffin.data.TranscriptView
 import app.cliptiffin.transcript.Segment
+import app.cliptiffin.ui.clip.plays
 import app.cliptiffin.ui.components.ClipIconButton
 import app.cliptiffin.ui.components.ClipPicture
 import app.cliptiffin.ui.components.ConfirmDialog
@@ -61,6 +67,7 @@ import app.cliptiffin.ui.components.MainButton
 import app.cliptiffin.ui.components.TonalButton
 import app.cliptiffin.ui.components.clipTitle
 import app.cliptiffin.ui.components.picture
+import app.cliptiffin.ui.components.siteName
 import app.cliptiffin.ui.theme.Corners
 import app.cliptiffin.ui.theme.LargeText
 import app.cliptiffin.ui.theme.Sizes
@@ -86,8 +93,13 @@ fun TranscriptScreen(state: TranscriptUiState, actions: TranscriptActions, modif
         query = ""
         actions.onFind("")
     }
-    // Back ends the find first; only then does it leave the screen.
-    BackHandler(enabled = finding, onBack = closeFind)
+    // Back ends the find first; only then does it leave the screen. Without a text there is no find to end.
+    val found = finding && state is TranscriptUiState.Ready
+    BackHandler(enabled = found, onBack = closeFind)
+    // After Android closed the app the field still has its words, and the new model has to hear them again.
+    LaunchedEffect(state is TranscriptUiState.Ready) {
+        if (state is TranscriptUiState.Ready && finding && query.isNotEmpty() && state.query.isEmpty()) actions.onFind(query)
+    }
     val density = LocalDensity.current
     var barHeight by remember { mutableStateOf(Sizes.readerBar) }
     var bottomHeight by remember { mutableStateOf(Sizes.readerBar) }
@@ -113,7 +125,7 @@ fun TranscriptScreen(state: TranscriptUiState, actions: TranscriptActions, modif
                     barHeight = with(density) { it.height.toDp() }
                 },
             ) {
-                Bar(state, finding, query, actions, onOpenFind = { finding = true }, onQuery = { query = it; actions.onFind(it) }, onClose = if (finding) closeFind else actions.onBack)
+                Bar(state, finding, query, actions, onOpenFind = { finding = true }, onQuery = { query = it; actions.onFind(it) }, onClose = if (found) closeFind else actions.onBack)
                 if (state is TranscriptUiState.Ready && state.query.isNotBlank() && state.matches.isEmpty()) {
                     Text(
                         stringResource(R.string.text_find_none, state.query),
@@ -153,6 +165,8 @@ internal fun Bar(
                     stringResource(R.string.text_find_count, ready.currentMatch + 1, ready.matches.size),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // Said again after "next" and "previous": TalkBack can't see the mark move.
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             ClipIconButton(R.drawable.ic_keyboard_arrow_up, stringResource(R.string.a11y_previous), { actions.onMove(-1) }, enabled = ready.matches.isNotEmpty())
@@ -206,28 +220,37 @@ private fun FindField(query: String, onQuery: (String) -> Unit, modifier: Modifi
     val focus = remember { FocusRequester() }
     // Focus at once: the owner opened the find to type.
     LaunchedEffect(Unit) { focus.requestFocus() }
-    Box(modifier, contentAlignment = Alignment.CenterStart) {
-        if (query.isEmpty()) {
-            Text(stringResource(R.string.text_find_hint), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        BasicTextField(
-            value = query,
-            onValueChange = onQuery,
-            modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-            singleLine = true,
-        )
-    }
+    // The cursor stands behind words that are there already, as after a turn of the phone.
+    var field by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
+    val hint = stringResource(R.string.text_find_hint)
+    BasicTextField(
+        value = field,
+        onValueChange = { new ->
+            val typed = new.text != field.text
+            field = new
+            if (typed) onQuery(new.text)
+        },
+        modifier = modifier.heightIn(min = Sizes.touchTarget).focusRequester(focus),
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+        singleLine = true,
+        decorationBox = { words ->
+            Box(Modifier.heightIn(min = Sizes.touchTarget), contentAlignment = Alignment.CenterStart) {
+                if (field.text.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                words()
+            }
+        },
+    )
 }
 
 @Composable
 private fun Header(state: TranscriptUiState.Ready, onPicture: () -> Unit) {
+    // The picture itself says nothing, so the thing to tap carries the words of the clip page's picture.
+    val label = if (state.row.plays) stringResource(R.string.action_play) else stringResource(R.string.action_watch_in, siteName(state.row.platform))
     val picture = @Composable {
-        ClipPicture(
-            state.row.picture(),
-            Modifier.size(Sizes.readerPicture, Sizes.readerPictureHeight).clickable(onClick = onPicture),
-            shape = MaterialTheme.shapes.small,
-        )
+        Box(Modifier.clickable(role = Role.Button, onClick = onPicture).semantics { contentDescription = label }) {
+            ClipPicture(state.row.picture(), Modifier.size(Sizes.readerPicture, Sizes.readerPictureHeight), shape = MaterialTheme.shapes.small)
+        }
     }
     val words = @Composable {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.inset)) {

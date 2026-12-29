@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import app.cliptiffin.core.AppDispatchers
+import java.io.IOException
 import java.security.GeneralSecurityException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -42,7 +43,11 @@ class ServiceKeyStore(private val store: DataStore<Preferences>, private val cip
         } catch (_: GeneralSecurityException) {
             return@withContext false
         }
-        store.edit { it[KEY] = sealed }
+        try {
+            store.edit { it[KEY] = sealed }
+        } catch (_: IOException) {                                      // a full phone
+            return@withContext false
+        }
         true
     }
 

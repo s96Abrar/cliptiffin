@@ -168,7 +168,9 @@ class GroqTranscriptServiceTest {
 
     @Test
     fun `TC-TRN-3 no connection is OFFLINE, tried twice, and a cut upload too`() = runTest {
-        sound.writeBytes(ByteArray(8_000_000))
+        // More than the kernel's buffers on both ends can take in (about 10 MB). With less, a busy computer can have all of
+        // it "sent" before the server cuts the line, and then the answer is rightly another one.
+        sound.writeBytes(ByteArray(23_000_000))
         assertThat(answer(MockResponse.Builder().onRequestBody(SocketEffect.CloseSocket()).build()).code()).isEqualTo(ErrorCode.OFFLINE)
         assertThat(route.asked).hasSize(1)
         until { server.requestCount > 0 }                               // the server counts after it has cut the line
@@ -258,5 +260,26 @@ class GroqTranscriptServiceTest {
         val seen = listOf(service.toString(), keys.toString(), Outcome.Ok(Unit).toString(), AppError(ErrorCode.SERVICE_KEY_REJECTED).toString(), (answer(MockResponse(code = 401)) as Outcome.Err).toString())
         for (text in seen) assertThat(text).doesNotContain(key)
         assertThat(File(folder.root, "key.preferences_pb").readBytes().decodeToString()).doesNotContain(key)
+    }
+
+    @Test
+    fun `TC-TRN-6 a note says that the sound went out, and only then`() = runTest {
+        val note = File(sound.parentFile, TranscriptService.SENT)
+        keys.write(key)
+        server.close()
+        assertThat(service.transcribe(sound, null).code()).isEqualTo(ErrorCode.OFFLINE)
+        assertThat(note.exists()).isFalse()
+    }
+
+    @Test
+    fun `TC-TRN-6 a note stands beside the sound while the answer is waited for`() = runTest {
+        keys.write(key)
+        server.enqueue(MockResponse.Builder().onResponseStart(SocketEffect.Stall).build())
+        val note = File(sound.parentFile, TranscriptService.SENT)
+        val work = launch(Dispatchers.Unconfined) { service.transcribe(sound, null) }
+        assertThat(server.takeRequest(5, TimeUnit.SECONDS)).isNotNull()
+        until { note.exists() }
+        work.cancelAndJoin()
+        assertThat(note.exists()).isTrue()
     }
 }

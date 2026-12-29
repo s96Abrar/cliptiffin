@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
@@ -96,18 +97,22 @@ fun SmallTonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Mod
     )
 }
 
-/** The brief's TextButton: words without a container. [danger] is for the button that removes something. */
+/**
+ * The brief's TextButton: words without a container. [danger] is for the button that removes something.
+ * [flushStart]: its words begin on the edge of the text above it, and it is touched as far as before.
+ */
 @Composable
-fun PlainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null, danger: Boolean = false, enabled: Boolean = true) {
+fun PlainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null, danger: Boolean = false, enabled: Boolean = true, flushStart: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     ClipButton(
         text = text,
         onClick = onClick,
-        modifier = modifier,
+        // Moved, not narrowed: the pill that shows the press keeps its room around the words.
+        modifier = if (flushStart) modifier.offset(x = -PLAIN_SIDE) else modifier,
         icon = icon,
         enabled = enabled,
         minHeight = Sizes.button,
-        sidePadding = 16.dp,
+        sidePadding = PLAIN_SIDE,
         style = MaterialTheme.typography.labelLarge,
         colors = buttonColors(Color.Transparent, if (danger) colors.error else colors.onSurface, disabledContainer = Color.Transparent),
     )
@@ -139,6 +144,8 @@ fun RemoveButton(text: String, support: String, onClick: () -> Unit, modifier: M
 fun ClipIconButton(@DrawableRes icon: Int, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     IconButton(onClick, modifier.size(Sizes.touchTarget), enabled) { Icon(painterResource(icon), description, Modifier.size(Sizes.icon)) }
 }
+
+private val PLAIN_SIDE = 16.dp
 
 @Composable
 private fun ClipButton(

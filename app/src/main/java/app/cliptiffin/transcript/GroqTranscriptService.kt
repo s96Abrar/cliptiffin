@@ -104,7 +104,10 @@ class GroqTranscriptService(
                 .addFormDataPart("timestamp_granularities[]", "segment")
                 .apply { if (language != null) addFormDataPart("language", language.substringBefore('-')) }
                 .build(),
-        )
+        ) {
+            // Written down before the answer: the app can be killed while it waits.
+            runCatching { File(audio.parentFile, TranscriptService.SENT).createNewFile() }
+        }
         val request = Request.Builder().url(TRANSCRIPTIONS).header(AUTHORIZATION, "Bearer $key").post(body).build()
         return try {
             Sent.Answer(http.ask(request, ::read))
@@ -116,7 +119,7 @@ class GroqTranscriptService(
     }
 
     /** Knows how far it got. One shot: OkHttp then never sends it a second time by itself. */
-    private class WatchedBody(private val real: RequestBody) : RequestBody() {
+    private class WatchedBody(private val real: RequestBody, private val whenDone: () -> Unit) : RequestBody() {
         @Volatile var begun = false
         @Volatile var done = false
         override fun contentType() = real.contentType()
@@ -127,6 +130,7 @@ class GroqTranscriptService(
             real.writeTo(sink)
             sink.flush()
             done = true
+            whenDone()
         }
     }
 

@@ -1,5 +1,8 @@
 package app.cliptiffin.transcript
 
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.core.DataStore
+import java.io.IOException
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import app.cliptiffin.core.AppDispatchers
 import app.cliptiffin.fakes.FakeCipher
@@ -54,5 +57,15 @@ class ServiceKeyStoreTest {
         cipher.refuses = true
         assertThat(keys.write("gsk_second_one")).isFalse()
         assertThat(keys.read()).isEqualTo("gsk_first_one")
+    }
+
+    @Test
+    fun `a full phone stores nothing and says so`() = runTest {
+        // A folder where the file should be: nothing can be written there.
+        val full = File(folder.newFolder("full"), "key.preferences_pb")
+        val store = object : DataStore<Preferences> by PreferenceDataStoreFactory.create(scope = scope, produceFile = { full }) {
+            override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences = throw IOException("No space left on device")
+        }
+        assertThat(ServiceKeyStore(store, cipher, inline).write("gsk_first_one")).isFalse()
     }
 }

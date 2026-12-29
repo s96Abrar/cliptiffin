@@ -125,4 +125,15 @@ class TranscriptViewModelTest {
         page.find("49999")
         assertThat(page.ready { it.matches.isNotEmpty() }.matches).containsExactly(49_999)
     }
+
+    @Test
+    fun `saved although the page is new and has not read its text yet`() = rigTest { rig ->
+        val page = rig.reader(rig.withText(1))
+        val to = Uri.parse("content://files/10")
+        val out = ByteArrayOutputStream()
+        shadowOf(rig.context.contentResolver).registerOutputStream(to, out)
+        // As after Android closed the app behind the picker: nobody has looked at the state yet.
+        page.saveAs(to, srt = false)
+        app.cliptiffin.testing.until { out.size() > 0 }
+    }
 }

@@ -1,5 +1,8 @@
 package app.cliptiffin.ui.transcript
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -116,5 +119,22 @@ class TextHelpSheetTest {
         val between = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().map { it.boundsInRoot }
             .filter { it.top >= terms.bottom && it.top < agree.top }
         assertThat(between).isEmpty()
+    }
+
+    @Test
+    fun `TC-TRN-8 step A, the second button is as wide as the first`() {
+        body(ServiceUiState.Explain, actions = TextHelpActions(onPasteText = {}))
+        val main = compose.onNodeWithText(text(R.string.help_a_setup)).getUnclippedBoundsInRoot()
+        val second = compose.onNodeWithText(text(R.string.help_a_paste)).getUnclippedBoundsInRoot()
+        assertThat(second.left to second.right).isEqualTo(main.left to main.right)
+    }
+
+    @Test
+    fun `TC-TRN-8 the data terms begin where the consent begins, and can be touched`() {
+        body(key(KeyCheck.EMPTY))
+        val consent = compose.onNodeWithText(text(R.string.help_b_consent), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val words = compose.onNodeWithText(text(R.string.help_b_terms), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertThat(words.left.value).isWithin(0.5f).of(consent.left.value)
+        compose.onNodeWithText(text(R.string.help_b_terms)).assertTouchHeightIsEqualTo(48.dp)
     }
 }

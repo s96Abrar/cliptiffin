@@ -7,7 +7,9 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.cliptiffin.Look
+import app.cliptiffin.core.Platform
 import app.cliptiffin.core.TranscriptSource
+import app.cliptiffin.data.ClipRow
 import app.cliptiffin.data.FoundIn
 import app.cliptiffin.data.SearchHit
 import app.cliptiffin.data.TranscriptView
@@ -104,9 +106,11 @@ class Phase8PicturesTest {
         Segment(28_500, 31_000, "Thanks for watching, see you next time"),
     )
 
-    private fun reader(query: String = "", matches: List<Int> = emptyList()) = TranscriptUiState.Ready(
-        Samples.ridge, TranscriptView("en", TranscriptSource.CAPTIONS, lines), hasTimes = true, showTimes = true, query = query, matches = matches,
-        currentMatch = if (matches.isEmpty()) -1 else 0, linesOpen = false, startLine = 0,
+    private fun reader(query: String = "", matches: List<Int> = emptyList(), row: ClipRow = Samples.ridge) = TranscriptUiState.Ready(
+        row, TranscriptView("en", TranscriptSource.CAPTIONS, lines), hasTimes = true, showTimes = true, query = query, matches = matches,
+        currentMatch = if (matches.isEmpty()) -1 else 0,
+        // As the ViewModel has it: only a line of a YouTube clip opens something, and only that time stands in a pill.
+        linesOpen = row.platform == Platform.YOUTUBE, startLine = 0,
     )
 
     private val actions = TranscriptActions()
@@ -114,6 +118,11 @@ class Phase8PicturesTest {
     @Test
     fun `TC-UI-1 reader`() = compose.matchesLooks("reader", Look.everywhere) {
         Box(Modifier.fillMaxSize()) { TranscriptScreen(reader(), actions) }
+    }
+
+    @Test
+    fun `TC-UI-1 reader of a Facebook clip`() = compose.matchesLooks("reader-facebook", listOf(Look.LIGHT)) {
+        Box(Modifier.fillMaxSize()) { TranscriptScreen(reader(row = Samples.ridge.copy(platform = Platform.FACEBOOK)), actions) }
     }
 
     @Test

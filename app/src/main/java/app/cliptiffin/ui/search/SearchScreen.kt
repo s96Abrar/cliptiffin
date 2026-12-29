@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,6 +35,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
@@ -67,15 +72,25 @@ import app.cliptiffin.ui.theme.clipColors
 /** S-08: search by a title, an author, or what was said. [onOpen] gets the hit that was tapped. */
 @Composable
 fun SearchScreen(state: SearchUiState, onType: (String) -> Unit, onOpen: (SearchHit) -> Unit, onClearRecent: () -> Unit, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    // With the cursor behind the words, also when the screen opens with some or the phone was turned.
+    var field by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(state.query, TextRange(state.query.length))) }
+    val change = { new: TextFieldValue ->
+        val typed = new.text != field.text
+        field = new
+        if (typed) onType(new.text)
+    }
+    val put = { words: String -> change(TextFieldValue(words, TextRange(words.length))) }
+    // Above the keyboard: the last result must still be reachable while it is up.
+    Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.widthIn(max = Sizes.maxContent).fillMaxSize()) {
-            SearchField(state, onType, onBack)
+            SearchField(field, change, { put("") }, onBack)
             val hits = state.hits
             when {
-                hits == null -> Recent(state, onType, onClearRecent)
+                hits == null -> Recent(state, put, onClearRecent)
                 hits.isEmpty() && !state.searching -> EmptyState(
                     title = stringResource(R.string.search_none_title, state.hitsFor),
                     body = stringResource(R.string.search_none_body),
+                    edge = Spacing.screenEdge,
                 )
                 hits.isNotEmpty() -> Hits(state, hits, onOpen)
             }
@@ -84,8 +99,7 @@ fun SearchScreen(state: SearchUiState, onType: (String) -> Unit, onOpen: (Search
 }
 
 @Composable
-private fun SearchField(state: SearchUiState, onType: (String) -> Unit, onBack: () -> Unit) {
-    var text by rememberSaveable { mutableStateOf(state.query) }
+private fun SearchField(field: TextFieldValue, onChange: (TextFieldValue) -> Unit, onClear: () -> Unit, onBack: () -> Unit) {
     var focused by rememberSaveable { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     // The keyboard comes up when the screen opens, and not again after a return to it.
@@ -95,31 +109,32 @@ private fun SearchField(state: SearchUiState, onType: (String) -> Unit, onBack: 
             focus.requestFocus()
         }
     }
-    val change = { new: String ->
-        text = new
-        onType(new)
-    }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Spacing.screenEdge, vertical = Spacing.small).height(Sizes.searchField)
             .clip(Corners.full).background(MaterialTheme.clipColors.raised).padding(start = Spacing.inset, end = Spacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ClipIconButton(R.drawable.ic_arrow_back, stringResource(R.string.a11y_back), onBack)
-        Box(Modifier.weight(1f).padding(horizontal = Spacing.small), contentAlignment = Alignment.CenterStart) {
-            if (text.isEmpty()) {
-                Text(stringResource(R.string.lib_search_hint), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            BasicTextField(
-                value = text,
-                onValueChange = change,
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false),
-                keyboardActions = KeyboardActions.Default,
-            )
-        }
-        if (text.isNotEmpty()) ClipIconButton(R.drawable.ic_close, stringResource(R.string.a11y_clear), { change("") })
+        val hint = stringResource(R.string.lib_search_hint)
+        BasicTextField(
+            value = field,
+            onValueChange = onChange,
+            // As tall as the pill: a tap above or below the words is a tap on the field.
+            modifier = Modifier.weight(1f).fillMaxHeight().padding(horizontal = Spacing.small).focusRequester(focus),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false),
+            keyboardActions = KeyboardActions.Default,
+            // The hint is drawn inside the field, so that TalkBack reads it as the field's name.
+            decorationBox = { words ->
+                Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
+                    if (field.text.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    words()
+                }
+            },
+        )
+        if (field.text.isNotEmpty()) ClipIconButton(R.drawable.ic_close, stringResource(R.string.a11y_clear), onClear)
     }
 }
 
@@ -134,7 +149,7 @@ private fun Recent(state: SearchUiState, onType: (String) -> Unit, onClearRecent
     }
     Column(Modifier.fillMaxSize().padding(horizontal = Spacing.screenEdge)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            GroupHeading(stringResource(R.string.search_recent), Modifier.weight(1f))
+            GroupHeading(stringResource(R.string.search_recent), Modifier.weight(1f), inset = 0.dp)
             PlainButton(stringResource(R.string.search_clear_recent), onClearRecent)
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(Sizes.choiceGap)) {

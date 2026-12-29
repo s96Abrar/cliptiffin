@@ -166,12 +166,16 @@ class TranscriptViewModel(
     }
 
     fun saveAs(to: Uri, srt: Boolean) {
-        val ready = state.value as? TranscriptUiState.Ready ?: return
+        val clip = clipId
+        val times = showTimes.value
+        val shown = (state.value as? TranscriptUiState.Ready)?.transcript?.segments
         appScope.launch(dispatchers.io) {
             val done = try {
-                val text = if (srt) TranscriptExporter.toSrt(ready.transcript.segments) else TranscriptExporter.toTxt(ready.transcript.segments, ready.showTimes)
+                // Read here and not from the screen: after Android closed the app behind the picker, the screen is still empty.
+                val lines = shown ?: transcripts.transcript(clip).first()?.segments
+                val text = lines?.let { if (srt) TranscriptExporter.toSrt(it) else TranscriptExporter.toTxt(it, times) }
                 // "wt": cuts off what is left of a longer file that is overwritten.
-                files.openOutputStream(to, "wt")?.use { it.write(text.encodeToByteArray()) } != null
+                text != null && files.openOutputStream(to, "wt")?.use { it.write(text.encodeToByteArray()) } != null
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

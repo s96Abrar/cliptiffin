@@ -72,7 +72,7 @@ private fun Explain(actions: TextHelpActions) {
         stringResource(R.string.help_a_title),
         buttons = {
             MainButton(stringResource(R.string.help_a_setup), actions.onSetUp)
-            actions.onPasteText?.let { TonalButton(stringResource(R.string.help_a_paste), it, large = true) }
+            actions.onPasteText?.let { TonalButton(stringResource(R.string.help_a_paste), it, Modifier.fillMaxWidth(), large = true) }
             PlainButton(stringResource(R.string.action_not_now), actions.onClose)
         },
     ) {
@@ -158,7 +158,7 @@ private fun EnterKey(state: ServiceUiState.EnterKey, fromSettings: Boolean, acti
             colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outline),
         )
         Text(stringResource(R.string.help_b_consent), Modifier.padding(top = Spacing.large), style = MaterialTheme.typography.bodyMedium)
-        PlainButton(stringResource(R.string.help_b_terms), actions.onTerms)
+        PlainButton(stringResource(R.string.help_b_terms), actions.onTerms, flushStart = true)
         // Directly under the consent and the terms: the one tap that agrees.
         MainButton(
             stringResource(if (fromSettings) R.string.help_b_agree_settings else R.string.help_b_agree_get),

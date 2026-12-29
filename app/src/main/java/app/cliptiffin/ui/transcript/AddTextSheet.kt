@@ -79,7 +79,7 @@ internal fun AddTextBody(
         stringResource(R.string.addtext_title),
         buttons = {
             MainButton(stringResource(R.string.addtext_save), onSave, enabled = !state.reading)
-            TonalButton(stringResource(R.string.addtext_pick), onPick, icon = R.drawable.ic_file_open, large = true)
+            TonalButton(stringResource(R.string.addtext_pick), onPick, Modifier.fillMaxWidth(), icon = R.drawable.ic_file_open, large = true)
         },
     ) {
         Text(stringResource(R.string.addtext_body), Modifier.padding(bottom = Spacing.item), style = MaterialTheme.typography.bodyMedium)

@@ -62,6 +62,8 @@ class TranscriptJob(
 ) {
     suspend fun run(job: JobEntity, clip: ClipEntity, workDir: File, onProgress: (EngineProgress) -> Unit): TranscriptOutcome = withContext(dispatchers.io) {
         if (db.transcripts().idOfClip(clip.id) != null) return@withContext store(job, null, TranscriptSource.CAPTIONS, emptyList())
+        // The sound went out and the job was cut off before the answer: the service may have counted it, so the owner decides.
+        if (File(workDir, TranscriptService.SENT).exists()) return@withContext failed(ErrorCode.TRANSCRIBE_FAILED)
         if (!job.needsMedia) {
             onProgress(EngineProgress(null, JobStage.FETCHING))
             val found = when (val answer = engine.captions(clip.canonicalUrl, languages(), workDir)) {

@@ -1,5 +1,6 @@
 package app.cliptiffin.ui.transcript
 
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
@@ -68,5 +69,13 @@ class AddTextSheetTest {
         sheet(AddTextUiState(askReplace = true))
         compose.onNodeWithText(text(R.string.action_cancel)).performClick()
         assertThat(replies).containsExactly(false)
+    }
+
+    @Test
+    fun `S-12 add text, the two buttons are equally wide`() {
+        sheet(AddTextUiState())
+        val save = compose.onNodeWithText(text(R.string.addtext_save)).getUnclippedBoundsInRoot()
+        val pick = compose.onNodeWithText(text(R.string.addtext_pick)).getUnclippedBoundsInRoot()
+        assertThat(pick.right - pick.left).isEqualTo(save.right - save.left)
     }
 }

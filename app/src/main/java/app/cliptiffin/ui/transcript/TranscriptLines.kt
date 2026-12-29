@@ -25,11 +25,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.cliptiffin.R
 import app.cliptiffin.transcript.Highlights
@@ -65,13 +68,22 @@ fun TranscriptLines(
     // The language chooses the shapes of some letters, and how TalkBack reads them.
     val locales = remember(state.transcript.language) { state.transcript.language?.let(::LocaleList) }
     val style = MaterialTheme.typography.bodyLarge.copy(localeList = locales)
+    // One width for all times, that of the latest one, so that every line's words begin on the same edge.
+    val measurer = rememberTextMeasurer()
+    val timeStyle = MaterialTheme.typography.labelMedium
+    val density = LocalDensity.current
+    val timeWidth = remember(lines, timeStyle, density) {
+        val latest = clockText(lines.maxOfOrNull { it.startMs }?.coerceAtLeast(0) ?: 0)
+        val words = with(density) { measurer.measure(latest, timeStyle, maxLines = 1).size.width.toDp() }
+        maxOf(Sizes.timePillWidth, words + Spacing.small * 2)
+    }
     SelectionContainer(modifier) {
         LazyColumn(Modifier.fillMaxSize().testTag(LINES), list, padding) {
             item(key = "header") { DisableSelection(header) }
             items(lines.size, contentType = { "line" }) { index ->
                 val line = lines[index]
                 val places = remember(line.text, state.query) { Highlights.ofPart(line.text, state.query) }
-                Line(line, state, onLine) { inside -> MarkedText(line.text, places, if (index == current) Mark.CURRENT else Mark.STORED, style, inside) }
+                Line(line, state, onLine, timeWidth) { inside -> MarkedText(line.text, places, if (index == current) Mark.CURRENT else Mark.STORED, style, inside) }
             }
         }
     }
@@ -82,7 +94,7 @@ fun TranscriptLines(
 fun rememberLinesState(state: TranscriptUiState.Ready): LazyListState = rememberLazyListState(if (state.startLine == 0) 0 else state.startLine + HEADER)
 
 @Composable
-private fun Line(line: Segment, state: TranscriptUiState.Ready, onLine: (Segment) -> Unit, words: @Composable (Modifier) -> Unit) {
+private fun Line(line: Segment, state: TranscriptUiState.Ready, onLine: (Segment) -> Unit, timeWidth: Dp, words: @Composable (Modifier) -> Unit) {
     val hasTime = line.startMs >= 0
     val opens = hasTime && state.linesOpen
     val resources = LocalResources.current
@@ -95,13 +107,13 @@ private fun Line(line: Segment, state: TranscriptUiState.Ready, onLine: (Segment
     } else if (LargeText.stacks) {
         // Beside a large time there would be room for one word.
         Column(row, verticalArrangement = Arrangement.spacedBy(Spacing.inset)) {
-            if (hasTime) Time(line.startMs, opens)
+            if (hasTime) Time(line.startMs, opens, timeWidth)
             words(Modifier.fillMaxWidth())
         }
     } else {
         Row(row, horizontalArrangement = Arrangement.spacedBy(Spacing.item)) {
             // A line without a time among others that have one keeps its place.
-            Box(Modifier.widthIn(min = Sizes.timePillWidth)) { if (hasTime) Time(line.startMs, opens) }
+            Box(Modifier.widthIn(min = timeWidth)) { if (hasTime) Time(line.startMs, opens, timeWidth) }
             words(Modifier.weight(1f))
         }
     }
@@ -109,10 +121,10 @@ private fun Line(line: Segment, state: TranscriptUiState.Ready, onLine: (Segment
 
 /** Not read by TalkBack: the action of the line says it, in words. */
 @Composable
-private fun Time(ms: Long, inPill: Boolean) = DisableSelection {
+private fun Time(ms: Long, inPill: Boolean, width: Dp) = DisableSelection {
     val pill = if (inPill) Modifier.clip(Corners.full).background(MaterialTheme.colorScheme.surfaceContainerHigh) else Modifier
     Box(
-        Modifier.clearAndSetSemantics { }.widthIn(min = Sizes.timePillWidth).heightIn(min = Sizes.timePillHeight).then(pill).padding(horizontal = if (inPill) Spacing.small else 0.dp),
+        Modifier.clearAndSetSemantics { }.widthIn(min = width).heightIn(min = Sizes.timePillHeight).then(pill).padding(horizontal = if (inPill) Spacing.small else 0.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(clockText(ms), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, maxLines = 1)

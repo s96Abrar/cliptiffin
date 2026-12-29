@@ -1,5 +1,10 @@
 package app.cliptiffin.ui.transcript
 
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,11 +51,13 @@ class TranscriptScreenTest {
         onCopy = { calls += "copy" }, onShare = { calls += "share" }, onGetText = { calls += "get" },
     )
 
+    private val restoration by lazy { StateRestorationTester(compose) }
+
     private fun screen(new: TranscriptUiState) {
         state = new
         if (!shown) {
             shown = true
-            compose.setContent {
+            restoration.setContent {
                 ClipTiffinTheme(darkTheme = false, reducedMotion = true) { TranscriptScreen(state, actions) }
             }
         }
@@ -148,5 +155,49 @@ class TranscriptScreenTest {
             screen(ready(transcript))
             compose.onNodeWithText(line).assertExists()
         }
+    }
+
+    @Test
+    fun `S-04 after a turn the cursor is behind the words, and a new page hears them`() {
+        screen(ready())
+        compose.onNodeWithContentDescription(text(R.string.a11y_find)).performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("lin")
+        finds.clear()
+        // The state still has no query, as after Android closed the app: the model is new.
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        assertThat(finds).containsExactly("lin")
+        compose.onNode(hasSetTextAction()).performTextInput("e")
+        assertThat(finds).containsExactly("lin", "line").inOrder()
+    }
+
+    @Test
+    fun `S-04 the text goes while finding, and back still leaves`() {
+        screen(ready())
+        compose.onNodeWithContentDescription(text(R.string.a11y_find)).performClick()
+        screen(TranscriptUiState.Missing)
+        compose.onNodeWithContentDescription(text(R.string.a11y_back)).performClick()
+        assertThat(calls).containsExactly("back")
+    }
+
+    @Test
+    fun `S-04 the picture tells TalkBack what a tap does`() {
+        screen(ready())
+        compose.onNodeWithContentDescription(context.getString(R.string.action_watch_in, "YouTube")).assertHasClickAction()
+    }
+
+    @Test
+    fun `S-04 the words line up, also past the first hour`() {
+        val long = listOf(Segment(4_000, 5_000, "near the start"), Segment(36_123_000, 36_124_000, "ten hours in"))
+        screen(ready(TranscriptView("en", TranscriptSource.CAPTIONS, long)))
+        val lefts = long.map { compose.onNodeWithText(it.text, useUnmergedTree = true).getUnclippedBoundsInRoot().left }
+        assertThat(lefts[0]).isEqualTo(lefts[1])
+    }
+
+    @Test
+    fun `S-04 the find field is big enough to touch`() {
+        screen(ready())
+        compose.onNodeWithContentDescription(text(R.string.a11y_find)).performClick()
+        compose.onNode(hasSetTextAction()).assertHeightIsAtLeast(48.dp)
     }
 }
