@@ -43,9 +43,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** What a tap on a line does. */
-enum class LineTarget { STORED_COPY, YOUTUBE, NOTHING }
-
 /** S-04. */
 sealed interface TranscriptUiState {
     data object Loading : TranscriptUiState
@@ -55,20 +52,19 @@ sealed interface TranscriptUiState {
     data object Missing : TranscriptUiState
 
     /**
-     * [hasTimes]: false hides the pills, "Hide times" and "Save as .srt". [matches] are the numbers of the lines that have [query];
+     * [hasTimes]: false hides the pills, "Hide times" and "Save as .srt". [linesOpen]: a tap on a line opens YouTube at that second;
+     * Facebook has no such address, and another app can't be told where to begin in a file. [matches] are the numbers of the lines that have [query];
      * [currentMatch] is a place in that list, or -1. [startLine] is where the list begins when it is drawn for the first time.
      */
     data class Ready(
         val row: ClipRow, val transcript: TranscriptView, val hasTimes: Boolean, val showTimes: Boolean, val query: String, val matches: List<Int>,
-        val currentMatch: Int, val linesOpen: LineTarget, val startLine: Int,
+        val currentMatch: Int, val linesOpen: Boolean, val startLine: Int,
     ) : TranscriptUiState
 }
 
 class TranscriptViewModel(
     private val asked: Long,
-    /** From the player: the time that is heard. */
-    private val atMs: Long?,
-    /** From a search result: the number of the line. It counts before [atMs], and also works for a text without times. */
+    /** From a search result: the number of the line. It also works for a text without times. */
     private val line: Int?,
     private val clips: ClipRepository,
     private val transcripts: TranscriptRepository,
@@ -118,7 +114,7 @@ class TranscriptViewModel(
                 TranscriptUiState.Ready(
                     clip.row, text.view, text.hasTimes, times && text.hasTimes, finding.query, lines,
                     currentMatch = if (lines.isEmpty()) -1 else (finding.match ?: 0).coerceIn(lines.indices),
-                    linesOpen = targetOf(clip, text.hasTimes), startLine = startLine(text.view.segments, line, atMs),
+                    linesOpen = text.hasTimes && clip.row.platform == Platform.YOUTUBE, startLine = startLine(text.view.segments, line),
                 )
             }
         }
@@ -149,7 +145,7 @@ class TranscriptViewModel(
         saved[TIMES] = !showTimes.value
     }
 
-    /** For a line of a clip that isn't stored: its site, at that second. Null when nothing can open it. */
+    /** For a tapped line: YouTube at that second. Null when nothing can open it. */
     suspend fun openOutside(startMs: Long): Intent? = finished.open(clipId, atSeconds = (startMs / 1000).toInt())
 
     suspend fun notOpened() = finished.notOpened(clipId)
@@ -205,18 +201,5 @@ class TranscriptViewModel(
     }
 }
 
-/** A stored copy plays from there; YouTube opens at the second; Facebook has no such address. */
-internal fun targetOf(clip: ClipView, hasTimes: Boolean): LineTarget = when {
-    !hasTimes -> LineTarget.NOTHING
-    clip.video != null || clip.audio != null -> LineTarget.STORED_COPY
-    clip.row.platform == Platform.YOUTUBE -> LineTarget.YOUTUBE
-    else -> LineTarget.NOTHING
-}
-
-/** [line] if there is one, else the last line that has begun at [atMs]. */
-internal fun startLine(lines: List<Segment>, line: Int?, atMs: Long?): Int = when {
-    lines.isEmpty() -> 0
-    line != null -> line.coerceIn(lines.indices)
-    atMs != null -> lines.indexOfLast { it.startMs in 0..atMs }.coerceAtLeast(0)
-    else -> 0
-}
+/** [line] of a search result, else the first. */
+internal fun startLine(lines: List<Segment>, line: Int?): Int = if (lines.isEmpty() || line == null) 0 else line.coerceIn(lines.indices)

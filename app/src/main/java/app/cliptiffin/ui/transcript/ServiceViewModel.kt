@@ -32,6 +32,9 @@ enum class KeyCheck { EMPTY, WRONG_FORMAT, CHECKING, WORKS, REJECTED, NOT_REACHE
 sealed interface ServiceUiState {
     data object Explain : ServiceUiState
 
+    /** All is set up: close the sheet. */
+    data object Done : ServiceUiState
+
     /** [ending]: the last 4 characters of the code, the only part of it that a screen ever gets. */
     data class EnterKey(val opened: Boolean, val clipboardHasText: Boolean, val check: KeyCheck, val ending: String = "") : ServiceUiState
 }
@@ -59,7 +62,21 @@ class ServiceViewModel(
     private var checking: Job? = null
 
     init {
-        viewModelScope.launch { shown.value = if (settings.settings.first().serviceSetupStarted) start() else ServiceUiState.Explain }
+        viewModelScope.launch {
+            val now = settings.settings.first()
+            val clip = asked?.let(moved::current)
+            val rejected = clip != null && jobs.observe().first().any { it.clipId == clip && it.type == JobType.TRANSCRIPT && it.error?.code == ErrorCode.SERVICE_KEY_REJECTED }
+            shown.value = when {
+                // Set up meanwhile for another clip: this one is simply asked for again.
+                clip != null && !rejected && now.consentedService == ServiceId.GROQ && keys.read() != null -> {
+                    appScope.launch { jobs.enqueue(clip, JobType.TRANSCRIPT) }
+                    ServiceUiState.Done
+                }
+                // "Check code": what is missing is a new one.
+                rejected || now.serviceSetupStarted -> start()
+                else -> ServiceUiState.Explain
+            }
+        }
     }
 
     private fun start() = ServiceUiState.EnterKey(opened = saved[OPENED] ?: false, clipboardHasText = false, check = KeyCheck.EMPTY)
@@ -105,13 +122,13 @@ class ServiceViewModel(
     }
 
     /** "Agree and get text", or "Agree and turn on". The only place that stores the key and the consent. */
-    fun agree(onDone: () -> Unit) {
+    fun agree() {
         val key = pasted ?: return
         pasted = null                                                    // a second tap does nothing
         viewModelScope.launch {
             // In the app's scope: leaving right after the tap must not lose half of it.
             val stored = withContext(appScope.coroutineContext) { keepAndGo(key) }
-            if (stored) onDone() else {
+            if (stored) shown.value = ServiceUiState.Done else {
                 change { it.copy(check = KeyCheck.EMPTY, ending = "") }
                 messages.show(Words.text(R.string.err_unknown_title))
             }

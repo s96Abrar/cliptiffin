@@ -104,5 +104,5 @@ private fun refusal(code: ErrorCode): String {
 }
 
 /** Plain text only: anything else on the clipboard could make another app hand out a file. */
-internal fun pastedText(context: Context): String? =
-    context.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.take(SaveViewModel.MOST_TEXT)?.toString()
+internal fun pastedText(context: Context, most: Int = SaveViewModel.MOST_TEXT): String? =
+    context.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.take(most)?.toString()

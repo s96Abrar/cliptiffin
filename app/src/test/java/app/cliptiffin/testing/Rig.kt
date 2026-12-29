@@ -124,15 +124,15 @@ class Rig {
     fun <T : ViewModel> page(model: T): T = model.also { pages += it }
 
     fun library(saved: SavedStateHandle = SavedStateHandle()) = page(LibraryViewModel(clips, jobs, finished, deleted, messages, network, details, appScope, saved))
-    fun clipPage(id: Long) = page(ClipViewModel(id, clips, finished, deleted, messages, moved, network, media, jobs, settings, transcripts, keys, progress, jobDetails, appScope))
+    fun clipPage(id: Long) = page(ClipViewModel(id, clips, finished, deleted, messages, moved, network, media, jobs, settings, transcripts, progress, jobDetails, appScope))
     fun save(saved: SavedStateHandle = SavedStateHandle()) = page(SaveViewModel(clips, settings, network, finished, moved, appScope, saved))
 
     fun sharePage(id: Long, first: ShareKind? = null) = page(ShareViewModel(id, first, clips, media, jobs, shareOut, messages, moved, dispatchers, appScope))
 
     fun serviceSheet(id: Long?, saved: SavedStateHandle = SavedStateHandle()) = page(ServiceViewModel(id, service, keys, settings, jobs, moved, messages, saved, appScope))
     fun addText(id: Long) = page(AddTextViewModel(id, transcripts, jobs, context.contentResolver, messages, moved, dispatchers, appScope))
-    fun reader(id: Long, atMs: Long? = null, line: Int? = null, saved: SavedStateHandle = SavedStateHandle()) =
-        page(TranscriptViewModel(id, atMs, line, clips, transcripts, jobs, finished, context.contentResolver, messages, moved, dispatchers, saved, appScope))
+    fun reader(id: Long, line: Int? = null, saved: SavedStateHandle = SavedStateHandle()) =
+        page(TranscriptViewModel(id, line, clips, transcripts, jobs, finished, context.contentResolver, messages, moved, dispatchers, saved, appScope))
     fun searchPage(saved: SavedStateHandle = SavedStateHandle(), pause: suspend () -> Unit = { }) = page(SearchViewModel(SearchRepository(db), settings, saved, appScope, pause))
 
     /** [n]: 1 to 9. Saved [n] minutes ago, so 1 is the newest. */

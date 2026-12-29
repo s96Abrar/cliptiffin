@@ -111,6 +111,9 @@ class SearchViewModelTest {
         rig.transcripts.remove(clip)
         page.refresh()
         page.state.first { it.hits?.isEmpty() == true }
-        assertThat(rig.searchPage(saved).state.value.query).isEqualTo("soak")
+        // It searches at once. Wait for that: the database closes with the test.
+        val again = rig.searchPage(saved)
+        assertThat(again.state.value.query).isEqualTo("soak")
+        assertThat(again.found("soak")).isEmpty()
     }
 }

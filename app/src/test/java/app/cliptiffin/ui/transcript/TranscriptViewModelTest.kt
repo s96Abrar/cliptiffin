@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cliptiffin.core.JobType
 import app.cliptiffin.core.Platform
 import app.cliptiffin.core.TranscriptSource
+import app.cliptiffin.data.SlotStatus
 import app.cliptiffin.testing.Rig
 import app.cliptiffin.testing.jobTypes
 import app.cliptiffin.testing.rigTest
@@ -39,7 +40,7 @@ class TranscriptViewModelTest {
         assertThat(rig.reader(1, saved = saved).ready().showTimes).isFalse()
 
         val plain = rig.reader(rig.withText(2, segments = listOf(Segment(-1, -1, "no time")))).ready()
-        assertThat(Triple(plain.hasTimes, plain.showTimes, plain.linesOpen)).isEqualTo(Triple(false, false, LineTarget.NOTHING))
+        assertThat(Triple(plain.hasTimes, plain.showTimes, plain.linesOpen)).isEqualTo(Triple(false, false, false))
     }
 
     @Test
@@ -73,23 +74,22 @@ class TranscriptViewModelTest {
     fun `TC-RDR-2 where a tapped line leads`() = rigTest { rig ->
         rig.install("com.google.android.youtube")
         val youTube = rig.withText(1)
-        assertThat(rig.reader(youTube).ready().linesOpen).isEqualTo(LineTarget.YOUTUBE)
+        val facebook = rig.withText(2, Platform.FACEBOOK)
+        assertThat(rig.reader(youTube).ready().linesOpen).isTrue()
         assertThat(rig.reader(youTube).openOutside(9_999)!!.dataString).isEqualTo("https://www.youtube.com/watch?v=aaaaaaaaaa1&t=9s")
-        assertThat(rig.reader(rig.withText(2, Platform.FACEBOOK)).ready().linesOpen).isEqualTo(LineTarget.NOTHING)
-        for ((n, platform) in listOf(3 to Platform.YOUTUBE, 4 to Platform.FACEBOOK)) {
-            val clip = rig.withText(n, platform)
-            rig.file(clip)
-            assertThat(rig.reader(clip).ready { it.linesOpen == LineTarget.STORED_COPY }).isNotNull()
-        }
+        assertThat(rig.reader(facebook).ready().linesOpen).isFalse()
+        // The same with a file on the phone: the app that plays it can't be told where to begin.
+        rig.file(youTube)
+        rig.file(facebook)
+        assertThat(rig.reader(youTube).ready { page -> page.row.slots.any { it.status == SlotStatus.STORED } }.linesOpen).isTrue()
+        assertThat(rig.reader(facebook).ready { page -> page.row.slots.any { it.status == SlotStatus.STORED } }.linesOpen).isFalse()
     }
 
     @Test
-    fun `it begins at the line of a search result, or at what the player says`() = rigTest { rig ->
+    fun `it begins at the line of a search result`() = rigTest { rig ->
         val clip = rig.withText(1)
-        suspend fun start(atMs: Long? = null, line: Int? = null) = rig.reader(clip, atMs, line).ready().startLine
-        assertThat(start()).isEqualTo(0)
-        assertThat(listOf(start(atMs = 0), start(atMs = 8_999), start(atMs = 9_000), start(atMs = 3_000_000), start(atMs = Long.MAX_VALUE))).containsExactly(0, 1, 2, 2, 3).inOrder()
-        assertThat(listOf(start(line = 2), start(line = 99), start(line = -1), start(atMs = 0, line = 3))).containsExactly(2, 3, 0, 3).inOrder()
+        suspend fun start(line: Int?) = rig.reader(clip, line).ready().startLine
+        assertThat(listOf(start(null), start(2), start(99), start(-1))).containsExactly(0, 2, 3, 0).inOrder()
     }
 
     @Test

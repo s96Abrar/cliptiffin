@@ -63,7 +63,8 @@ class ServiceViewModelTest {
             rig.service.onCheck = { Outcome.Err(AppError(code)) }
             sheet.paste(key)
             assertWithMessage(code.name).that(sheet.enter().check).isEqualTo(check)
-            sheet.agree { error("not agreed") }
+            sheet.agree()
+            assertThat(sheet.enter().check).isEqualTo(check)
         }
         rig.service.onCheck = { Outcome.Ok(Unit) }
         sheet.paste("  $key\n")
@@ -85,15 +86,14 @@ class ServiceViewModelTest {
         val sheet = rig.serviceSheet(one)
         sheet.state.first { it != null }
         sheet.setUp()
-        sheet.agree { error("nothing pasted") }
+        sheet.agree()
         sheet.paste(key)
         sheet.enter(KeyCheck.WORKS)
         assertThat(rig.keys.read()).isNull()
 
-        var done = 0
-        sheet.agree { done++ }
-        sheet.agree { error("a second tap") }
-        until { done == 1 }
+        sheet.agree()
+        sheet.agree()
+        sheet.state.first { it == ServiceUiState.Done }
         assertThat(rig.keys.read()).isEqualTo(key)
         assertThat(rig.settings.settings.first().let { it.consentedService to it.serviceSetupStarted }).isEqualTo(ServiceId.GROQ to false)
         assertThat(rig.jobs.observe().first().associate { it.clipId to it.state }).containsExactly(one, JobState.QUEUED, two, JobState.FAILED)
@@ -107,9 +107,8 @@ class ServiceViewModelTest {
         sheet.setUp()
         sheet.paste(key)
         sheet.enter(KeyCheck.WORKS)
-        var done = false
-        sheet.agree { done = true }
-        until { done }
+        sheet.agree()
+        sheet.state.first { it == ServiceUiState.Done }
         assertThat(rig.consent()).isEqualTo(ServiceId.GROQ)
         assertThat(rig.jobs.observe().first()).isEmpty()
     }
@@ -123,11 +122,11 @@ class ServiceViewModelTest {
         rig.service.onCheck = { slow.await() }
         sheet.paste(key)
         assertThat(sheet.enter().check).isEqualTo(KeyCheck.CHECKING)
-        sheet.agree { error("not checked yet") }
+        sheet.agree()
         sheet.paste("nonsense")
         slow.complete(Outcome.Ok(Unit))
         assertThat(sheet.enter().check).isEqualTo(KeyCheck.WRONG_FORMAT)
-        sheet.agree { error("not a code") }
+        sheet.agree()
         assertThat(rig.keys.read()).isNull()
     }
 
@@ -139,7 +138,7 @@ class ServiceViewModelTest {
         sheet.setUp()
         sheet.paste(key)
         sheet.enter(KeyCheck.WORKS)
-        sheet.agree { error("not stored") }
+        sheet.agree()
         sheet.enter(KeyCheck.EMPTY)
         assertThat(rig.consent()).isEqualTo(ServiceId.NONE)
         assertThat(rig.jobs.observe().first()).isEmpty()
@@ -158,25 +157,21 @@ class ServiceViewModelTest {
     }
 
     @Test
-    fun `set up meanwhile for another clip, so a tap on this box simply asks again`() = rigTest { rig ->
+    fun `set up meanwhile for another clip, so opening the sheet simply asks again`() = rigTest { rig ->
         val clip = rig.clip(1)
-        val page = rig.clipPage(clip)
-        page.state.first { it is app.cliptiffin.ui.clip.ClipUiState.Ready }
-        var help = 0
-        page.getTextHelp { help++ }
-        until { help == 1 }
         rig.keys.write(key)
+        assertThat(rig.serviceSheet(clip).state.first { it != null }).isEqualTo(ServiceUiState.Explain)       // a code alone is no yes
         rig.settings.update { it.copy(consentedService = ServiceId.GROQ) }
-        page.getTextHelp { error("no help needed") }
-        until { rig.jobs.observe().first().size == 1 }
-        assertThat(rig.jobs.observe().first().single().type).isEqualTo(JobType.TRANSCRIPT)
+        assertThat(rig.serviceSheet(clip).state.first { it != null }).isEqualTo(ServiceUiState.Done)
+        until { rig.jobs.observe().first().singleOrNull()?.type == JobType.TRANSCRIPT }
         // Refused: a new one has to be pasted, so step B.
         val id = rig.jobs.observe().first().single().jobId
         rig.db.jobs().start(id, 1)
         rig.db.jobs().fail(id, ErrorCode.SERVICE_KEY_REJECTED, null, null, 1)
-        page.state.first { (it as? app.cliptiffin.ui.clip.ClipUiState.Ready)?.jobs?.values?.singleOrNull()?.error != null }
-        page.getTextHelp { help++ }
-        until { help == 2 }
         assertThat(rig.serviceSheet(clip).enter().check).isEqualTo(KeyCheck.EMPTY)
+        // The Keystore lost it: as if there were none.
+        rig.db.jobs().retry(id, 2)
+        rig.cipher.lost = true
+        assertThat(rig.serviceSheet(clip).state.first { it != null }).isEqualTo(ServiceUiState.Explain)
     }
 }

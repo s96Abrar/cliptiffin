@@ -35,7 +35,7 @@ import org.robolectric.RobolectricTestRunner
 class TranscriptLinesTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun ready(lines: List<Segment>, query: String = "", current: Int = 0, times: Boolean = true, opens: LineTarget = LineTarget.STORED_COPY, start: Int = 0): TranscriptUiState.Ready {
+    private fun ready(lines: List<Segment>, query: String = "", current: Int = 0, times: Boolean = true, opens: Boolean = true, start: Int = 0): TranscriptUiState.Ready {
         val matches = lines.indices.filter { Highlights.ofPart(lines[it].text, query).isNotEmpty() }
         return TranscriptUiState.Ready(
             Samples.redis, TranscriptView("bn", TranscriptSource.CAPTIONS, lines), hasTimes = true, showTimes = times, query = query, matches = matches,
@@ -54,7 +54,7 @@ class TranscriptLinesTest {
         // Only what can be seen exists.
         assertThat(compose.onAllNodes(hasText("line ", substring = true)).fetchSemanticsNodes().size).isLessThan(60)
         val action = compose.onNodeWithText("line 40000.").fetchSemanticsNode().config.getOrNull(SemanticsActions.OnClick)!!
-        assertThat(action.label).isEqualTo("Play from 11 hours 6 minutes")
+        assertThat(action.label).isEqualTo("Open YouTube at 11 hours 6 minutes")
     }
 
     @Test
@@ -71,11 +71,11 @@ class TranscriptLinesTest {
     }
 
     @Test
-    fun `TC-RDR-2 a Facebook clip that isn't stored has lines that do nothing`() {
-        var state by mutableStateOf(ready(many.take(3), opens = LineTarget.NOTHING))
+    fun `TC-RDR-2 a Facebook clip has lines that do nothing`() {
+        var state by mutableStateOf(ready(many.take(3), opens = false))
         compose.setContent { ClipTiffinTheme { TranscriptLines(state, { error("tapped") }) { Text("header") } } }
         compose.onNodeWithText("line 0.").assertHasNoClickAction()
-        state = ready(many.take(3), opens = LineTarget.YOUTUBE)
+        state = ready(many.take(3))
         compose.onNodeWithText("line 0.").assertHasClickAction()
     }
 

@@ -9,6 +9,7 @@ import app.cliptiffin.fakes.FakeCipher
 import app.cliptiffin.fakes.FakeClock
 import app.cliptiffin.fakes.RouteToMockServer
 import app.cliptiffin.testing.fixture
+import app.cliptiffin.testing.until
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import java.io.File
@@ -169,6 +170,8 @@ class GroqTranscriptServiceTest {
     fun `TC-TRN-3 no connection is OFFLINE, tried twice, and a cut upload too`() = runTest {
         sound.writeBytes(ByteArray(8_000_000))
         assertThat(answer(MockResponse.Builder().onRequestBody(SocketEffect.CloseSocket()).build()).code()).isEqualTo(ErrorCode.OFFLINE)
+        assertThat(route.asked).hasSize(1)
+        until { server.requestCount > 0 }                               // the server counts after it has cut the line
         assertThat(server.requestCount).isEqualTo(1)
         server.close()
         assertThat(service.transcribe(sound, null).code()).isEqualTo(ErrorCode.OFFLINE)

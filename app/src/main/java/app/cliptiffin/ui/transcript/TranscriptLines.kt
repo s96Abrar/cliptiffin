@@ -45,7 +45,7 @@ import app.cliptiffin.ui.theme.Spacing
 
 /**
  * The lines of S-04 under [header]. Only what can be seen exists, so 50,000 lines open as fast as ten. The list begins at the
- * line of a search result or of the player, without scrolling there; after a turn or a restart where the owner left it.
+ * line of a search result, without scrolling there; after a turn or a restart where the owner left it.
  * Every line finds its own direction, so a Bangla, an Arabic and an English line can follow each other.
  */
 @Composable
@@ -84,13 +84,9 @@ fun rememberLinesState(state: TranscriptUiState.Ready): LazyListState = remember
 @Composable
 private fun Line(line: Segment, state: TranscriptUiState.Ready, onLine: (Segment) -> Unit, words: @Composable (Modifier) -> Unit) {
     val hasTime = line.startMs >= 0
-    val opens = hasTime && state.linesOpen != LineTarget.NOTHING
+    val opens = hasTime && state.linesOpen
     val resources = LocalResources.current
-    val action = if (opens) {
-        stringResource(if (state.linesOpen == LineTarget.STORED_COPY) R.string.a11y_play_from else R.string.a11y_open_from, spokenTime(resources, line.startMs))
-    } else {
-        null
-    }
+    val action = if (opens) stringResource(R.string.a11y_open_from, spokenTime(resources, line.startMs)) else null
     val row = Modifier.fillMaxWidth()
         .then(if (opens) Modifier.clickable(onClickLabel = action) { onLine(line) }.heightIn(min = Sizes.touchTarget) else Modifier)
         .padding(horizontal = Spacing.screenEdge, vertical = Spacing.small)

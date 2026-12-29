@@ -11,7 +11,6 @@ import app.cliptiffin.core.MediaKind
 import app.cliptiffin.core.NetworkMonitor
 import app.cliptiffin.core.NetworkState
 import app.cliptiffin.core.Platform
-import app.cliptiffin.core.ServiceId
 import app.cliptiffin.core.VideoQuality
 import app.cliptiffin.core.WatchState
 import app.cliptiffin.data.ClipRepository
@@ -26,7 +25,6 @@ import app.cliptiffin.engine.EngineProgress
 import app.cliptiffin.jobs.DownloadItem
 import app.cliptiffin.jobs.JobRepository
 import app.cliptiffin.jobs.slowJobs
-import app.cliptiffin.transcript.ServiceKeyStore
 import app.cliptiffin.ui.components.Messages
 import app.cliptiffin.ui.components.WaitingFor
 import app.cliptiffin.ui.components.Words
@@ -78,7 +76,6 @@ class ClipViewModel(
     private val jobs: JobRepository,
     private val settings: SettingsRepository,
     private val transcripts: TranscriptRepository,
-    private val keys: ServiceKeyStore,
     /** Percentages and details of the running and failed jobs, read only while drawing (TRD section 7.7). */
     val progress: StateFlow<Map<Long, EngineProgress>>,
     val details: StateFlow<Map<Long, String>>,
@@ -134,23 +131,6 @@ class ClipViewModel(
         } else {
             val quality = ready.quality.takeIf { type == JobType.VIDEO }
             appScope.launch { jobs.enqueue(clip, type, quality) }
-        }
-    }
-
-    /**
-     * A tap on a Text box that failed for want of a code. Groq may have been set up meanwhile for another clip: then this one
-     * is simply asked for again. Otherwise S-12 opens; after "code not accepted" at the step where a new one is pasted.
-     */
-    fun getTextHelp(onHelp: () -> Unit) {
-        val clip = id.value
-        val rejected = (state.value as? ClipUiState.Ready)?.jobs?.get(JobType.TRANSCRIPT)?.error?.code == ErrorCode.SERVICE_KEY_REJECTED
-        viewModelScope.launch {
-            if (!rejected && settings.settings.first().consentedService == ServiceId.GROQ && keys.read() != null) {
-                appScope.launch { jobs.enqueue(clip, JobType.TRANSCRIPT) }
-            } else {
-                if (rejected) settings.update { it.copy(serviceSetupStarted = true) }
-                onHelp()
-            }
         }
     }
 
