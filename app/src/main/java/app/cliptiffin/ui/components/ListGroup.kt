@@ -26,6 +26,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.cliptiffin.ui.theme.Corners
 import app.cliptiffin.ui.theme.LargeText
@@ -35,10 +36,10 @@ import app.cliptiffin.ui.theme.clipColors
 
 /** The small heading above a group. */
 @Composable
-fun GroupHeading(text: String, modifier: Modifier = Modifier) {
+fun GroupHeading(text: String, modifier: Modifier = Modifier, inset: Dp = Spacing.inset) {
     Text(
         text,
-        modifier.padding(start = Spacing.inset, top = Spacing.betweenGroups, end = Spacing.inset, bottom = Spacing.small).semantics { heading() },
+        modifier.padding(start = inset, top = Spacing.betweenGroups, end = Spacing.inset, bottom = Spacing.small).semantics { heading() },
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.titleSmall,
     )

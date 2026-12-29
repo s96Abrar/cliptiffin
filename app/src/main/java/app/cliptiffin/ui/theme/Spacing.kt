@@ -42,6 +42,8 @@ object Sizes {
     val tiffinCellStacked = 72.dp
     val tiffinEdge = 2.dp
     val pill = 28.dp
+    val timePillWidth = 50.dp
+    val timePillHeight = 26.dp
 
     val rowPicture = 120.dp
     val continuePicture = 160.dp
@@ -61,6 +63,21 @@ object Sizes {
     val pictureInset = 6.dp
     val wavyStroke = 4.dp
     val wavyHeight = 12.dp
+
+    /** S-12: the two tiles and the number circles of the steps. */
+    val textTile = 56.dp
+    val stepNumber = 32.dp
+    /** S-12, Add text: the field is at least this tall. */
+    val addTextMin = 160.dp
+    /** S-04, the reader: its bar, the fade above its buttons, the picture in its header and one grey line of the loading list. */
+    val readerBar = 64.dp
+    val readerFade = 40.dp
+    val readerPicture = 96.dp
+    val readerPictureHeight = 54.dp
+    val readerLine = 16.dp
+    /** S-08: the picture of a result. */
+    val searchPicture = 88.dp
+    val searchPictureHeight = 50.dp
 
     val sheetHandleWidth = 32.dp
     val sheetHandleHeight = 4.dp

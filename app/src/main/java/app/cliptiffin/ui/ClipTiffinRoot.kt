@@ -6,11 +6,15 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.OpenableColumns
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.core.net.toUri
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -43,12 +49,14 @@ import app.cliptiffin.core.Platform
 import app.cliptiffin.core.Ready
 import app.cliptiffin.data.ClipRow
 import app.cliptiffin.data.ClipView
+import app.cliptiffin.share.ShareKind
 import app.cliptiffin.share.startSafely
 import app.cliptiffin.ui.clip.ClipActions
 import app.cliptiffin.ui.clip.ClipScreen
 import app.cliptiffin.ui.clip.ClipUiState
 import app.cliptiffin.ui.clip.ClipViewModel
 import app.cliptiffin.ui.clip.DeleteDialog
+import app.cliptiffin.ui.clip.pictureTap
 import app.cliptiffin.ui.clip.QualitySheet
 import app.cliptiffin.ui.clip.RenameSheet
 import app.cliptiffin.ui.components.Messages
@@ -76,6 +84,7 @@ import app.cliptiffin.ui.nav.Sheet
 import app.cliptiffin.ui.nav.Tab
 import app.cliptiffin.ui.nav.rememberAppNavState
 import app.cliptiffin.ui.save.AddLinkSheet
+import app.cliptiffin.ui.save.pastedText
 import app.cliptiffin.ui.save.SaveActions
 import app.cliptiffin.ui.save.SaveViewModel
 import app.cliptiffin.ui.settings.SettingsScreen
@@ -84,10 +93,23 @@ import app.cliptiffin.ui.shareout.ShareActions
 import app.cliptiffin.ui.shareout.ShareSheet
 import app.cliptiffin.ui.shareout.ShareViewModel
 import app.cliptiffin.ui.shareout.shareKindOf
+import app.cliptiffin.ui.search.SearchScreen
+import app.cliptiffin.ui.search.SearchViewModel
+import app.cliptiffin.ui.transcript.AddTextSheet
+import app.cliptiffin.ui.transcript.TranscriptActions
+import app.cliptiffin.ui.transcript.TranscriptScreen
+import app.cliptiffin.ui.transcript.TranscriptUiState
+import app.cliptiffin.ui.transcript.TranscriptViewModel
+import app.cliptiffin.ui.transcript.AddTextViewModel
+import app.cliptiffin.ui.transcript.ServiceUiState
+import app.cliptiffin.ui.transcript.ServiceViewModel
+import app.cliptiffin.ui.transcript.TextHelpActions
+import app.cliptiffin.ui.transcript.TextHelpSheet
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Puts the screens together: gives each its ViewModel, and does what needs an Activity (starting other apps, the
@@ -119,6 +141,11 @@ fun ClipTiffinRoot(container: AppContainer, toOpen: Opening?, onOpened: () -> Un
                 container.queueNotifier.opened(toOpen.clipId)
                 nav.open(Route.Clip(toOpen.clipId))
                 outside.play(toOpen.clipId, toOpen.soundOnly)
+            }
+            is Opening.Read -> {
+                container.queueNotifier.opened(toOpen.clipId)
+                nav.open(Route.Clip(toOpen.clipId))
+                if (Ready.TEXT) nav.open(Route.Transcript(toOpen.clipId))
             }
             is Opening.Share -> {
                 container.queueNotifier.opened(toOpen.clipId)
@@ -188,7 +215,79 @@ private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside)
             Clip(container, id, tapped[id], nav, outside, downloads)
         }
         screen<Route.FirstRun> { FirstRun(outside) { pasting -> nav.back(); if (pasting) nav.open(Sheet.AddLink) } }
+        screen<Route.Transcript> { entry -> Transcript(container, entry.toRoute<Route.Transcript>(), nav, outside) }
+        screen<Route.Search> {
+            val model = viewModel<SearchViewModel>(factory = viewModelFactory { app, saved -> app.searchViewModel(saved) })
+            val found by model.state.collectAsStateWithLifecycle()
+            // A clip may have been deleted, or lost its text, while the screen was away.
+            LifecycleStartEffect(model) {
+                model.refresh()
+                onStopOrDispose { }
+            }
+            SearchScreen(
+                found,
+                onType = model::type,
+                onOpen = { hit -> nav.open(model.open(hit)) },
+                onClearRecent = model::clearRecent,
+                onBack = nav::back,
+            )
+        }
     }
+}
+
+/** S-04: the text of a clip. Its picture does what the clip page's picture does; a tapped line opens YouTube at its second. */
+@Composable
+private fun Transcript(container: AppContainer, route: Route.Transcript, nav: AppNavState, outside: Outside) {
+    val model = viewModel<TranscriptViewModel>(factory = viewModelFactory { app, saved -> app.transcriptViewModel(route.clipId, route.line, saved) })
+    val state by model.state.collectAsStateWithLifecycle()
+    val current by rememberUpdatedState(state)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val id = container.movedClips.current(route.clipId)
+    // Deleted meanwhile: back to the list, as the clip page does.
+    LaunchedEffect(model) {
+        snapshotFlow { current }.first { it == TranscriptUiState.Gone }
+        nav.openTab(Tab.LIBRARY)
+    }
+    val saveTxt = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri -> uri?.let { model.saveAs(it, false) } }
+    val saveSrt = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/x-subrip")) { uri -> uri?.let { model.saveAs(it, true) } }
+    val actions = remember(model, nav, outside, container, scope, context) {
+        TranscriptActions(
+            onBack = nav::back,
+            onLine = { line ->
+                scope.launch {
+                    val intent = model.openOutside(line.startMs)
+                    if (intent == null || !context.startSafely(intent)) {
+                        model.notOpened()
+                        container.messages.show(Words.text(R.string.clip_no_app))
+                    }
+                }
+            },
+            onPicture = {
+                (current as? TranscriptUiState.Ready)?.row?.let { row ->
+                    pictureTap(row, { outside.play(container.movedClips.current(route.clipId), false) }, { outside.watch(container.movedClips.current(route.clipId)) })()
+                }
+            },
+            onFind = model::find,
+            onMove = model::move,
+            onTimes = model::toggleTimes,
+            onSave = { srt -> (if (srt) saveSrt else saveTxt).launch(model.suggestedName(srt)) },
+            onReplace = { nav.open(Sheet.AddText(id)) },
+            onRemove = model::remove,
+            onCopy = {
+                scope.launch {
+                    model.copyAll()?.let { text ->
+                        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, text))
+                        // From Android 13 the phone says it itself.
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) container.messages.show(Words.text(R.string.snack_text_copied))
+                    }
+                }
+            },
+            onShare = { nav.open(Sheet.Share(id, ShareKind.TEXT)) },
+            onGetText = { model.getAgain(); nav.back() },
+        )
+    }
+    TranscriptScreen(state, actions, Modifier.fillMaxSize())
 }
 
 @Composable
@@ -258,6 +357,10 @@ private fun Clip(container: AppContainer, id: Long, known: ClipRow?, nav: AppNav
             onRemove = { kind -> model.removeFile(kind) { bytes -> Formatter.formatShortFileSize(context, bytes) } },
             onPlay = { soundOnly -> outside.play(container.movedClips.current(id), soundOnly) },
             onShare = { first -> nav.open(Sheet.Share(container.movedClips.current(id), first)) },
+            onRead = { nav.open(Route.Transcript(container.movedClips.current(id))) },
+            onTextHelp = { nav.open(Sheet.TextHelp(container.movedClips.current(id))) },
+            onAddText = { nav.open(Sheet.AddText(container.movedClips.current(id))) },
+            onRemoveText = model::removeText,
         )
     }
     ClipScreen(
@@ -291,6 +394,8 @@ private fun Downloads(container: AppContainer, model: DownloadsViewModel, nav: A
                 context.startSafely(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
             },
             onCloseHint = model::closeHint,
+            onTextHelp = { clipId -> nav.open(Sheet.TextHelp(clipId)) },
+            onAddText = { clipId -> nav.open(Sheet.AddText(clipId)) },
         )
     }
     DownloadsScreen(
@@ -415,10 +520,78 @@ private fun Sheets(container: AppContainer, nav: AppNavState, library: LibraryVi
                 )
             }
         }
-        // Their phases add them here.
-        is Sheet.TextHelp, is Sheet.AddText -> Unit
+        is Sheet.TextHelp -> TextHelp(container, nav, sheet.clipId)
+        is Sheet.AddText -> AddText(container, nav, sheet.clipId)
     }
 }
+
+/** S-12, steps A and B. Opened from a clip ([clipId]) or from Settings (null). It closes once the text is asked for. */
+@Composable
+private fun TextHelp(container: AppContainer, nav: AppNavState, clipId: Long?) {
+    val owner = rememberViewModelStoreOwner()
+    val model = viewModel<ServiceViewModel>(owner, factory = viewModelFactory { app, saved -> app.serviceViewModel(clipId, saved) })
+    val state by model.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val clipboard = remember(context) { context.getSystemService(ClipboardManager::class.java) }
+    val focused = LocalWindowInfo.current.isWindowFocused
+    // Whether there is a text on the clipboard, read from its description only: the text itself is read by Paste alone.
+    LifecycleResumeEffect(Unit) {
+        model.clipboard(clipboard.primaryClipDescription?.hasMimeType("text/*") == true)
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(focused) {
+        if (focused) model.clipboard(clipboard.primaryClipDescription?.hasMimeType("text/*") == true)
+    }
+    LaunchedEffect(state) { if (state == ServiceUiState.Done) nav.closeSheet() }
+    state?.let { now ->
+        TextHelpSheet(
+            now,
+            fromSettings = clipId == null,
+            TextHelpActions(
+                onSetUp = model::setUp,
+                onPasteText = clipId?.let { id -> { nav.open(Sheet.AddText(id)) } },
+                onOpenGroq = { model.opened(); context.startSafely(Intent(Intent.ACTION_VIEW, GROQ_KEYS.toUri())) },
+                onTerms = { context.startSafely(Intent(Intent.ACTION_VIEW, GROQ_TERMS.toUri())) },
+                onPasteCode = { pastedText(context)?.let(model::paste) },
+                onAgree = model::agree,
+                onClose = nav::closeSheet,
+            ),
+        )
+    }
+}
+
+/** "Add text" in S-12, or over a clip's page. Its own model: the next text starts with an empty field. */
+@Composable
+private fun AddText(container: AppContainer, nav: AppNavState, clipId: Long) {
+    val owner = rememberViewModelStoreOwner()
+    val model = viewModel<AddTextViewModel>(owner, factory = viewModelFactory { app, _ -> app.addTextViewModel(clipId) })
+    val state by model.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val name = withContext(container.dispatchers.io) { fileName(context, uri) }
+            model.pick(uri, name, nav::closeSheet)
+        }
+    }
+    AddTextSheet(
+        field = model.field,
+        state = state,
+        onPaste = { pastedText(context, AddTextViewModel.MOST_TYPED + 1)?.let(model::paste) },
+        onPick = { picker.launch(arrayOf("text/*", "application/x-subrip", "application/octet-stream")) },
+        onSave = { model.save(nav::closeSheet) },
+        onEdited = model::edited,
+        onReplace = { model.answerReplace(it, nav::closeSheet) },
+        onClose = nav::closeSheet,
+    )
+}
+
+/** The name the other app gives its file, or null. Read off the main thread by the caller. */
+private fun fileName(context: Context, uri: Uri): String? = runCatching {
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
+    }
+}.getOrNull()
 
 @Composable
 private fun FirstRun(outside: Outside, onDone: (pasting: Boolean) -> Unit) {
@@ -496,3 +669,7 @@ private fun rememberOutside(container: AppContainer): Outside {
 private fun fileSize(bytes: Long): String = Formatter.formatShortFileSize(LocalContext.current, bytes)
 
 private const val JSON = "application/json"
+
+/** Groq's pages for the code and for the data terms. Both are opened only by a tap of the owner. */
+private const val GROQ_KEYS = "https://console.groq.com/keys"
+private const val GROQ_TERMS = "https://console.groq.com/docs/your-data"

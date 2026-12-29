@@ -45,7 +45,7 @@ One role: the phone's owner. There are no accounts, admins or server.
 | FR-10 | Reliable queue | J-3 | I see progress, can cancel and retry, and a dropped connection or closed app resumes instead of starting over. Wi-Fi only applies to video and sound, not to details and captions; I can allow mobile data for one item. One notification covers the queue. |
 | FR-11 | Transcript from captions | J-3 | Given a clip with captions, then the transcript uses them, preferring human-made over automatic. No repeated lines. |
 | FR-12 | Transcript from a free online service | J-3 | Given a clip of up to 20 minutes without captions, when I have added my free key and agreed once, then the sound is sent and the text comes back. Temporary sound files are removed. Without a key, everything else still works. |
-| FR-13 | Read a transcript | J-3 | I can read with or without times, search within it, copy all or a selection, and tap a line of a YouTube clip to open it at that time. |
+| FR-13 | Read a transcript | J-3 | I can read with or without times, search within it, copy all or a selection, and tap a line of a YouTube clip to open YouTube at that second. |
 | FR-14 | Export a transcript | J-3 | I can save or share `.txt` and `.srt`. |
 | FR-15 | Play offline | J-2 | Downloaded video and audio open in the phone's video or audio player, such as VLC, in flight mode too. The app has no player of its own. |
 | FR-16 | Share out | J-4 | I can share the link **or the downloaded file**, and the audio or transcript. Link is offered first, and file sizes are shown. If something is not downloaded yet, I can ask for it and share when it is ready. WhatsApp and Facebook show first when installed; "More" opens the system menu. |

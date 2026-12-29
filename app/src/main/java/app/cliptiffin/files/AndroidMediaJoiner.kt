@@ -24,7 +24,14 @@ internal const val NEARLY_FULL_BYTES = 50_000_000L
 /** Puts one picture track and one sound track into an MP4 file with Android's own tools (TRD section 8.4). */
 class AndroidMediaJoiner(private val freeSpace: FreeSpace, private val dispatchers: AppDispatchers) : MediaJoiner {
 
-    override suspend fun join(video: File?, audio: File?, out: FileDescriptor): Outcome<JoinedMedia> = withContext(dispatchers.io) {
+    override suspend fun join(video: File?, audio: File?, out: FileDescriptor): Outcome<JoinedMedia> = join(video?.let(::fromFile), audio?.let(::fromFile), out)
+
+    override suspend fun sound(from: FileDescriptor, out: FileDescriptor): Outcome<JoinedMedia> = join(null, { it.setDataSource(from) }, out)
+
+    /** The extractor keeps a handle of its own, so the file can be closed at once. */
+    private fun fromFile(file: File): (MediaExtractor) -> Unit = { extractor -> file.inputStream().use { extractor.setDataSource(it.fd) } }
+
+    private suspend fun join(video: ((MediaExtractor) -> Unit)?, audio: ((MediaExtractor) -> Unit)?, out: FileDescriptor): Outcome<JoinedMedia> = withContext(dispatchers.io) {
         val sources = mutableListOf<Source>()
         try {
             video?.let { sources += Source.open(it, "video/") ?: return@withContext failed() }
@@ -111,10 +118,10 @@ class AndroidMediaJoiner(private val freeSpace: FreeSpace, private val dispatche
 
         companion object {
             /** Null when the file has no track of this kind. */
-            fun open(file: File, kind: String): Source? {
+            fun open(setSource: (MediaExtractor) -> Unit, kind: String): Source? {
                 val extractor = MediaExtractor()
                 try {
-                    file.inputStream().use { extractor.setDataSource(it.fd) }
+                    setSource(extractor)
                     for (track in 0 until extractor.trackCount) {
                         val format = extractor.getTrackFormat(track)
                         if (format.getString(MediaFormat.KEY_MIME)?.startsWith(kind) != true) continue

@@ -68,6 +68,8 @@ class DownloadsScreenTest {
         onNotificationSettings = { used += "settings" },
         onCloseHint = { used += "close hint" },
         onCopyDetails = { used += "copy $it" },
+        onTextHelp = { used += "help $it" },
+        onAddText = { used += "add $it" },
     )
 
     @Test
@@ -197,5 +199,14 @@ class DownloadsScreenTest {
         compose.onAllNodesWithText("Choose quality").assertCountEquals(0)
         compose.onNodeWithText("Try again").performClick()
         assertThat(used).containsExactly("try 8")
+    }
+
+    @Test
+    fun `TC-RDR-1 a failed text, Finish setup gives the clip id`() {
+        // The job is 9, the clip is 7: the button must name the clip.
+        val text = DownloadItem(9, 7, "", null, Platform.YOUTUBE, JobType.TRANSCRIPT, JobState.FAILED, null, null, false, AppError(ErrorCode.SERVICE_KEY_NEEDED), 0)
+        show(DownloadsUiState(listOf(DownloadGroup.NEEDS_YOU to listOf(row(text)))))
+        compose.onNodeWithText("Finish setup").performClick()
+        assertThat(used).containsExactly("help 7")
     }
 }

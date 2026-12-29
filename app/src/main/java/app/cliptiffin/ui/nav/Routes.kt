@@ -18,8 +18,8 @@ enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int
 sealed interface Route {
     @Serializable data object Home : Route
     @Serializable data class Clip(val clipId: Long) : Route
-    /** [atMs]: the line to scroll to, from a search result. */
-    @Serializable data class Transcript(val clipId: Long, val atMs: Long? = null) : Route
+    /** [line], counted from 0: where the text begins, from a search result. */
+    @Serializable data class Transcript(val clipId: Long, val line: Int? = null) : Route
     @Serializable data object Search : Route
     @Serializable data object Storage : Route
     @Serializable data object FirstRun : Route

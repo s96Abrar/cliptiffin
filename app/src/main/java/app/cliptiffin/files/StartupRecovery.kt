@@ -7,6 +7,7 @@ import app.cliptiffin.data.ClipRepository
 import app.cliptiffin.data.MediaRepository
 import app.cliptiffin.data.db.ClipTiffinDatabase
 import app.cliptiffin.data.db.TrashEntity
+import app.cliptiffin.transcript.TranscriptService
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
@@ -32,11 +33,14 @@ class StartupRecovery(
     suspend fun run() = withContext(dispatchers.io) {
         val now = clock.now()
         // First and in one step: from here on no job names an unfinished file, and the trash knows it.
+        // A text that was cut off can have left the sound of the clip behind. It is never kept (TRD section 9.1).
+        val texts = db.jobs().runningTranscripts()
         db.withTransaction {
             db.trash().add(db.jobs().unfinishedOutputs().map { TrashEntity(it, now) })
             db.jobs().clearOutputs()
             db.jobs().requeueInterrupted(now)
         }
+        attempt { texts.forEach(::clearSound) }
         // Each on its own: a gallery that doesn't answer must not stop downloads.
         attempt {
             clips.purgeDeleted(now)
@@ -47,6 +51,13 @@ class StartupRecovery(
         attempt { workDirs.clearOrphans(db.jobs().activeIds().toSet(), olderThan = Long.MAX_VALUE) }
         attempt { File(cacheDir, "export").listFiles().orEmpty().filter { it.lastModified() < now - DAY_MS }.forEach { it.deleteRecursively() } }
         attempt { removeForgottenPictures(now) }
+    }
+
+    /** All of it goes, but not the note that the sound was sent already: the job must not send it again. */
+    private fun clearSound(jobId: Long) {
+        val folder = workDirs.dirFor(jobId)
+        if (!File(folder, TranscriptService.SENT).exists()) return workDirs.clear(jobId)
+        folder.listFiles().orEmpty().filter { it.name != TranscriptService.SENT && it.name != WorkDirs.QUALITY }.forEach { it.deleteRecursively() }
     }
 
     /** A picture is written before its clip names it, so a young one may still be on its way. */

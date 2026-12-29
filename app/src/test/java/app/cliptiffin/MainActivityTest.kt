@@ -65,12 +65,14 @@ class MainActivityTest {
     @Test
     fun `TC-SEC-4 play and share only count through the door that is not exported`() {
         val app = compose.activity
-        for (own in listOf(MainActivity.playing(app, 3, soundOnly = false), MainActivity.sharing(app, 3, JobType.VIDEO))) {
+        for (own in listOf(MainActivity.playing(app, 3, soundOnly = false), MainActivity.sharing(app, 3, JobType.VIDEO), MainActivity.reading(app, 3), MainActivity.sharing(app, 3, JobType.TRANSCRIPT))) {
             assertThat(MainActivity.read(own)).isNotEqualTo(Opening.Clip(3))
             assertThat(MainActivity.read(Intent(own).setClass(app, MainActivity::class.java))).isEqualTo(Opening.Clip(3))
         }
         assertThat(MainActivity.read(MainActivity.playing(app, 3, soundOnly = true))).isEqualTo(Opening.Play(3, soundOnly = true))
         assertThat(MainActivity.read(MainActivity.sharing(app, 3, JobType.AUDIO))).isEqualTo(Opening.Share(3, JobType.AUDIO))
+        assertThat(MainActivity.read(MainActivity.reading(app, 3))).isEqualTo(Opening.Read(3))
+        assertThat(MainActivity.read(MainActivity.sharing(app, 3, JobType.TRANSCRIPT))).isEqualTo(Opening.Share(3, JobType.TRANSCRIPT))
         assertThat(MainActivity.read(MainActivity.openingDownloads(app))).isEqualTo(Opening.Downloads)
         assertThat(MainActivity.read(Intent())).isNull()
         assertThat(MainActivity.read(MainActivity.openingClip(app, -1))).isNull()

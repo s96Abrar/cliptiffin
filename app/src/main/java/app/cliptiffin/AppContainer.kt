@@ -9,6 +9,7 @@ import app.cliptiffin.core.AppDispatchers
 import app.cliptiffin.core.Clock
 import app.cliptiffin.core.NetworkMonitor
 import app.cliptiffin.core.SystemClock
+import app.cliptiffin.core.whenNotStored
 import app.cliptiffin.data.ClipRepository
 import app.cliptiffin.data.DeletedClips
 import app.cliptiffin.data.LibraryTransfer
@@ -43,21 +44,32 @@ import app.cliptiffin.jobs.DownloadQueue
 import app.cliptiffin.jobs.JobRepository
 import app.cliptiffin.jobs.JobRunner
 import app.cliptiffin.jobs.QueueNotifier
-import app.cliptiffin.jobs.WorkManagerQueue
 import app.cliptiffin.jobs.WorkDetailsScheduler
+import app.cliptiffin.jobs.WorkManagerQueue
 import app.cliptiffin.link.LinkResolver
 import app.cliptiffin.link.OEmbedClient
 import app.cliptiffin.share.OpenFile
 import app.cliptiffin.share.OpenOutside
 import app.cliptiffin.share.ShareKind
 import app.cliptiffin.share.ShareOut
+import app.cliptiffin.transcript.GroqTranscriptService
+import app.cliptiffin.transcript.KeystoreCipher
+import app.cliptiffin.transcript.ServiceKeyStore
+import app.cliptiffin.transcript.TranscriptJob
+import app.cliptiffin.transcript.TranscriptService
+import app.cliptiffin.transcript.serviceKeyFile
 import app.cliptiffin.ui.clip.ClipViewModel
 import app.cliptiffin.ui.components.Messages
+import app.cliptiffin.ui.components.Words
 import app.cliptiffin.ui.downloads.DownloadsViewModel
 import app.cliptiffin.ui.library.LibraryViewModel
 import app.cliptiffin.ui.save.SaveViewModel
+import app.cliptiffin.ui.search.SearchViewModel
 import app.cliptiffin.ui.settings.SettingsViewModel
 import app.cliptiffin.ui.shareout.ShareViewModel
+import app.cliptiffin.ui.transcript.AddTextViewModel
+import app.cliptiffin.ui.transcript.ServiceViewModel
+import app.cliptiffin.ui.transcript.TranscriptViewModel
 import app.cliptiffin.watch.FinishedPrompt
 import app.cliptiffin.watch.PlayFile
 import java.io.File
@@ -118,7 +130,8 @@ open class AppContainer(private val context: Context) {
     // --- Phase 4 ---
 
     /** For work that has to be finished although its screen is gone, such as saving a link. */
-    val appScope = CoroutineScope(SupervisorJob() + dispatchers.default)
+    val appScope: CoroutineScope =
+        CoroutineScope(SupervisorJob() + dispatchers.default + whenNotStored { messages.show(Words.text(R.string.snack_not_stored)) })
 
     val workDetails: WorkDetailsScheduler by lazy { WorkDetailsScheduler({ WorkManager.getInstance(context) }, appScope) }
     val movedClips = MovedClips()
@@ -136,12 +149,12 @@ open class AppContainer(private val context: Context) {
     fun saveViewModel(saved: SavedStateHandle) = SaveViewModel(clipRepository, settingsRepository, network, finishedPrompt, movedClips, appScope, saved)
     fun libraryViewModel(saved: SavedStateHandle) = LibraryViewModel(clipRepository, jobRepository, finishedPrompt, deletedClips, messages, network, workDetails, appScope, saved)
     fun clipViewModel(clipId: Long) =
-        ClipViewModel(clipId, clipRepository, finishedPrompt, deletedClips, messages, movedClips, network, mediaRepository, jobRepository, settingsRepository, jobRunner.progress, jobRunner.details, appScope)
+        ClipViewModel(clipId, clipRepository, finishedPrompt, deletedClips, messages, movedClips, network, mediaRepository, jobRepository, settingsRepository, transcriptRepository, jobRunner.progress, jobRunner.details, appScope)
     fun settingsViewModel() = SettingsViewModel(transfer, context.contentResolver, messages, clock, dispatchers, appScope)
 
     // --- Watching and sharing (phase 7) ---
 
-    val shareOut: ShareOut by lazy { ShareOut(context, mediaRepository, dispatchers) }
+    val shareOut: ShareOut by lazy { ShareOut(context, mediaRepository, transcriptRepository, dispatchers) }
 
     val playFile: PlayFile by lazy { PlayFile(clipRepository, mediaRepository, jobRepository, finishedPrompt, OpenFile(shareOut), messages) }
 
@@ -188,11 +201,35 @@ open class AppContainer(private val context: Context) {
         DownloadNews(messages, queueNotifier, isInFront, context::getString) { clipId, type -> shareNow.value = Opening.Share(clipId, type) }
     }
 
+    // --- Transcripts (phase 8) ---
+
+    open val serviceKeys: ServiceKeyStore by lazy { ServiceKeyStore(serviceKeyFile(context, settingsScope), KeystoreCipher(), dispatchers) }
+
+    /** Tests on a phone replace it: no test ever asks the real one. */
+    open val transcriptService: TranscriptService by lazy { GroqTranscriptService(http, serviceKeys, dispatchers, clock) }
+
+    private val joiner by lazy { AndroidMediaJoiner(freeSpace, dispatchers) }
+
+    private val transcriptJob by lazy {
+        TranscriptJob(
+            database, engine, transcriptService, joiner, mediaRepository, transcriptRepository, settingsRepository, serviceKeys, network, freeSpace, dispatchers, clock,
+            phoneLanguages = { context.resources.configuration.locales.let { list -> List(list.size()) { list[it].language } } },
+        )
+    }
+
+    fun serviceViewModel(clipId: Long?, saved: SavedStateHandle) =
+        ServiceViewModel(clipId, transcriptService, serviceKeys, settingsRepository, jobRepository, movedClips, messages, saved, appScope)
+    fun addTextViewModel(clipId: Long) =
+        AddTextViewModel(clipId, transcriptRepository, jobRepository, context.contentResolver, messages, movedClips, dispatchers, appScope)
+    fun transcriptViewModel(clipId: Long, line: Int?, saved: SavedStateHandle) =
+        TranscriptViewModel(clipId, line, clipRepository, transcriptRepository, jobRepository, finishedPrompt, context.contentResolver, messages, movedClips, dispatchers, saved, appScope)
+    fun searchViewModel(saved: SavedStateHandle) = SearchViewModel(searchRepository, settingsRepository, saved, appScope)
+
     val jobRunner: JobRunner by lazy {
         JobRunner(
             db = database, clips = clipRepository, media = mediaRepository, moved = movedClips, engine = engine, resolver = resolver, updater = engineUpdater,
-            publisher = MediaPublisher(database, AndroidMediaJoiner(freeSpace, dispatchers), gallery, privateFiles, freeSpace, clock),
-            workDirs = workDirs, network = network, settings = settingsRepository, freeSpace = freeSpace, dispatchers = dispatchers, clock = clock,
+            publisher = MediaPublisher(database, joiner, gallery, privateFiles, freeSpace, clock),
+            transcripts = transcriptJob, workDirs = workDirs, network = network, settings = settingsRepository, freeSpace = freeSpace, dispatchers = dispatchers, clock = clock,
             onEnded = downloadNews::tell,
         )
     }

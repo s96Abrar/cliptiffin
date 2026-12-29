@@ -123,6 +123,12 @@ interface JobDao {
     @Query("UPDATE job SET state = 'RUNNING', stage = 'FETCHING', updated_at = :now WHERE id = :id AND state = 'QUEUED'")
     suspend fun start(id: Long, now: Long): Int
 
+    /** A text without captions: from now on the job follows the Wi-Fi rule. [askAgain] and [retry] take it back. */
+    @Query("UPDATE job SET needs_media = 1 WHERE id = :id AND state = 'RUNNING'")
+    suspend fun setNeedsMedia(id: Long): Int
+
+    @Query("SELECT needs_media FROM job WHERE id = :id") fun needsMedia(id: Long): Flow<Boolean?>
+
     @Query("UPDATE job SET stage = :stage WHERE id = :id AND state = 'RUNNING'")
     suspend fun setStage(id: Long, stage: JobStage): Int
 
@@ -160,6 +166,8 @@ interface JobDao {
     suspend fun finish(id: Long, now: Long): Int
 
     // --- After a crash (TRD section 7.8). Only while no job can run. ---
+
+    @Query("SELECT id FROM job WHERE type = 'TRANSCRIPT' AND state = 'RUNNING'") suspend fun runningTranscripts(): List<Long>
 
     @Query("SELECT output_uri FROM job WHERE output_uri IS NOT NULL") suspend fun unfinishedOutputs(): List<String>
 

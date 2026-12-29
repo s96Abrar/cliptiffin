@@ -9,8 +9,11 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.Configuration
@@ -21,6 +24,7 @@ import app.cliptiffin.data.SaveResult
 import app.cliptiffin.data.Settings
 import app.cliptiffin.link.BasicDetails
 import app.cliptiffin.watch.WatchEvent
+import com.google.common.truth.Truth.assertThat
 import java.io.File
 import org.junit.rules.ExternalResource
 
@@ -80,6 +84,15 @@ fun ComposeTestRule.goBackPastKeyboard(what: SemanticsMatcher) {
     val closed = runCatching { waitUntil(3_000) { onAllNodes(what).fetchSemanticsNodes().isEmpty() } }.isSuccess
     if (!closed) goBack()
     waitGone(what)
+}
+
+/** The app draws behind the phone's status bar, so each screen has to keep its buttons clear of it. Pictures on the computer have no such bar. */
+fun ComposeTestRule.assertBelowClock(what: SemanticsMatcher) {
+    val node = onNode(what).fetchSemanticsNode()
+    val insets = checkNotNull(ViewCompat.getRootWindowInsets((node.root as ViewRootForTest).view))
+    val clock = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+    assertThat(clock).isGreaterThan(0)
+    assertThat(node.boundsInWindow.top).isAtLeast(clock.toFloat())
 }
 
 /** The whole screen with every window on it, also other apps', for ui-screens. */

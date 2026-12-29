@@ -24,6 +24,11 @@ class FakeMediaTarget : MediaTarget {
         return block(FileDescriptor())
     }
 
+    override suspend fun <T> read(uri: String, block: suspend (FileDescriptor) -> T): T? {
+        calls += "read $uri"
+        return if (uri in files) block(FileDescriptor()) else null
+    }
+
     override suspend fun finish(uri: String): Long {
         calls += "finish $uri"
         pending -= uri

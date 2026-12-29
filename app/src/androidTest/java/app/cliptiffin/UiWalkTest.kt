@@ -19,6 +19,7 @@ import app.cliptiffin.core.JobType
 import app.cliptiffin.core.VideoQuality
 import app.cliptiffin.data.db.JobEntity
 import app.cliptiffin.testing.CleanApp
+import app.cliptiffin.testing.assertBelowClock
 import app.cliptiffin.testing.goBack
 import app.cliptiffin.testing.goBackPastKeyboard
 import app.cliptiffin.testing.savePhoneScreenshot
@@ -59,23 +60,31 @@ class UiWalkTest {
             savePhoneScreenshot("walk-03-empty-library")
 
             val ids = clean.fill()
-            compose.wait(hasContentDescription("One-pot chicken", substring = true))
+            compose.wait(hasContentDescription("Night train", substring = true))
             savePhoneScreenshot("walk-04-library")
             tapIcon("Show and sort")
             compose.wait(hasContentDescription("Newest first"))
             savePhoneScreenshot("walk-05-show-and-sort")
             goBack()
             compose.waitGone(hasContentDescription("Newest first"))
+            // The search field opens the search screen, which asks for words first.
+            tap(clean.app.getString(R.string.lib_search_hint))
+            compose.wait(hasText(clean.app.getString(R.string.search_prompt)))
+            compose.assertBelowClock(hasContentDescription(clean.app.getString(R.string.a11y_back)))
+            savePhoneScreenshot("walk-05b-search")
+            compose.goBackPastKeyboard(hasText(clean.app.getString(R.string.search_prompt)))
 
-            compose.onNode(hasContentDescription("One-pot chicken", substring = true) and hasClickAction()).performTouchInput { longClick(center) }
+            // The first clip: one further down can stand behind the bar.
+            compose.onNode(hasContentDescription("Night train", substring = true) and hasClickAction()).performTouchInput { longClick(center) }
             compose.wait(hasText("1 selected"))
             savePhoneScreenshot("walk-06-selecting")
             goBack()
             compose.waitGone(hasText("1 selected"))
 
             // The middle of a row is its text, so the clip opens.
-            compose.onNode(hasContentDescription("One-pot chicken", substring = true) and hasClickAction()).performClick()
-            compose.wait(hasText("One-pot chicken biryani, no oven") and isHeading())
+            compose.onNode(hasContentDescription("Night train", substring = true) and hasClickAction()).performClick()
+            compose.wait(hasText("Night train through the hills") and isHeading())
+            compose.assertBelowClock(hasContentDescription(clean.app.getString(R.string.a11y_back)))
             savePhoneScreenshot("walk-07-clip")
             // An empty video box asks for a quality first. Only the sheet is opened: nothing is tapped to get the video.
             val videoEmpty = clean.app.getString(R.string.a11y_slot_empty, clean.app.getString(R.string.kind_video))
@@ -91,6 +100,12 @@ class UiWalkTest {
             goBack()
             compose.waitGone(hasText("Works everywhere"))
             tapIcon("More options")
+            tap(clean.app.getString(R.string.clip_add_text))
+            // The sheet's own words: its title is also what the menu entry says.
+            compose.wait(hasText(clean.app.getString(R.string.addtext_body)))
+            savePhoneScreenshot("walk-07d-add-text")
+            compose.goBackPastKeyboard(hasText(clean.app.getString(R.string.addtext_body)))
+            tapIcon("More options")
             tap("Rename")
             compose.wait(hasText("Use the original name"))
             savePhoneScreenshot("walk-08-rename")
@@ -100,7 +115,7 @@ class UiWalkTest {
             compose.wait(hasText("Undo"))
             savePhoneScreenshot("walk-09-undo")
             tap("Undo")
-            compose.wait(hasContentDescription("One-pot chicken", substring = true))
+            compose.wait(hasContentDescription("Night train", substring = true))
 
             // Jobs that never start by themselves: an outdated engine, a rate limit and a finished video.
             val now = clean.app.container.clock.now()

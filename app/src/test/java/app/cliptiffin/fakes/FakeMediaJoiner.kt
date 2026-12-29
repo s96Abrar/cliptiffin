@@ -16,4 +16,12 @@ class FakeMediaJoiner : MediaJoiner {
         calls += video to audio
         return onJoin()
     }
+
+    /** How often the sound of a stored file was taken. */
+    var sounds = 0
+
+    override suspend fun sound(from: FileDescriptor, out: FileDescriptor): Outcome<JoinedMedia> {
+        sounds++
+        return onJoin()
+    }
 }
