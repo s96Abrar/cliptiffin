@@ -45,7 +45,8 @@ def check(name, text):
 
     if not name.startswith("workflows/"):
         return problems
-    if not re.search(r"^permissions:\n  contents: read\n(?! )", text, re.M):
+    # Blank and comment lines don't end a YAML block, so look past them for more entries.
+    if not re.search(r"^permissions:\n  contents: read\n(?!(?:[ \t]*(?:#.*)?\n)*[ \t]+[^\s#])", text, re.M):
         problems.append(f"{name}: needs a top-level 'permissions:' with only 'contents: read'")
     if "pull_request_target" in text:
         problems.append(f"{name}: pull_request_target is never allowed")

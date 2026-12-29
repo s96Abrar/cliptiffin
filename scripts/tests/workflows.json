@@ -29,6 +29,8 @@
     {"replace": "  contents: read", "with": "  contents: write", "expect": "needs a top-level"},
     {"replace": "  contents: read", "with": "  contents: read\n  packages: write", "expect": "needs a top-level"},
     {"replace": "permissions:\n  contents: read\n", "with": "", "expect": "needs a top-level"},
+    {"replace": "  contents: read\n", "with": "  contents: read\n\n  packages: write\n", "expect": "needs a top-level"},
+    {"replace": "  contents: read\n", "with": "  contents: read\n# note\n  contents: write\n", "expect": "needs a top-level"},
     {"replace": "  pull_request:", "with": "  pull_request_target:", "expect": "pull_request_target is never allowed"},
     {"replace": "  one:\n", "with": "  one:\n    permissions: write-all\n", "expect": "must not ask for its own permissions"},
     {"replace": "NAME: ${{ inputs.name }}", "with": "NAME: ${{ secrets.KEY }}", "expect": "must not use secrets"},
