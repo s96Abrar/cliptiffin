@@ -47,12 +47,15 @@ class GalleryTarget(context: Context, private val dispatchers: AppDispatchers) :
         size
     }
 
-    /** SecurityException: the item belongs to an earlier installation of the app. It can't be deleted without asking. */
+    /**
+     * SecurityException has two reasons: the item is gone already, which is as good as deleted, or it belongs to an
+     * earlier installation of the app and can't be deleted without asking. Opening it tells which.
+     */
     override suspend fun delete(uri: String): Boolean = withContext(dispatchers.io) {
         try {
             resolver.delete(uri.toUri(), null, null) > 0 || !isThere(uri)
         } catch (_: SecurityException) {
-            false
+            !isThere(uri)
         }
     }
 
