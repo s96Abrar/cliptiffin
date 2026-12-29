@@ -24,7 +24,7 @@ Date: 2026-12-29. Branch `phase-6-downloads`.
 | 8 | Test | A test that started the app without a test WorkManager threw on the app's scope, failing whichever test came next (reproduced in the first run, gone in 6 runs) | Fixed in `EngineAtStartTest` and `NoRealWork` |
 | 9 | Test | "check again asks for this clip" looked before the scheduler was asked (failed once) | Fixed |
 | 10 | Test | `UiWalkTest`: without the notification permission two nodes read "Settings"; the video box can be below the fold. `RealQueueTest` could take the finished notification of clip 1 for the progress one | Fixed by reading; not run |
-| 11 | Low | A failed row under "Needs you" can't be dismissed; the mockup shows a cancel there, the build sheet only in Now and Next | Open |
+| 11 | Low | A failed row under "Needs you" can't be dismissed; the mockup shows a cancel there, the build sheet only in Now and Next | Fixed: its own button, without Undo |
 | 12 | Low | S-06 is one column also from 600 dp (brief section 10 asks for a grid) | Open |
 | 13 | Low | A new quality for a running video puts it behind the other waiting jobs | Open |
 | 14 | Low | A private file is created just before its "unfinished" mark; a kill between the two leaves an empty file | Open |

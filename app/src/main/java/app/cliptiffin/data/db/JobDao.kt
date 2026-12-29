@@ -80,6 +80,13 @@ interface JobDao {
     )
     suspend fun cancel(id: Long, now: Long): Int
 
+    /** A failed job leaves the list. Its clip then looks as if the file was never asked for. */
+    @Query(
+        """UPDATE job SET state = 'CANCELLED', stage = NULL, retry_at = NULL, error_code = NULL, bytes_needed = NULL, updated_at = :now
+           WHERE id = :id AND state = 'FAILED'""",
+    )
+    suspend fun dismiss(id: Long, now: Long): Int
+
     @Query(
         """UPDATE job SET state = 'CANCELLED', stage = NULL, updated_at = :now
            WHERE clip_id IN (:clipIds) AND state IN ('QUEUED', 'RUNNING')""",

@@ -78,6 +78,7 @@ class DownloadsActions(
     /** S-05 for the clip of a row that needs a quality. */
     val onQuality: (clipId: Long) -> Unit = {},
     val onCancel: (jobId: Long) -> Unit = {},
+    val onDismiss: (jobId: Long) -> Unit = {},
     val onMobileData: (jobId: Long) -> Unit = {},
     val onTry: (jobId: Long) -> Unit = {},
     val onCheckNow: () -> Unit = {},
@@ -155,8 +156,8 @@ private fun NotificationHint(actions: DownloadsActions) {
 }
 
 /**
- * One job, a card in its group. The picture and the words open the clip (S-03); the cancel button only where a job can
- * still be stopped. A download's percentage is drawn by [LiveText] and [ClipProgress]: nothing is composed again for it.
+ * One job, a card in its group. The picture and the words open the clip (S-03); the button at the end stops a job
+ * that isn't over, and takes a failed one off the list. A download's percentage is drawn by [LiveText] and [ClipProgress]: nothing is composed again for it.
  */
 @Composable
 private fun JobRow(
@@ -179,10 +180,14 @@ private fun JobRow(
         oneLine = true,
         onClick = { actions.onOpen(item.clipId) },
         leading = { ClipPicture(picture, Modifier.size(Sizes.listPicture), shape = Corners.row, showLength = false, showDisc = false, showPlayed = false, showSite = showSite) },
-        endButton = if (cancellable) {
-            { ClipIconButton(R.drawable.ic_close, stringResource(R.string.a11y_cancel_job, kind), { actions.onCancel(item.jobId) }) }
-        } else {
-            null
+        endButton = when {
+            cancellable -> {
+                { ClipIconButton(R.drawable.ic_close, stringResource(R.string.a11y_cancel_job, kind), { actions.onCancel(item.jobId) }) }
+            }
+            group == DownloadGroup.NEEDS_YOU -> {
+                { ClipIconButton(R.drawable.ic_close, stringResource(R.string.a11y_dismiss_job, title), { actions.onDismiss(item.jobId) }) }
+            }
+            else -> null
         },
     ) {
         when (group) {

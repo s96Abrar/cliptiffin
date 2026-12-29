@@ -249,6 +249,7 @@ private fun Downloads(container: AppContainer, model: DownloadsViewModel, nav: A
             onOpen = { clipId -> nav.open(Route.Clip(clipId)) },
             onQuality = { clipId -> nav.open(Sheet.Quality(clipId)) },
             onCancel = model::cancel,
+            onDismiss = model::dismiss,
             onMobileData = model::useMobileData,
             onTry = model::tryAgain,
             onCheckNow = model::checkNow,

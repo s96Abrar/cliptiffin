@@ -63,6 +63,7 @@ class DownloadsScreenTest {
         onMobileData = { used += "mobile $it" },
         onTry = { used += "try $it" },
         onCancel = { used += "cancel $it" },
+        onDismiss = { used += "dismiss $it" },
         onCheckNow = { used += "check" },
         onNotificationSettings = { used += "settings" },
         onCloseHint = { used += "close hint" },
@@ -100,6 +101,14 @@ class DownloadsScreenTest {
         show(DownloadsUiState(listOf(DownloadGroup.NEEDS_YOU to listOf(row(ready, canTryAgain = true)))))
         compose.onNodeWithText("Try again").performClick()
         assertThat(used).containsExactly("try 4")
+    }
+
+    @Test
+    fun `a failed row can be taken off the list, also before its time`() {
+        val early = item(4, JobState.FAILED, ErrorCode.RATE_LIMITED, retryAt = 9_000_000L)
+        show(DownloadsUiState(listOf(DownloadGroup.NEEDS_YOU to listOf(row(early, canTryAgain = false)))))
+        compose.onNodeWithContentDescription("off the list", substring = true).performClick()
+        assertThat(used).containsExactly("dismiss 4")
     }
 
     @Test

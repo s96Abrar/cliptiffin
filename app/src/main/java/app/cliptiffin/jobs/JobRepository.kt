@@ -68,6 +68,11 @@ class JobRepository(
         }
     }
 
+    /** For a failed job only: there is nothing to stop, and nothing to schedule. */
+    suspend fun dismiss(jobId: Long) {
+        db.jobs().dismiss(jobId, clock.now())
+    }
+
     suspend fun retry(jobId: Long) {
         if (db.jobs().retry(jobId, clock.now()) == 1) scheduler.schedule()
     }

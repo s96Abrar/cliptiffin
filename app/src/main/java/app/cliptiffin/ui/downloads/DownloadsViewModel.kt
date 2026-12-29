@@ -94,6 +94,11 @@ class DownloadsViewModel(
         }
     }
 
+    /** Without Undo: that would start the download again, also when the site asked for a pause. */
+    fun dismiss(jobId: Long) {
+        appScope.launch { jobs.dismiss(jobId) }
+    }
+
     fun useMobileData(jobId: Long) {
         appScope.launch { jobs.useMobileData(jobId) }
     }
