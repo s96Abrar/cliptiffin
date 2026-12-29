@@ -64,6 +64,10 @@ object Sizes {
     val wavyStroke = 4.dp
     val wavyHeight = 12.dp
 
+    /** S-12: the two tiles and the number circles of the steps. */
+    val textTile = 56.dp
+    val stepNumber = 32.dp
+
     val sheetHandleWidth = 32.dp
     val sheetHandleHeight = 4.dp
     val maxContent = 640.dp
