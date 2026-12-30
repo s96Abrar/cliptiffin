@@ -379,6 +379,17 @@ class ClipRepositoryTest {
     }
 
     @Test
+    fun `a clock set back does not hold the details of a clip back`() = runTest {
+        val id = insertClip("aaaaaaaaaaa")
+        repeat(3) { repo.applyDetailsError(id, ErrorCode.OFFLINE) }
+        assertThat(db.clips().byId(id)!!.metaState.name).isEqualTo("FAILED")
+        // The last try was made at the old time: the clock is now two hours behind it.
+        clock.advanceBy(-7_200_000)
+        repo.retryDetails()
+        assertThat(db.clips().byId(id)!!.metaState.name).isEqualTo("PENDING")
+    }
+
+    @Test
     fun `TC-META-4 clip deleted meanwhile`() = runTest {
         val id = insertClip("aaaaaaaaaaa")
         repo.delete(listOf(id))

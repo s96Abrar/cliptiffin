@@ -229,7 +229,8 @@ class ClipRepository(
             clips.retryDetails(id)
         } else {
             val never = ErrorCode.entries.filter { it.retry == RetryPolicy.NEVER }
-            clips.retryAllDetails(never, if (atOnce) Long.MAX_VALUE else clock.now() - RETRY_DETAILS_AFTER_MS)
+            val now = clock.now()
+            clips.retryAllDetails(never, if (atOnce) Long.MAX_VALUE else now - RETRY_DETAILS_AFTER_MS, now)
         }
         if (changed > 0) scheduler.schedule()
     }
