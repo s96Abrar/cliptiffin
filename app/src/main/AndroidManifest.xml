@@ -95,6 +95,17 @@
             android:name=".jobs.CancelDownloadReceiver"
             android:exported="false" />
 
+        <!-- ClipTiffinApp starts WorkManager itself, with an answer for a full phone. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                tools:node="remove" />
+        </provider>
+
         <!-- WorkManager declares this service without a type, and Android stops the app without one. -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

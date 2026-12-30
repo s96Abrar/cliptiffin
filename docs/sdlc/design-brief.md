@@ -347,7 +347,7 @@ Keys: `err_<code in lower case>_title`, `_body`, `_short`. `%1$s` is the site's 
 | FORMAT_UNAVAILABLE | That quality isn’t available | Choose another one. | Choose quality | Choose quality |
 | EXTRACTOR_OUTDATED | %1$s changed something | Downloads from %1$s are paused until an update arrives. ClipTiffin checks every day and then carries on by itself. Watching still works. | Waiting for update | Check now, Watch in %1$s |
 | ENGINE_NOT_READY | Downloads can’t start | Part of the app didn’t open. Restart ClipTiffin and try again. Watching still works. | Can’t start | Try again |
-| STORAGE_FULL | Not enough space | Free up %1$s more to download this. (`%1$s` = size) | Not enough space | Free up space |
+| STORAGE_FULL | Not enough space | Free up %1$s more to download this. (`%1$s` = size) | Not enough space | Free up space, Try again |
 | MERGE_FAILED | Couldn’t save the video | A lower quality usually works. | Couldn’t save | Choose quality |
 | SERVICE_KEY_NEEDED | This video has no captions | Groq, a free online service, can listen and write it down. You need a free account, set up once. | Finish setup | S-12 step A |
 | SERVICE_KEY_REJECTED | Groq didn’t accept your code | It may have been removed. Create a new one and paste it. | Check Groq code | Check code, Paste text |
@@ -612,6 +612,7 @@ Notifications: small icon is the tiffin carrier. *Progress* (low importance, sil
 | `store_row` | %1$s, %2$s, %3$s (size, kind in lower case, status in lower case) |
 | `store_empty_title`, `store_empty_body` | Nothing downloaded; Links take almost no space. |
 | `snack_removed` | Removed %1$s. The link is still here. |
+| `snack_removed_many` | Removed %1$s. The links are still here. (after the button for watched clips) |
 | `snack_protected`, `snack_unprotected` | Protected from clean-up, No longer protected |
 | `offer_title` | Tidy up after watching? |
 | `offer_body` | ClipTiffin can remove downloaded video and audio 7 days after you watch them, also from your gallery. Links and text stay. |
@@ -632,10 +633,13 @@ Shown as dialogs. The first button is always Cancel.
 | `dlg_groq_off_*` | Turn off Groq? | Your code is removed from this phone. Text you already have stays. | Turn off |
 | `dlg_wipe_*` | Delete everything? | This removes all clips, text and settings, and every file ClipTiffin downloaded, also from your gallery. It can’t be undone. | Delete everything |
 | `dlg_wipe_field`, `dlg_wipe_word` | Type %1$s to confirm | DELETE | The button works only when the field matches |
+| `dlg_wipe_stays` | – | Files you saved somewhere else stay, and so do files from an earlier installation of ClipTiffin. (second paragraph) | – |
 | `dlg_wipe_export`, `dlg_wipe_note` | Export library first | ClipTiffin closes when it’s done. | |
 | `dlg_export_*` | Export your library | One file with your links, names, status and text. Videos, audio, pictures and your Groq code are not in it. | Choose where to save |
 | `dlg_import_*` | Import a library | Adds the clips from a file you exported. Nothing here is removed. | Choose a file |
 | `dlg_wipe_rest_*` (plurals) | Some files are still here | one: %1$d file couldn’t be deleted from your gallery. other: %1$d files couldn’t be deleted from your gallery. | **Try again**, **Delete the rest** (`dlg_wipe_rest_go`) |
+| `dlg_wipe_working` | Deleting… | (no buttons, can’t be closed) | – |
+| `snack_wipe_refused` | – | Your files are deleted. To delete the rest, clear ClipTiffin’s storage in your phone’s settings. (a message) | – |
 
 Deleting a clip with **no** stored files needs no dialog, only "Clip deleted" with Undo. Undo is offered after the dialog too, and brings the files back.
 
@@ -654,6 +658,7 @@ Deleting a clip with **no** stored files needs no dialog, only "Clip deleted" wi
 | `set_import`, `set_import_body` | Import library; From a ClipTiffin file |
 | `snack_exported` (plurals) | one: %1$d clip exported. other: %1$d clips exported |
 | `snack_export_failed` | Couldn’t save the file there. Choose another place. |
+| `snack_export_partly` | Only part of the file was saved. Delete it, then choose another place. (only where the app can’t delete it itself) |
 | `snack_not_stored` | That couldn’t be saved. Your phone may be full. |
 | `import_reading` | Reading the file… |
 | `snack_imported` (plurals) | one: %1$d clip added. other: %1$d clips added |
@@ -661,13 +666,15 @@ Deleting a clip with **no** stored files needs no dialog, only "Clip deleted" wi
 | `snack_import_skipped` (plurals) | one: %1$d link couldn’t be used. other: %1$d links couldn’t be used |
 | `import_nothing_new` | You already have all of these clips |
 | `set_theme`; `theme_system`, `theme_light`, `theme_dark` | Theme; Same as the phone, Light, Dark |
-| `set_engine_version` | Version %1$s, checked %2$s |
+| `set_app_version` | Version %1$s (also the first line of the row for the engine) |
+| `set_engine_checked` | Checked %1$s (a date) |
 | `set_engine_never` | Not checked yet |
 | `set_engine_auto`, `set_engine_auto_body` | Update automatically; New versions are used 3 days after release |
 | `set_engine_checking`, `set_engine_latest`, `set_engine_updated` | Checking…, You have the latest version, Updated to %1$s |
 | `set_engine_failed` | Couldn’t update. Everything works as before. |
 | `set_howto` | How to save a clip |
-| `set_personal`, `set_source`, `set_licences`, `set_app_version` | Personal use, Source code, Licences, Version %1$s |
+| `set_personal`, `set_source`, `set_licences` | Personal use, Source code, Licences. Under Personal use: `first_notice` |
+| `licence_part`, `licence_open_project` | %1$s %2$s (name and version of a part); Open the project’s page |
 | `set_wipe` | Delete everything |
 
 ### 8.13 Opening a stored file
@@ -793,7 +800,7 @@ Field with back and clear; the keyboard opens at once. Results after two charact
 Groups in this order: Downloads, Text, Storage and library, Look, Download engine, About, then **Delete everything** alone in `error`. The second line of a row is its current value. Choices open a sheet of 56 dp radio rows and apply at once. Quality has a part for each site. Checking the engine shows a 20 dp `LoadingIndicator` in the row; the result replaces the second line. *Offline:* Check now shows `set_engine_failed`.
 - **Export:** `dlg_export_*` → the phone's file picker → "84 clips exported".
 - **Import:** `dlg_import_*` → file picker → `import_reading` in the row → one snackbar with the added, updated and skipped sentences that aren't zero, or `import_nothing_new`. A bad file: BAD_LIBRARY_FILE as a dialog.
-- **Delete everything:** `dlg_wipe_*` with the field; then, only if files remain, `dlg_wipe_rest_*`.
+- **Delete everything:** `dlg_wipe_*` with the field, as a sheet like everything where something is typed: button in `error`, **Cancel** under it; then, only if files remain, `dlg_wipe_rest_*`.
 
 ### S-10 First run
 Icon 52 dp, headline `displaySmall`, the three steps as a `ListGroup` with a 128 × 72 dp drawing of the real control, the tip, then **Open YouTube** (ink), **Open Facebook** (tonal), **Paste a link instead** (text), and the personal-use notice. Show only installed apps; the first one shown is ink. If neither is installed: **Start**. Any of these buttons ends the first run. The page scrolls if it doesn't fit; the buttons then scroll with it.
@@ -803,7 +810,7 @@ Title; the four kinds in a 2 × 2 `ChoiceGroup` (min height 68 dp, 3 dp apart, o
 - Selected: `primary`, fully round, `check` instead of the kind icon.
 - **Kind not on the phone:** the apps are replaced by one ink button, "Get video, then share". It closes the sheet and starts the download. When ready: snackbar "Video ready", **Share**, or a notification if the app isn't on screen.
 - Video over 100 MB: add `share_large`. TC-LIVE-3 may change the limit.
-- WhatsApp Business has its own circle, with the name Android gives it. Copy is there for the link and the text only; a file can't be copied. Without `Ready.TEXT` there are three kinds, and the third fills its row. Text can go to WhatsApp, Copy and More. Facebook is hidden for text. WhatsApp and Facebook are hidden when not installed.
+- WhatsApp Business has its own circle, with the name Android gives it. Copy is there for the link and the text only; a file can't be copied. Text can go to WhatsApp, Copy and More. Facebook is hidden for text. WhatsApp and Facebook are hidden when not installed.
 
 ### S-12 Text help
 **Step A** and **Step B** as drawn; §8.7 has every text. If the owner leaves during step B, the sheet opens at step B next time, also after a restart, and the Text compartment says "Finish setup".
@@ -824,13 +831,13 @@ The consent text and the link to Groq's terms are always directly above **Agree 
 Sheet: title, field with **Paste**, **Save** (ink). Checked on Save; an error from §7 appears under the field and the text stays. After saving, the sheet shows S-02's content.
 
 ### S-14 Storage
-Back; "Storage" and the total in `displayLarge`; a 12 dp bar split into video (`stored`) and audio (`storageAudio`), 2 dp apart, smallest part at least 4 dp; the same figures as text; free space. Then the remove button, the 7-day switch, and "Largest first".
-- **Row:** picture 56 dp wide, title on one line, "188 MB, video, watched", with a filled 16 dp lock before the size when protected; menu: Protect or Stop protecting · Remove file · Open clip. Tapping the row opens S-03.
+Back; "Storage" and the total in `displayLarge`; a 12 dp bar split into video (`stored`) and audio (`storageAudio`), 2 dp apart, smallest part at least 4 dp; the same figures as text, "Video" and "Audio" each with an 8 dp dot of its colour before it (decorative); free space. Then the remove button, the 7-day switch, and "Largest first".
+- **Row:** picture 56 dp wide (above 1.3× text its placeholder shows only the icon), title on one line, "188 MB, video, watched", with a filled 16 dp lock before the size when protected; menu: Protect or Stop protecting · Remove file · Open clip. Tapping the row opens S-03.
 - **Remove file:** at once, with "Removed 188 MB. The link is still here" and Undo for 10 s. The total changes at once. Protected files ask first.
 - **Couldn’t remove:** `Notice` with DELETE_FAILED above the list; those rows come back.
 - **Remove button:** hidden when it would free nothing. Always confirms.
 - **Switch on:** if files already qualify, `dlg_auto_*` asks what to do with them.
-- *Loading:* the total as soon as it is known; rows after 300 ms as skeletons. *Empty:* `store_empty_*`, and no bar, button or switch. *A file was already gone:* its row just leaves.
+- *Loading:* the total as soon as it is known; rows after 300 ms as skeletons. *Empty:* `store_empty_*` under the title, and no total, bar, button or switch. *A file was already gone:* its row just leaves.
 
 ## 10. Size and shape of the window
 | Window | Change |

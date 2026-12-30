@@ -23,7 +23,6 @@ import app.cliptiffin.R
 import app.cliptiffin.core.AppError
 import app.cliptiffin.core.JobType
 import app.cliptiffin.core.Platform
-import app.cliptiffin.core.Ready
 import app.cliptiffin.ui.theme.texts
 import java.text.NumberFormat
 import kotlinx.coroutines.launch
@@ -65,7 +64,6 @@ class AndroidQueueNotifier(private val context: Context) : QueueNotifier {
             context.getString(R.string.action_play) to open(code, MainActivity.playing(context, clipId, soundOnly = type == JobType.AUDIO))
         }
         val buttons = when {
-            !(if (type == JobType.TRANSCRIPT) Ready.TEXT else Ready.WATCH_AND_SHARE) -> emptyList()
             offerShare -> listOf(share, use)                            // the owner asked for this file to share it
             else -> listOf(use, share)
         }

@@ -46,13 +46,25 @@ import app.cliptiffin.R
 import app.cliptiffin.core.JobState
 import app.cliptiffin.core.NetworkState
 import app.cliptiffin.core.Platform
-import app.cliptiffin.core.Ready
 import app.cliptiffin.data.ClipRow
 import app.cliptiffin.data.ClipView
 import app.cliptiffin.share.ShareKind
 import app.cliptiffin.share.startSafely
 import app.cliptiffin.ui.clip.ClipActions
 import app.cliptiffin.ui.clip.ClipScreen
+import app.cliptiffin.ui.clip.fileSize
+import app.cliptiffin.ui.settings.DeleteEverythingDialog
+import app.cliptiffin.ui.settings.LicenceScreen
+import app.cliptiffin.ui.settings.LicencesScreen
+import app.cliptiffin.ui.settings.LicencesViewModel
+import app.cliptiffin.ui.settings.SettingsActions
+import app.cliptiffin.ui.settings.WipeUiState
+import app.cliptiffin.ui.storage.CleanupQuestionDialog
+import app.cliptiffin.ui.storage.StorageActions
+import app.cliptiffin.ui.storage.StorageScreen
+import app.cliptiffin.ui.storage.StorageViewModel
+import app.cliptiffin.transcript.TranscriptLanguages
+import androidx.compose.ui.platform.LocalConfiguration
 import app.cliptiffin.ui.clip.ClipUiState
 import app.cliptiffin.ui.clip.ClipViewModel
 import app.cliptiffin.ui.clip.DeleteDialog
@@ -145,7 +157,7 @@ fun ClipTiffinRoot(container: AppContainer, toOpen: Opening?, onOpened: () -> Un
             is Opening.Read -> {
                 container.queueNotifier.opened(toOpen.clipId)
                 nav.open(Route.Clip(toOpen.clipId))
-                if (Ready.TEXT) nav.open(Route.Transcript(toOpen.clipId))
+                nav.open(Route.Transcript(toOpen.clipId))
             }
             is Opening.Share -> {
                 container.queueNotifier.opened(toOpen.clipId)
@@ -192,7 +204,7 @@ private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside)
             when (tab) {
                 Tab.LIBRARY -> Library(container, library, state, nav, outside, padding) { tapped.clear(); tapped[it.id] = it; nav.open(Route.Clip(it.id)) }
                 Tab.DOWNLOADS -> Downloads(container, downloads, nav, outside, padding)
-                Tab.SETTINGS -> Settings(nav, padding)
+                Tab.SETTINGS -> Settings(container, nav, padding)
             }
         },
         sheetContent = { sheet -> Sheets(container, nav, library, state, outside, sheet) },
@@ -216,6 +228,9 @@ private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside)
         }
         screen<Route.FirstRun> { FirstRun(outside) { pasting -> nav.back(); if (pasting) nav.open(Sheet.AddLink) } }
         screen<Route.Transcript> { entry -> Transcript(container, entry.toRoute<Route.Transcript>(), nav, outside) }
+        screen<Route.Storage> { Storage(container, nav) }
+        screen<Route.Licences> { Licences(container, nav) }
+        screen<Route.Licence> { entry -> Licence(container, entry.toRoute<Route.Licence>(), nav) }
         screen<Route.Search> {
             val model = viewModel<SearchViewModel>(factory = viewModelFactory { app, saved -> app.searchViewModel(saved) })
             val found by model.state.collectAsStateWithLifecycle()
@@ -233,6 +248,54 @@ private fun Screens(container: AppContainer, nav: AppNavState, outside: Outside)
             )
         }
     }
+}
+
+/** S-10a: the licences of everything in the app. */
+@Composable
+private fun Licences(container: AppContainer, nav: AppNavState) {
+    val model = viewModel<LicencesViewModel>(factory = viewModelFactory { app, _ -> app.licencesViewModel() })
+    val parts by model.parts.collectAsStateWithLifecycle()
+    LicencesScreen(parts, onOpen = { name -> nav.open(Route.Licence(name)) }, onBack = nav::back, modifier = Modifier.fillMaxSize())
+}
+
+/** S-10b: the licence of one part. Its text is read when the page opens, and shown once it is the one asked for. */
+@Composable
+private fun Licence(container: AppContainer, route: Route.Licence, nav: AppNavState) {
+    val model = viewModel<LicencesViewModel>(factory = viewModelFactory { app, _ -> app.licencesViewModel() })
+    LaunchedEffect(route.name) { model.open(route.name) }
+    val parts by model.parts.collectAsStateWithLifecycle()
+    val text by model.text.collectAsStateWithLifecycle()
+    val part = parts?.firstOrNull { it.name == route.name }
+    val context = LocalContext.current
+    LicenceScreen(
+        part = part,
+        lines = text?.takeIf { it.first == route.name }?.second,
+        onProject = { part?.let { context.startSafely(Intent(Intent.ACTION_VIEW, it.url.toUri())) } },
+        onBack = nav::back,
+        modifier = Modifier.fillMaxSize(),
+    )
+}
+
+/** S-14: what the phone keeps, and how it is cleaned up. */
+@Composable
+private fun Storage(container: AppContainer, nav: AppNavState) {
+    val model = viewModel<StorageViewModel>(factory = viewModelFactory { app, _ -> app.storageViewModel() })
+    val state by model.state.collectAsStateWithLifecycle()
+    val question by model.automatic.question.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val actions = remember(model, nav, context) {
+        StorageActions(
+            onBack = nav::back,
+            onOpen = { clipId -> nav.open(Route.Clip(clipId)) },
+            onRemove = { file -> model.remove(file) { bytes -> Formatter.formatShortFileSize(context, bytes) } },
+            onProtect = model::protect,
+            onRemoveWatched = { model.removeWatched { bytes -> Formatter.formatShortFileSize(context, bytes) } },
+            onTryAgain = model::tryAgain,
+            onAutomatic = { on -> if (on) model.automatic.turnOn() else model.automatic.turnOff() },
+        )
+    }
+    StorageScreen(state, actions, Modifier.fillMaxSize())
+    question?.let { CleanupQuestionDialog(it, model.automatic::answer) }
 }
 
 /** S-04: the text of a clip. Its picture does what the clip page's picture does; a tapped line opens YouTube at its second. */
@@ -296,6 +359,7 @@ private fun Library(
 ) {
     val offline by model.offline.collectAsStateWithLifecycle()
     val question by model.question.collectAsStateWithLifecycle()
+    val cleanup by model.automatic.question.collectAsStateWithLifecycle()
     val now = rememberNow(container.clock, (state as? LibraryUiState.Ready)?.rows?.firstOrNull()?.savedAt)
     val actions = remember(model, nav, outside) {
         LibraryActions(
@@ -307,7 +371,7 @@ private fun Library(
             onAdd = { nav.open(Sheet.AddLink) },
             onRefresh = model::refresh,
             // A stored video or audio plays; otherwise the site opens. Also the Continue card and TalkBack.
-            onWatch = { row -> if (Ready.WATCH_AND_SHARE && row.playable) outside.play(row.id, soundOnly = false) else outside.watch(row.id) },
+            onWatch = { row -> if (row.playable) outside.play(row.id, soundOnly = false) else outside.watch(row.id) },
             onOpen = onOpen,
             onSelect = model::toggle,
             onSelectAll = model::selectAll,
@@ -317,10 +381,12 @@ private fun Library(
             onFinished = model::answerFinished,
             onOpenYouTube = if (outside.has(Platform.YOUTUBE)) ({ outside.openApp(Platform.YOUTUBE) }) else null,
             onShare = { id -> nav.open(Sheet.Share(id)) },
+            onOffer = model::answerOffer,
         )
     }
     LibraryScreen(state, now, offline, actions, padding, percent = { id -> container.jobRunner.progress.value[id]?.percent })
     question?.let { DeleteDialog(it, fileSize(it.bytes), model::answerDelete) }
+    cleanup?.let { CleanupQuestionDialog(it, model.automatic::answer) }
 }
 
 @Composable
@@ -361,6 +427,7 @@ private fun Clip(container: AppContainer, id: Long, known: ClipRow?, nav: AppNav
             onTextHelp = { nav.open(Sheet.TextHelp(container.movedClips.current(id))) },
             onAddText = { nav.open(Sheet.AddText(container.movedClips.current(id))) },
             onRemoveText = model::removeText,
+            onFreeSpace = { nav.open(Route.Storage) },
         )
     }
     ClipScreen(
@@ -396,6 +463,7 @@ private fun Downloads(container: AppContainer, model: DownloadsViewModel, nav: A
             onCloseHint = model::closeHint,
             onTextHelp = { clipId -> nav.open(Sheet.TextHelp(clipId)) },
             onAddText = { clipId -> nav.open(Sheet.AddText(clipId)) },
+            onFreeSpace = { nav.open(Route.Storage) },
         )
     }
     DownloadsScreen(
@@ -435,20 +503,65 @@ private fun notificationsAllowed(context: Context): Boolean =
         (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
 
 @Composable
-private fun Settings(nav: AppNavState, padding: PaddingValues) {
+private fun Settings(container: AppContainer, nav: AppNavState, padding: PaddingValues) {
     val model = viewModel<SettingsViewModel>(factory = viewModelFactory { app, _ -> app.settingsViewModel() })
+    val state by model.state.collectAsStateWithLifecycle()
     val libraryFile by model.libraryFile.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    // The engine is asked for its version only here: the first answer unpacks Python, so never at the start of the app.
+    LifecycleResumeEffect(model) {
+        model.askVersion()
+        onPauseOrDispose { }
+    }
+    val locales = LocalConfiguration.current.locales
+    val languages = remember(locales) { TranscriptLanguages.offered(List(locales.size()) { locales.get(it).language }, locales.get(0)) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(JSON)) { it?.let(model::export) }
     // Some file apps don't know what a .json file is. The content is checked, not the name.
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::import) }
+    // "Delete everything" asks for the word first; the question is over once the work has begun.
+    var askWipe by rememberSaveable { mutableStateOf(false) }
+    val wipe by model.wipe.collectAsStateWithLifecycle()
+    LaunchedEffect(wipe) { if (wipe == WipeUiState.Working) askWipe = false }
+    val actions = remember(model, nav, context) {
+        SettingsActions(
+            onQuality = model::setQuality,
+            onWifiOnly = model::setWifiOnly,
+            onGallery = model::setShowInGallery,
+            onLanguage = model::setLanguage,
+            // The explanation starts again: that is right for a new code too.
+            onGroq = { nav.open(Sheet.TextHelp(null)) },
+            onGroqOff = model::turnOffGroq,
+            onStorage = { nav.open(Route.Storage) },
+            onExport = { export.launch(model.suggestedName()) },
+            onImport = { import.launch(arrayOf(JSON, "text/*", "application/octet-stream")) },
+            onCloseBadFile = model::closeBadFile,
+            onTheme = model::setTheme,
+            onCheckNow = model::checkNow,
+            onAutoUpdate = model::setEngineAutoUpdate,
+            onHowTo = { nav.open(Route.FirstRun) },
+            onLicences = { nav.open(Route.Licences) },
+            // The commit this build was made from, when there is one.
+            onSource = {
+                val address = if (BuildConfig.COMMIT.isEmpty()) SOURCE else "$SOURCE/tree/${BuildConfig.COMMIT}"
+                context.startSafely(Intent(Intent.ACTION_VIEW, address.toUri()))
+            },
+            onWipe = { askWipe = true },
+        )
+    }
     SettingsScreen(
         padding = padding,
         version = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+        state = state,
         libraryFile = libraryFile,
+        languages = languages,
+        actions = actions,
+    )
+    DeleteEverythingDialog(
+        asking = askWipe,
+        wipe = wipe,
         onExport = { export.launch(model.suggestedName()) },
-        onImport = { import.launch(arrayOf(JSON, "text/*", "application/octet-stream")) },
-        onCloseBadFile = model::closeBadFile,
-        onHowTo = { nav.open(Route.FirstRun) },
+        onDelete = model::deleteEverything,
+        onClose = { askWipe = false; model.closeWipe() },
     )
 }
 
@@ -665,10 +778,10 @@ private fun rememberOutside(container: AppContainer): Outside {
     return remember(context, container) { Outside(context, container) }
 }
 
-@Composable
-private fun fileSize(bytes: Long): String = Formatter.formatShortFileSize(LocalContext.current, bytes)
-
 private const val JSON = "application/json"
+
+/** The source of this app, public. */
+private const val SOURCE = "https://github.com/s96Abrar/cliptiffin"
 
 /** Groq's pages for the code and for the data terms. Both are opened only by a tap of the owner. */
 private const val GROQ_KEYS = "https://console.groq.com/keys"

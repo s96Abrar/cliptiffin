@@ -81,11 +81,19 @@ class GalleryTarget(context: Context, private val dispatchers: AppDispatchers) :
         true
     }
 
-    override suspend fun pendingUris(): List<String> = withContext(dispatchers.io) { pendingIn(videos) + pendingIn(sounds) }
+    override suspend fun pendingUris(): List<String> = withContext(dispatchers.io) {
+        listOf(videos, sounds).flatMap { itemsIn(it, "${MediaStore.MediaColumns.IS_PENDING} = 1 AND $OUR_FOLDERS") }
+    }
 
+    /**
+     * Without a permission Android shows an app only its own items. So files of an earlier installation, which belong to nobody
+     * now, are neither found nor deleted: the owner removes them in the gallery.
+     */
+    override suspend fun allUris(): List<String> = withContext(dispatchers.io) { listOf(videos, sounds).flatMap { itemsIn(it, OUR_FOLDERS) } }
+
+    /** Unfinished ones too, which Android leaves out by itself. */
     @Suppress("DEPRECATION") // setIncludePending is the only way on Android 10
-    private fun pendingIn(collection: Uri): List<String> {
-        val own = "${MediaStore.MediaColumns.IS_PENDING} = 1 AND ${MediaStore.MediaColumns.RELATIVE_PATH} LIKE '%/ClipTiffin/'"
+    private fun itemsIn(collection: Uri, own: String): List<String> {
         val from = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) collection else MediaStore.setIncludePending(collection)
         val query = Bundle().apply {
             putString(ContentResolver.QUERY_ARG_SQL_SELECTION, own)
@@ -94,5 +102,9 @@ class GalleryTarget(context: Context, private val dispatchers: AppDispatchers) :
         return resolver.query(from, arrayOf(MediaStore.MediaColumns._ID), query, null)?.use { rows ->
             buildList { while (rows.moveToNext()) add(Uri.withAppendedPath(collection, rows.getLong(0).toString()).toString()) }
         }.orEmpty()
+    }
+
+    private companion object {
+        const val OUR_FOLDERS = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE '%/ClipTiffin/'"
     }
 }

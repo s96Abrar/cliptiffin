@@ -57,13 +57,18 @@ class LibraryProgram(private val context: Context) : EngineProgram {
         // The library reads the output on a thread of its own, where an exception would close the app.
         YoutubeDL.execute(request, null, false) { _, _, line -> if (onLine != null) runCatching { onLine(line) } }.out
     }
-
-    private fun <T> translated(started: Boolean, block: () -> T): T = try {
-        block()
-    } catch (e: InterruptedException) {
-        throw e
-    } catch (e: Exception) {
-        val texts = generateSequence(e as Throwable) { it.cause }.take(5).mapNotNull { it.message }.joinToString("\n")
-        throw EngineFailure(texts, started && !(e is YoutubeDLException && e.cause is IOException))
-    }
 }
+
+/** Whatever goes wrong in the library becomes an [EngineFailure], also when a part of it can't be loaded at all. */
+internal fun <T> translated(started: Boolean, block: () -> T): T = try {
+    block()
+} catch (e: InterruptedException) {
+    throw e
+} catch (e: Exception) {
+    throw EngineFailure(textsOf(e), started && !(e is YoutubeDLException && e.cause is IOException))
+} catch (e: LinkageError) {
+    // A part of the library that can't be loaded on this phone. The download says so; the app goes on.
+    throw EngineFailure(textsOf(e), started = false)
+}
+
+private fun textsOf(e: Throwable) = generateSequence(e) { it.cause }.take(5).mapNotNull { it.message }.joinToString("\n")

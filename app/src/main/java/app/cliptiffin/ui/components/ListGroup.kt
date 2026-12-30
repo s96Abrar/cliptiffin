@@ -68,9 +68,11 @@ fun GroupItem(
     leading: @Composable (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
     endButton: @Composable (() -> Unit)? = null,
+    /** Removes something: the words are red. */
+    danger: Boolean = false,
     below: @Composable (ColumnScope.() -> Unit)? = null,
 ) {
-    val content = @Composable { GroupWords(title, support, oneLine, below) }
+    val content = @Composable { GroupWords(title, support, oneLine, below, danger) }
     val tall = modifier.fillMaxWidth().heightIn(min = Sizes.listItem)
     val end = endButton?.let { { EndButtonSlot(tall = below != null && leading != null, it) } } ?: trailing
     val padding = if (endButton == null) GroupPadding else ButtonPadding
@@ -134,7 +136,7 @@ fun GroupSwitch(
         verticalAlignment = Alignment.CenterVertically,
         colors = groupColors(if (inSheet) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.clipColors.raised),
         contentPadding = GroupPadding,
-    ) { GroupWords(title, support, oneLine = false, below = null) }
+    ) { GroupWords(title, support, oneLine = false, below = null, danger = false) }
 }
 
 /** Looks only; the row around it is the control. Ink when on, never yellow. */
@@ -171,11 +173,11 @@ private val GroupPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
 private val ButtonPadding = PaddingValues(start = 16.dp, top = 14.dp, end = 6.dp, bottom = 14.dp)
 
 @Composable
-private fun GroupWords(title: String, support: String?, oneLine: Boolean, below: @Composable (ColumnScope.() -> Unit)?) {
+private fun GroupWords(title: String, support: String?, oneLine: Boolean, below: @Composable (ColumnScope.() -> Unit)?, danger: Boolean) {
     Column {
         Text(
             title,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.titleMedium,
             maxLines = if (oneLine && !LargeText.stacks) 1 else Int.MAX_VALUE,
             overflow = TextOverflow.Ellipsis,

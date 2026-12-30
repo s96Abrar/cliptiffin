@@ -1,3 +1,7 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedComponentResult
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+import org.gradle.api.artifacts.type.ArtifactTypeDefinition
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -60,6 +64,8 @@ android {
         versionCode = appVersionCode
         versionName = appVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Settings links to the source of exactly this build, as GPL-3.0 asks. Empty when it was built without git.
+        buildConfigField("String", "COMMIT", "\"${git("rev-parse", "HEAD").orEmpty()}\"")
     }
 
     signingConfigs {
@@ -254,10 +260,56 @@ androidComponents {
     }
 }
 
+// Everything inside the app has an entry in config/licences.json (docs/legal/licences.md).
+abstract class ListModules : DefaultTask() {
+    @get:Input abstract val modules: ListProperty<String>
+    @get:OutputFile abstract val list: RegularFileProperty
+
+    @TaskAction
+    fun write() = list.get().asFile.writeText(modules.get().joinToString("\n", postfix = "\n"))
+}
+val shippedModules = tasks.register<ListModules>("shippedModules") {
+    list = layout.buildDirectory.file("licences/modules.txt")
+}
+val checkLicences = repoCheck("checkLicences", "licences.py", "Compares what the app ships with the list of licences.")
+val updateLicences = repoCheck("updateLicences", "licences.py", "Writes the lists of licences from config/licences.json.")
+updateLicences.configure {
+    group = "documentation"
+    args("--write")
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val shipped = variant.runtimeConfiguration.incoming
+        val ids = shipped.resolutionResult.rootComponent.map { root ->
+            val seen = linkedSetOf<ResolvedComponentResult>()
+            val next = ArrayDeque(listOf(root))
+            while (next.isNotEmpty()) {
+                val one = next.removeFirst()
+                if (seen.add(one)) one.dependencies.filterIsInstance<ResolvedDependencyResult>().forEach { next += it.selected }
+            }
+            seen.map { it.id }.filterIsInstance<ModuleComponentIdentifier>().map { it.displayName }.sorted()
+        }
+        shippedModules.configure { modules = ids }
+        // The archive as it was published: Python and its libraries are in it.
+        val engine = shipped.artifactView {
+            componentFilter { it is ModuleComponentIdentifier && it.group == "io.github.junkfood02.youtubedl-android" && it.module == "library" }
+            attributes { attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "aar") }
+        }.files
+        listOf(checkLicences, updateLicences).forEach { task ->
+            task.configure {
+                inputs.files(shippedModules, engine)
+                val list = shippedModules.flatMap { it.list }
+                argumentProviders.add { listOf(list.get().asFile.path, engine.singleFile.path) }
+            }
+        }
+    }
+}
+
 val repoChecks = tasks.register("repoChecks") {
     group = "verification"
     description = "Runs every check in scripts/. Each one tests itself on its bad examples first."
-    dependsOn(checkForbidden, checkFixtures, checkWorkflows, checkCacert, checkLiveReport, checkGroqTry, checkManifest)
+    dependsOn(checkForbidden, checkFixtures, checkWorkflows, checkCacert, checkLiveReport, checkGroqTry, checkManifest, checkLicences)
 }
 tasks.named("check") { dependsOn(repoChecks) }
 

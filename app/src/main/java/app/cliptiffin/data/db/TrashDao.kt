@@ -30,10 +30,4 @@ interface TrashDao {
            UNION SELECT 'export/' || id, :now FROM clip WHERE deleted_at <= :limit""",
     )
     suspend fun addFilesOfPurgedClips(limit: Long, now: Long)
-
-    @Query(
-        """INSERT OR IGNORE INTO file_trash (uri, created_at)
-           SELECT uri, :now FROM media_file WHERE deleted_at <= :limit""",
-    )
-    suspend fun addRemovedFiles(limit: Long, now: Long)
 }

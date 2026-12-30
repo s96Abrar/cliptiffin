@@ -20,6 +20,7 @@ import app.cliptiffin.ui.save.SaveOverlay
 import app.cliptiffin.ui.save.SaveViewModel
 import app.cliptiffin.ui.save.pastedText
 import app.cliptiffin.ui.theme.ClipTiffinTheme
+import app.cliptiffin.ui.theme.isDark
 import app.cliptiffin.ui.viewModelFactory
 import app.cliptiffin.ui.withoutIntentExtras
 import kotlinx.coroutines.launch
@@ -39,10 +40,10 @@ abstract class SaveActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         startSaving()
         enableEdgeToEdge()
-        window.isNavigationBarContrastEnforced = false
         setContent {
             val state by model.state.collectAsStateWithLifecycle()
-            ClipTiffinTheme {
+            val theme by (application as ClipTiffinApp).container.theme.collectAsStateWithLifecycle()
+            ClipTiffinTheme(isDark(theme)) {
                 SaveOverlay(state, remember { SaveActions(model::rename, ::openClip, ::watchAgain, ::finish) }, noLinkText?.let { getString(it) })
             }
         }

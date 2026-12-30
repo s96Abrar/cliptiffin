@@ -39,7 +39,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import app.cliptiffin.R
 import app.cliptiffin.core.JobType
-import app.cliptiffin.core.Ready
 import app.cliptiffin.ui.theme.LargeText
 import app.cliptiffin.ui.theme.Sizes
 import app.cliptiffin.ui.theme.Spacing
@@ -66,10 +65,8 @@ fun SelectionBar(one: Boolean, actions: SelectionActions, modifier: Modifier = M
         Arrangement.SpaceAround,
         Alignment.CenterVertically,
     ) {
-        if (Ready.DOWNLOADS) {
-            BarButton(R.drawable.ic_movie, stringResource(R.string.action_get_video), { actions.onGet(JobType.VIDEO) }, Modifier.weight(1f))
-            BarButton(R.drawable.ic_graphic_eq, stringResource(R.string.action_get_audio), { actions.onGet(JobType.AUDIO) }, Modifier.weight(1f))
-        }
+        BarButton(R.drawable.ic_movie, stringResource(R.string.action_get_video), { actions.onGet(JobType.VIDEO) }, Modifier.weight(1f))
+        BarButton(R.drawable.ic_graphic_eq, stringResource(R.string.action_get_audio), { actions.onGet(JobType.AUDIO) }, Modifier.weight(1f))
         BarButton(R.drawable.ic_check, stringResource(R.string.select_watched), actions.onWatched, Modifier.weight(1f))
         BarButton(R.drawable.ic_delete, stringResource(R.string.select_delete), actions.onDelete, Modifier.weight(1f))
         if (one) {
@@ -78,7 +75,7 @@ fun SelectionBar(one: Boolean, actions: SelectionActions, modifier: Modifier = M
                 BarButton(R.drawable.ic_more_vert, stringResource(R.string.share_more), { open = true }, Modifier.fillMaxWidth())
                 DropdownMenu(open, { open = false }, shape = MaterialTheme.shapes.large, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                     MenuLine(R.string.action_copy_link, R.drawable.ic_link) { open = false; actions.onCopyLink() }
-                    if (Ready.WATCH_AND_SHARE) MenuLine(R.string.action_share, R.drawable.ic_share) { open = false; actions.onShare() }
+                    MenuLine(R.string.action_share, R.drawable.ic_share) { open = false; actions.onShare() }
                     MenuLine(R.string.action_rename, R.drawable.ic_edit) { open = false; actions.onRename() }
                 }
             }

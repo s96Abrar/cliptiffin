@@ -81,13 +81,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.cliptiffin.R
 import app.cliptiffin.core.JobType
-import app.cliptiffin.core.Ready
 import app.cliptiffin.core.WatchState
 import app.cliptiffin.data.ClipRow
 import app.cliptiffin.data.LibraryFilter
 import app.cliptiffin.data.LibraryTab
 import app.cliptiffin.ui.components.ClipIconButton
 import app.cliptiffin.ui.components.ClipRowItem
+import app.cliptiffin.ui.components.QuestionCard
 import app.cliptiffin.ui.components.ContinueCard
 import app.cliptiffin.ui.components.EmptyState
 import app.cliptiffin.ui.components.FadingRow
@@ -133,8 +133,10 @@ class LibraryActions(
     val onFinished: (Long, Boolean) -> Unit = { _, _ -> },
     /** For the empty library: opens YouTube, or null when it isn't installed. */
     val onOpenYouTube: (() -> Unit)? = null,
-    /** Opens the share sheet for the clip. Phase 7. */
+    /** Opens the share sheet for the clip. */
     val onShare: (Long) -> Unit = {},
+    /** "Tidy up after watching?": true turns the clean-up on, false says no thanks. */
+    val onOffer: (Boolean) -> Unit = {},
 )
 
 /** S-01. [padding] is the room the bars take. */
@@ -169,7 +171,7 @@ fun LibraryScreen(
     ) {
         Column(Modifier.scrollsAway(top).padding(start = start, end = end)) {
             if (selecting) SelectionTitle(ready.selected.size, actions) else LibraryTitle(low, actions)
-            if (Ready.TEXT && !low && !selecting) {
+            if (!low && !selecting) {
                 SearchButton(stringResource(R.string.lib_search_hint), actions.onSearch, Modifier.padding(start = Spacing.screenEdge, top = Spacing.small, end = Spacing.screenEdge))
             }
         }
@@ -221,8 +223,8 @@ private fun LibraryTitle(low: Boolean, actions: LibraryActions) {
         Arrangement.spacedBy(Spacing.large),
         Alignment.CenterVertically,
     ) {
-        ScreenTitle(stringResource(R.string.lib_title), if (low && Ready.TEXT) Modifier else Modifier.weight(1f))
-        if (low && Ready.TEXT) SearchButton(stringResource(R.string.lib_search_hint), actions.onSearch, Modifier.weight(1f))
+        ScreenTitle(stringResource(R.string.lib_title), if (low) Modifier else Modifier.weight(1f))
+        if (low) SearchButton(stringResource(R.string.lib_search_hint), actions.onSearch, Modifier.weight(1f))
         ClipIconButton(R.drawable.ic_add, stringResource(R.string.a11y_add), actions.onAdd)
     }
 }
@@ -303,6 +305,19 @@ private fun Clips(state: LibraryUiState.Ready, now: Long, offline: Boolean, sele
                     remember(card) { card.picture() },
                     { actions.onFinished(card.id, true) },
                     { actions.onFinished(card.id, false) },
+                    Modifier.moves(this).padding(horizontal = Spacing.screenEdge, vertical = Spacing.small),
+                )
+            }
+        }
+        if (state.offerCleanup && !selecting) {
+            item("offer", whole) {
+                QuestionCard(
+                    stringResource(R.string.offer_title),
+                    stringResource(R.string.offer_body),
+                    stringResource(R.string.action_turn_on),
+                    stringResource(R.string.action_no_thanks),
+                    { actions.onOffer(true) },
+                    { actions.onOffer(false) },
                     Modifier.moves(this).padding(horizontal = Spacing.screenEdge, vertical = Spacing.small),
                 )
             }
@@ -411,7 +426,7 @@ private fun RowScope.SwipeBackground(swipe: SwipeToDismissBoxState) {
 /** Everything that can be done by swiping, holding or tapping the picture, for TalkBack (design brief section 11.1). */
 @Composable
 private fun rowActions(row: ClipRow, actions: LibraryActions): List<CustomAccessibilityAction> {
-    val watch = if (row.playable && Ready.WATCH_AND_SHARE) stringResource(R.string.action_play) else stringResource(R.string.action_watch_in, siteName(row.platform))
+    val watch = if (row.playable) stringResource(R.string.action_play) else stringResource(R.string.action_watch_in, siteName(row.platform))
     val watched = row.watchState == WatchState.WATCHED
     val mark = stringResource(if (watched) R.string.a11y_mark_not_watched else R.string.a11y_mark_watched)
     val share = stringResource(R.string.action_share)
@@ -420,7 +435,7 @@ private fun rowActions(row: ClipRow, actions: LibraryActions): List<CustomAccess
     return remember(row, watch, share, actions) {
         listOfNotNull(
             CustomAccessibilityAction(watch) { actions.onWatch(row); true },
-            if (Ready.WATCH_AND_SHARE) CustomAccessibilityAction(share) { actions.onShare(row.id); true } else null,
+            CustomAccessibilityAction(share) { actions.onShare(row.id); true },
             CustomAccessibilityAction(mark) { actions.onStatus(row.id, if (watched) WatchState.NOT_WATCHED else WatchState.WATCHED); true },
             CustomAccessibilityAction(select) { actions.onSelect(row.id); true },
             CustomAccessibilityAction(delete) { actions.onDelete(row.id); true },

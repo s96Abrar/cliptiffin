@@ -168,12 +168,13 @@ A real capture may be added only after cleaning it as in TRD §11.2, from a publ
 ### Storage clean-up
 | ID | FR | Case | Expected | Where |
 |---|---|---|---|---|
-| TC-CLN-1 | FR-23 | Policy: rule off, 6 and 8 days, Protected, used 10 minutes ago, active job, not watched, watched before `cleanupEnabledAt` | Only the right files chosen | JVM |
+| TC-CLN-1 | FR-23 | The daily worker with the real gallery and private files; a file that is open in another app | The right files go; the open one can be read to its end | Emulator |
+| TC-CLN-1 | FR-23 | Policy: rule off, 6 and 8 days, Protected, used 6 and 8 days ago, active job, not watched, watched before `cleanupEnabledAt` | Only the right files chosen | JVM |
 | TC-CLN-2 | FR-23 | Remove files from watched clips | Files gone; links, text and status stay; Protected skipped; freed size correct | JVM |
 | TC-CLN-3 F | FR-23 | File already deleted elsewhere; file that can't be deleted | Row dropped; `DELETE_FAILED`, that row comes back, the rest continue | JVM |
 | TC-CLN-4 F | FR-23 | Clean-up interrupted | Runs again safely, nothing half removed | JVM |
 | TC-CLN-5 F | FR-23 | Old work folders and pending gallery rows, while a job publishes | Cleared; the active job's are not | Emulator |
-| TC-CLN-6 F | FR-23 | Clock set far ahead, then back | Nothing removed when `watched_at` is in the future | JVM |
+| TC-CLN-6 F | FR-23 | Clock set far ahead, then back; a week without a run | Nothing removed when a time is in the future, nor in the first run after a jump | JVM |
 | TC-CLN-7 | FR-23 | Protect on S-14 and on S-03; download the same kind again | One file; all stored files; the mark stays | JVM |
 | TC-CLN-8 | FR-23 | Switch on: nothing qualifies, "Remove them too", "Only from now on"; offer shown once | As in TRD §9B | JVM |
 
@@ -213,8 +214,12 @@ A real capture may be added only after cleaning it as in TRD §11.2, from a publ
 | TC-SET-1 | FR-20 | Each setting | Survives restart and takes effect | JVM |
 | TC-SET-2 F | FR-20 | Settings file damaged | Defaults, no crash | JVM |
 | TC-SET-3 | FR-20 | Storage figures | Match the files | JVM |
-| TC-SET-4 | FR-20 | Delete everything, also during a download, also with a file that can't be deleted | Gallery and app storage as after a fresh install; "Try again" and "Delete the rest" | Emulator |
+| TC-SET-4 | FR-20 | Delete everything, also during a download or a transcript, also with a file that can't be deleted, also on a full phone | Order of TRD §11.2; "Try again" and "Delete the rest"; what remains is listed | JVM |
+| TC-SET-4 | FR-20 | The same with the real gallery, private files and Keystore, up to the last call | No file of the app is left; a document saved elsewhere stays | Emulator |
+| TC-SET-4 | FR-20 | Android's own clearing of the storage, which ends the process and any test in it | The installed app starts like a new one | By hand, and in `smoke.py` |
 | TC-SET-5 | FR-20 | Engine settings: version, Check now, switch, failed check | Texts of the brief | JVM |
+| TC-SET-7 F | FR-20, FR-23 | Full phone: open a clip, share a file, remove a file, choose a setting, remove the Groq code, start the app | No crash; the owner is told; removing works, without Undo | JVM |
+| TC-SET-8 F | FR-14, FR-20 | A document that can't be written completely: "Save as", export | Deleted again; an earlier file that wasn't opened stays; where nothing can be deleted the owner is told | JVM |
 | TC-SET-6 | FR-20 | About: licences page | Every shipped part in `licences.md` is listed; source link; personal-use note | JVM |
 | TC-FST-1 | FR-21 | First run; share before first run | Shown once; share works | JVM |
 | TC-FST-2 | FR-21 | YouTube and Facebook installed, one, none | Right buttons | JVM |

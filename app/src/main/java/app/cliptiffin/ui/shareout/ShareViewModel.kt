@@ -7,6 +7,7 @@ import app.cliptiffin.R
 import app.cliptiffin.core.AppDispatchers
 import app.cliptiffin.core.JobType
 import app.cliptiffin.core.Outcome
+import app.cliptiffin.core.failures
 import app.cliptiffin.data.ClipRepository
 import app.cliptiffin.data.ClipView
 import app.cliptiffin.data.MediaRepository
@@ -74,7 +75,7 @@ class ShareViewModel(
      */
     fun send(target: ShareTarget?, start: (Intent) -> Boolean, onSent: () -> Unit) {
         val kind = chosen.value
-        viewModelScope.launch {
+        viewModelScope.launch(appScope.failures) {
             val clip = clips.clip(clipId).first() ?: return@launch
             when (val answer = out.intent(clip, kind, target)) {
                 is Outcome.Err -> {

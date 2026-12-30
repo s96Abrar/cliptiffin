@@ -62,6 +62,10 @@ class PrivateTarget(context: Context, private val dispatchers: AppDispatchers) :
             .map { Uri.fromFile(File(media, it.name.removeSuffix(PENDING))).toString() }
     }
 
+    override suspend fun allUris(): List<String> = withContext(dispatchers.io) {
+        media.listFiles { file -> !file.name.endsWith(PENDING) }.orEmpty().map { Uri.fromFile(it).toString() }
+    }
+
     private fun mark(file: File) = File(file.path + PENDING)
 
     private fun existing(uri: String): File = fileOf(uri)?.takeIf { it.isFile } ?: throw FileNotFoundException()

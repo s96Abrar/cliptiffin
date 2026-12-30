@@ -8,6 +8,7 @@ import app.cliptiffin.core.ErrorCode
 import app.cliptiffin.core.JobType
 import app.cliptiffin.core.Outcome
 import app.cliptiffin.core.ServiceId
+import app.cliptiffin.core.isNotStored
 import app.cliptiffin.data.MovedClips
 import app.cliptiffin.data.SettingsRepository
 import app.cliptiffin.jobs.JobRepository
@@ -127,7 +128,13 @@ class ServiceViewModel(
         pasted = null                                                    // a second tap does nothing
         viewModelScope.launch {
             // In the app's scope: leaving right after the tap must not lose half of it.
-            val stored = withContext(appScope.coroutineContext) { keepAndGo(key) }
+            val stored = try {
+                withContext(appScope.coroutineContext) { keepAndGo(key) }
+            } catch (e: Exception) {
+                if (!e.isNotStored) throw e
+                pasted = key                                            // the phone is full: the same tap works later
+                return@launch messages.show(Words.text(R.string.snack_not_stored))
+            }
             if (stored) shown.value = ServiceUiState.Done else {
                 change { it.copy(check = KeyCheck.EMPTY, ending = "") }
                 messages.show(Words.text(R.string.err_unknown_title))

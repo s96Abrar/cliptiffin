@@ -76,8 +76,8 @@ import app.cliptiffin.core.ErrorCode
 import app.cliptiffin.core.JobState
 import app.cliptiffin.core.JobType
 import app.cliptiffin.core.MediaKind
+import androidx.compose.runtime.saveable.rememberSaveable
 import app.cliptiffin.core.MetaState
-import app.cliptiffin.core.Ready
 import app.cliptiffin.core.WatchState
 import app.cliptiffin.data.ClipRow
 import app.cliptiffin.data.ClipView
@@ -104,6 +104,7 @@ import app.cliptiffin.ui.components.portrait
 import app.cliptiffin.ui.components.siteName
 import app.cliptiffin.ui.library.DeleteQuestion
 import app.cliptiffin.ui.library.MenuLine
+import app.cliptiffin.ui.storage.ProtectedDialog
 import app.cliptiffin.ui.library.savedLine
 import app.cliptiffin.ui.theme.Corners
 import app.cliptiffin.ui.theme.ErrorAction
@@ -150,6 +151,8 @@ class ClipActions(
     /** S-12, step B: "Add text", also on a text box of a clip that can't be downloaded. */
     val onAddText: () -> Unit = {},
     val onRemoveText: () -> Unit = {},
+    /** S-14, from "Free up space" in a failed job's notice. */
+    val onFreeSpace: () -> Unit = {},
 )
 
 /** What the page reads while it draws, so a running download doesn't compose the page again (TRD section 7.7). */
@@ -221,8 +224,8 @@ private fun Wide(row: ClipRow, ready: ClipUiState.Ready?, now: Long, actions: Cl
     }
 }
 
-/** The boxes of the page: text only once it is switched on (Ready.TEXT). */
-private val kinds get() = if (Ready.TEXT) JobType.entries else listOf(JobType.VIDEO, JobType.AUDIO)
+/** The boxes of the page: video, audio and text. */
+private val kinds = JobType.entries
 
 /** The picture: it plays a clip whose video or audio is stored, and otherwise opens the site. */
 @Composable
@@ -238,29 +241,34 @@ fun pictureTap(row: ClipRow, play: () -> Unit, watch: () -> Unit): () -> Unit = 
 @Composable
 private fun TopButtons(clip: ClipView?, actions: ClipActions, modifier: Modifier) {
     var askRemoveText by remember { mutableStateOf(false) }
+    var askKind by rememberSaveable { mutableStateOf<MediaKind?>(null) }
     Row(modifier.fillMaxWidth().padding(Spacing.inset), verticalAlignment = Alignment.CenterVertically) {
         PictureButton(R.drawable.ic_arrow_back, stringResource(R.string.a11y_back), actions.onBack)
         Spacer(Modifier.weight(1f))
-        if (Ready.WATCH_AND_SHARE) {
-            PictureButton(R.drawable.ic_share, stringResource(R.string.action_share), { if (clip != null) actions.onShare(null) })
-            Spacer(Modifier.width(Spacing.small))
-        }
+        PictureButton(R.drawable.ic_share, stringResource(R.string.action_share), { if (clip != null) actions.onShare(null) })
+        Spacer(Modifier.width(Spacing.small))
         Box {
             var open by remember { mutableStateOf(false) }
             PictureButton(R.drawable.ic_more_vert, stringResource(R.string.a11y_menu), { open = clip != null })
             DropdownMenu(open, { open = false }, shape = MaterialTheme.shapes.large, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                 MenuLine(R.string.action_rename, R.drawable.ic_edit) { open = false; actions.onRename() }
                 MenuLine(R.string.action_copy_link, R.drawable.ic_link) { open = false; actions.onCopyLink() }
-                if (Ready.TEXT && clip != null) {
+                if (clip != null) {
                     MenuLine(if (clip.hasTranscript) R.string.clip_replace_text else R.string.clip_add_text, R.drawable.ic_content_paste) { open = false; actions.onAddText() }
                     if (clip.hasTranscript) MenuLine(R.string.clip_remove_text, R.drawable.ic_delete) { open = false; askRemoveText = true }
                 }
-                if (Ready.DOWNLOADS && clip != null) {
+                if (clip != null) {
                     clip.video?.let { file ->
-                        MenuText(stringResource(R.string.clip_remove_video, fileSize(file.sizeBytes)), R.drawable.ic_delete) { open = false; actions.onRemove(MediaKind.VIDEO) }
+                        MenuText(stringResource(R.string.clip_remove_video, fileSize(file.sizeBytes)), R.drawable.ic_delete) {
+                            open = false
+                            if (file.isProtected) askKind = MediaKind.VIDEO else actions.onRemove(MediaKind.VIDEO)
+                        }
                     }
                     clip.audio?.let { file ->
-                        MenuText(stringResource(R.string.clip_remove_audio, fileSize(file.sizeBytes)), R.drawable.ic_delete) { open = false; actions.onRemove(MediaKind.AUDIO) }
+                        MenuText(stringResource(R.string.clip_remove_audio, fileSize(file.sizeBytes)), R.drawable.ic_delete) {
+                            open = false
+                            if (file.isProtected) askKind = MediaKind.AUDIO else actions.onRemove(MediaKind.AUDIO)
+                        }
                     }
                 }
                 if (clip != null && clip.row.metaState == MetaState.FAILED) {
@@ -271,6 +279,17 @@ private fun TopButtons(clip: ClipView?, actions: ClipActions, modifier: Modifier
         }
     }
     if (askRemoveText) RemoveTextDialog(onRemove = { askRemoveText = false; actions.onRemoveText() }, onCancel = { askRemoveText = false })
+    val kind = askKind
+    if (kind != null && clip != null) {
+        AskProtectedRemoval(kind, clip, onRemove = { askKind = null; actions.onRemove(kind) }, onCancel = { askKind = null })
+    }
+}
+
+/** A protected file asks first (`dlg_protected_*`) with its own size. Gone meanwhile: nothing is asked. */
+@Composable
+private fun AskProtectedRemoval(kind: MediaKind, clip: ClipView, onRemove: () -> Unit, onCancel: () -> Unit) {
+    val file = if (kind == MediaKind.VIDEO) clip.video else clip.audio
+    if (file != null) ProtectedDialog(fileSize(file.sizeBytes), onRemove, onCancel)
 }
 
 @Composable
@@ -296,14 +315,12 @@ private fun ColumnScope.Details(row: ClipRow, ready: ClipUiState.Ready?, now: Lo
     // One notice at a time: the details' one comes first, and only the four codes that show.
     if (error != null && row.metaState == MetaState.FAILED && error in SHOWN_ERRORS) {
         DetailsNotice(error, siteName(row.platform), actions, Modifier.padding(top = Spacing.large))
-    } else if (Ready.DOWNLOADS) {
+    } else {
         val failed = kinds.firstNotNullOfOrNull { type -> ready.jobs[type]?.takeIf { it.state == JobState.FAILED && it.error != null } }
         if (failed != null) JobNotice(failed, ready, now, actions, live, Modifier.padding(top = Spacing.large))
     }
-    if (Ready.DOWNLOADS) {
-        Spacer(Modifier.height(Spacing.section))
-        ClipBox(row, ready, now, actions, live)
-    }
+    Spacer(Modifier.height(Spacing.section))
+    ClipBox(row, ready, now, actions, live)
     Spacer(Modifier.height(Spacing.section))
     if (ready.askFinished) {
         // On a page with files it would stand half behind the navigation bar, and it is what the owner came back to.
@@ -343,7 +360,7 @@ private fun DetailsNotice(error: ErrorCode, site: String, actions: ClipActions, 
 private fun watchText(row: ClipRow) = stringResource(R.string.action_watch_in, siteName(row.platform))
 
 /** The video or audio is stored: the page offers to play it. */
-internal val ClipRow.plays get() = Ready.WATCH_AND_SHARE && playable
+internal val ClipRow.plays get() = playable
 
 /** The picture's own colour, very light, fading into the page. */
 private fun Modifier.tint(row: ClipRow): Modifier {
@@ -395,6 +412,7 @@ private fun ColumnScope.ClipBox(row: ClipRow, ready: ClipUiState.Ready, now: Lon
     val context = LocalContext.current
     var menuFor by remember { mutableStateOf<JobType?>(null) }
     var askRemoveText by remember { mutableStateOf(false) }
+    var askKind by rememberSaveable { mutableStateOf<MediaKind?>(null) }
     val stored = clip.video != null || clip.audio != null || clip.hasTranscript
     Text(
         stringResource(if (stored) R.string.clip_on_phone else R.string.clip_put_here),
@@ -420,7 +438,7 @@ private fun ColumnScope.ClipBox(row: ClipRow, ready: ClipUiState.Ready, now: Lon
             stage = job?.stage,
             retryAt = clockTime(context, job?.error?.retryAtMs),
             unavailable = blocked,
-            playable = if (type == JobType.TRANSCRIPT) Ready.TEXT else Ready.WATCH_AND_SHARE,
+            playable = true,
             finishSetup = ready.finishSetup,
         )
     }
@@ -438,8 +456,7 @@ private fun ColumnScope.ClipBox(row: ClipRow, ready: ClipUiState.Ready, now: Lon
                 status == SlotStatus.FAILED -> buttons[type]?.firstOrNull()?.takeIf { it.enabled }?.onClick?.invoke()
                 status == SlotStatus.STORED -> when {
                     type == JobType.TRANSCRIPT -> actions.onRead()
-                    Ready.WATCH_AND_SHARE -> actions.onPlay(type == JobType.AUDIO)
-                    else -> menuFor = type
+                    else -> actions.onPlay(type == JobType.AUDIO)
                 }
                 else -> menuFor = type
             }
@@ -462,11 +479,13 @@ private fun ColumnScope.ClipBox(row: ClipRow, ready: ClipUiState.Ready, now: Lon
                         MenuLine(R.string.action_share, R.drawable.ic_share) { menuFor = null; actions.onShare(shareKindOf(type)) }
                         MenuLine(R.string.clip_remove_text, R.drawable.ic_delete, danger = true) { menuFor = null; askRemoveText = true }
                     } else if (status == SlotStatus.STORED) {
-                        if (Ready.WATCH_AND_SHARE) {
-                            MenuLine(R.string.action_play, R.drawable.ic_play_arrow_filled) { menuFor = null; actions.onPlay(type == JobType.AUDIO) }
-                            MenuLine(R.string.action_share, R.drawable.ic_share) { menuFor = null; actions.onShare(shareKindOf(type)) }
+                        MenuLine(R.string.action_play, R.drawable.ic_play_arrow_filled) { menuFor = null; actions.onPlay(type == JobType.AUDIO) }
+                        MenuLine(R.string.action_share, R.drawable.ic_share) { menuFor = null; actions.onShare(shareKindOf(type)) }
+                        MenuLine(R.string.action_remove_file, R.drawable.ic_delete, danger = true) {
+                            menuFor = null
+                            val file = if (type == JobType.VIDEO) clip.video else clip.audio
+                            if (file?.isProtected == true) askKind = kindOf(type) else actions.onRemove(kindOf(type))
                         }
-                        MenuLine(R.string.action_remove_file, R.drawable.ic_delete, danger = true) { menuFor = null; actions.onRemove(kindOf(type)) }
                     } else if (job != null) {
                         if (status == SlotStatus.QUEUED && ready.waiting[type] == WaitingFor.WIFI) {
                             MenuLine(R.string.action_use_mobile_data, R.drawable.ic_download) { menuFor = null; actions.onMobileData(job.jobId) }
@@ -484,6 +503,9 @@ private fun ColumnScope.ClipBox(row: ClipRow, ready: ClipUiState.Ready, now: Lon
         Text(stringResource(R.string.clip_slow, siteName(row.platform)), Modifier.padding(top = Spacing.item), color = quiet, style = MaterialTheme.typography.bodySmall)
     }
     if (askRemoveText) RemoveTextDialog(onRemove = { askRemoveText = false; actions.onRemoveText() }, onCancel = { askRemoveText = false })
+    askKind?.let { kind ->
+        AskProtectedRemoval(kind, clip, onRemove = { askKind = null; actions.onRemove(kind) }, onCancel = { askKind = null })
+    }
     val files = listOfNotNull(clip.video, clip.audio)
     if (files.isNotEmpty()) {
         GroupSwitch(
@@ -508,7 +530,7 @@ private fun JobNotice(job: DownloadItem, ready: ClipUiState.Ready, now: Long, ac
     val body = if (code == ErrorCode.EXTRACTOR_OUTDATED && !ready.autoUpdate) {
         stringResource(R.string.err_outdated_auto_off, site)
     } else {
-        errorBody(code, site, time)
+        errorBody(code, site, time, error.bytesNeeded?.let { fileSize(it) })
     }
     Notice(errorTitle(code, site), body, jobButtons(job, now, actions, live), modifier)
 }
@@ -527,6 +549,7 @@ private fun jobButtons(job: DownloadItem, now: Long, actions: ClipActions, live:
             ErrorAction.WATCH_IN_SITE -> NoticeAction(action.text(site), onClick = actions.onWatch)
             ErrorAction.SET_UP_TEXT, ErrorAction.CHECK_CODE -> NoticeAction(action.text(site), onClick = actions.onTextHelp)
             ErrorAction.PASTE_TEXT -> NoticeAction(action.text(site), onClick = actions.onAddText)
+            ErrorAction.FREE_UP_SPACE -> NoticeAction(action.text(site), onClick = actions.onFreeSpace)
             ErrorAction.COPY_DETAILS ->
                 if (live.hasDetails(job.jobId)) NoticeAction(action.text(site), onClick = { actions.onCopyDetails(job.jobId) }) else null
             else -> null
@@ -557,7 +580,7 @@ private fun MenuText(text: String, @DrawableRes icon: Int, onClick: () -> Unit) 
 }
 
 @Composable
-private fun fileSize(bytes: Long): String = Formatter.formatShortFileSize(LocalContext.current, bytes)
+internal fun fileSize(bytes: Long): String = Formatter.formatShortFileSize(LocalContext.current, bytes)
 
 /** A clock time in the phone's own format, or nothing. */
 internal fun clockTime(context: Context, ms: Long?): String = ms?.let { DateFormat.getTimeFormat(context).format(Date(it)) }.orEmpty()

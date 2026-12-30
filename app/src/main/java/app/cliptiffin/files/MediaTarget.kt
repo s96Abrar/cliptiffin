@@ -15,4 +15,6 @@ interface MediaTarget {
     suspend fun delete(uri: String): Boolean
     suspend fun exists(uri: String): Boolean
     suspend fun pendingUris(): List<String>
+    /** Everything of the app that is there, finished or not, also what no row knows. For "Delete everything". */
+    suspend fun allUris(): List<String>
 }

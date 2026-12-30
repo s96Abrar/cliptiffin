@@ -66,6 +66,7 @@ import app.cliptiffin.ui.theme.errorBody
 import app.cliptiffin.ui.theme.errorTitle
 import app.cliptiffin.ui.theme.jobActions
 import app.cliptiffin.ui.theme.text
+import java.io.IOException
 import kotlinx.coroutines.flow.first
 
 /**
@@ -89,6 +90,8 @@ class DownloadsActions(
     val onTextHelp: (clipId: Long) -> Unit = {},
     /** S-12, step B: "Paste text". */
     val onAddText: (clipId: Long) -> Unit = {},
+    /** S-14, from "Free up space" of a row that failed for lack of space. */
+    val onFreeSpace: () -> Unit = {},
 )
 
 /**
@@ -128,7 +131,11 @@ fun DownloadsScreen(
  */
 suspend fun askForNotifications(settings: SettingsRepository, granted: Boolean, ask: () -> Unit) {
     if (granted || settings.settings.first().notificationsAsked) return
-    settings.update { it.copy(notificationsAsked = true) }
+    try {
+        settings.update { it.copy(notificationsAsked = true) }
+    } catch (_: IOException) {
+        return                                                          // a full phone: asked at the next start
+    }
     ask()
 }
 
@@ -220,7 +227,7 @@ private fun JobRow(
                 if (error != null) {
                     val time = clockTime(context, error.retryAtMs)
                     Text(errorTitle(error.code, site), Modifier.padding(top = Spacing.inset), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                    errorBody(error.code, site, time)?.let { StatusLine(it) }
+                    errorBody(error.code, site, time, error.bytesNeeded?.let { Formatter.formatShortFileSize(context, it) })?.let { StatusLine(it) }
                     RowAction(error.code, item, row, details, checking, actions, site)
                 }
             }
@@ -262,6 +269,7 @@ private fun RowAction(code: ErrorCode, item: DownloadItem, row: DownloadRow, det
                 if (details.containsKey(item.jobId)) NeededButton(action.text(site), onClick = { actions.onCopyDetails(item.jobId) }) else null
             ErrorAction.SET_UP_TEXT, ErrorAction.CHECK_CODE -> NeededButton(action.text(site), onClick = { actions.onTextHelp(item.clipId) })
             ErrorAction.PASTE_TEXT -> NeededButton(action.text(site), onClick = { actions.onAddText(item.clipId) })
+            ErrorAction.FREE_UP_SPACE -> NeededButton(action.text(site), onClick = actions.onFreeSpace)
             else -> null
         }
     } ?: return

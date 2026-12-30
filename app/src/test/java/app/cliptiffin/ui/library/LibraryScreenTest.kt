@@ -57,7 +57,7 @@ class LibraryScreenTest {
         onTab = { asked += "tab $it" }, onFilter = { asked += "filter ${it.amount}" }, onClearFilters = { asked += "clear" }, onAdd = { asked += "add" },
         onWatch = { asked += "watch ${it.id}" }, onOpen = { asked += "open ${it.id}" }, onSelect = { asked += "select $it" }, onSelectAll = { asked += "all" },
         onStopSelecting = { asked += "stop" }, onStatus = { id, to -> asked += "$to $id" }, onDelete = { asked += "delete $it" }, onFinished = { id, yes -> asked += "finished $id $yes" },
-        onShare = { asked += "share $it" },
+        onShare = { asked += "share $it" }, onOffer = { asked += "offer $it" },
     )
     private val plain = Samples.slots()
     private val rows = listOf(Samples.biryani, Samples.ridge, Samples.khichuri).map { it.copy(slots = plain) }
@@ -65,8 +65,8 @@ class LibraryScreenTest {
 
     private fun ready(
         rows: List<ClipRow> = this.rows, filter: LibraryFilter = LibraryFilter(), empty: LibraryEmpty? = null, continueRow: List<ClipRow> = emptyList(),
-        card: ClipRow? = null, selected: Set<Long> = emptySet(),
-    ) = LibraryUiState.Ready(filter, mapOf(LibraryTab.NOT_WATCHED to 3), continueRow, rows, empty, card, selected, false)
+        card: ClipRow? = null, selected: Set<Long> = emptySet(), offer: Boolean = false,
+    ) = LibraryUiState.Ready(filter, mapOf(LibraryTab.NOT_WATCHED to 3), continueRow, rows, empty, card, selected, false, offer)
 
     private fun show(tester: StateRestorationTester? = null) {
         val content = @androidx.compose.runtime.Composable {
@@ -221,5 +221,24 @@ class LibraryScreenTest {
         compose.onNodeWithText("Not yet").performClick()
         compose.onNode(hasText("Watched") and hasClickAction() and !hasContentDescription("Watched", substring = true)).performClick()
         compose.runOnIdle { assertThat(asked).containsExactly("finished 7 false", "finished 7 true").inOrder() }
+    }
+
+    // --- The offer of the clean-up ---
+
+    @Test
+    fun `the offer answers Turn on and No thanks`() {
+        state = ready(offer = true)
+        show()
+        compose.onNodeWithText("Tidy up after watching?").assertIsDisplayed()
+        compose.onNodeWithText("Turn on").performClick()
+        compose.onNodeWithText("No thanks").performClick()
+        compose.runOnIdle { assertThat(asked).containsExactly("offer true", "offer false").inOrder() }
+    }
+
+    @Test
+    fun `the offer is not there while clips are selected`() {
+        state = ready(offer = true, selected = setOf(rows[0].id))
+        show()
+        compose.onNodeWithText("Tidy up after watching?").assertDoesNotExist()
     }
 }

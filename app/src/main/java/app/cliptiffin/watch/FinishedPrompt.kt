@@ -3,6 +3,7 @@ package app.cliptiffin.watch
 import android.content.Intent
 import app.cliptiffin.core.Clock
 import app.cliptiffin.core.WatchState
+import app.cliptiffin.core.isNotStored
 import app.cliptiffin.data.ClipRepository
 import app.cliptiffin.data.ClipView
 import app.cliptiffin.data.SettingsRepository
@@ -54,7 +55,7 @@ class FinishedPrompt(
      * The clip is about to open in another app. It is written down before that: Android may stop this app a moment
      * later. A clip that is Watched already is never asked about.
      */
-    suspend fun opening(clip: ClipView) {
+    suspend fun opening(clip: ClipView) = ifItCanBeStored {
         val id = clip.row.id
         before = Before(id, clip.row.watchState, clips.lastOpened(id), settings.settings.first().pendingFinish)
         remember(clip)
@@ -67,9 +68,20 @@ class FinishedPrompt(
     suspend fun notOpened(clipId: Long) {
         val was = before?.takeIf { it.clipId == clipId } ?: return
         before = null
-        settings.update { it.copy(pendingFinish = was.pending) }
-        clips.restoreWatch(mapOf(clipId to was.state))
-        clips.restoreLastOpened(clipId, was.openedAt)
+        ifItCanBeStored {
+            settings.update { it.copy(pendingFinish = was.pending) }
+            clips.restoreWatch(mapOf(clipId to was.state))
+            clips.restoreLastOpened(clipId, was.openedAt)
+        }
+    }
+
+    /** On a full phone the clip still opens. Only the question afterwards is missing. */
+    private suspend fun ifItCanBeStored(work: suspend () -> Unit) {
+        try {
+            work()
+        } catch (e: Exception) {
+            if (!e.isNotStored) throw e
+        }
     }
 
     private suspend fun remember(clip: ClipView) {

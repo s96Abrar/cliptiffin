@@ -22,6 +22,9 @@ sealed interface Route {
     @Serializable data class Transcript(val clipId: Long, val line: Int? = null) : Route
     @Serializable data object Search : Route
     @Serializable data object Storage : Route
+    @Serializable data object Licences : Route
+    /** One part of the licences, by its name. */
+    @Serializable data class Licence(val name: String) : Route
     @Serializable data object FirstRun : Route
 }
 

@@ -1,0 +1,35 @@
+{
+  "config": {
+    "bundle": {"module": "org.example:engine", "checkedVersion": "1.0"},
+    "parts": [
+      {"name": "Engine", "licence": "GPL-3.0", "texts": ["gpl"], "url": "https://example.org/engine", "maven": ["org.example:engine"]},
+      {"name": "Python", "licence": "PSF-2.0", "texts": ["python"], "url": "https://example.org/python", "version": "3.12", "bundle": ["usr/lib/python3.12", "usr/lib/libpython3.12.so"]},
+      {"name": "Tags", "licence": "GPL-2.0", "texts": ["gpl"], "url": "https://example.org/tags", "bundle": ["site-packages/tags"]},
+      {"name": "Small", "licence": "MIT", "texts": ["small"], "url": "https://example.org/small", "within": "usr/lib/python3.12"},
+      {"name": "Icons", "licence": "Apache-2.0", "texts": ["apache"], "url": "https://example.org/icons", "files": ["res/drawable/ic_*.xml"]},
+      {"name": "Ours", "licence": "GPL-3.0", "texts": ["gpl"], "url": "https://example.org/ours", "files": ["res/drawable/ic_logo.xml"]}
+    ]
+  },
+  "shipped": {
+    "modules": {"org.example:engine": "1.0"},
+    "bundle": ["usr/lib/python3.12/os.py", "usr/lib/python3.12/lib-dynload/zlib.cpython-312.so", "usr/lib/python3.12/site-packages/tags/__init__.py", "usr/lib/libpython3.12.so.1.0"],
+    "files": ["res/drawable/ic_add.xml", "res/drawable/ic_logo.xml"]
+  },
+  "texts": ["gpl", "python", "small", "apache"],
+  "bad": [
+    {"replace": "{\"org.example:engine\": \"1.0\"}", "with": "{\"org.example:engine\": \"1.0\", \"org.example:new\": \"2.0\"}", "expect": "org.example:new is shipped, but has no entry"},
+    {"replace": "\"usr/lib/python3.12/os.py\"", "with": "\"usr/lib/python3.12/os.py\", \"usr/lib/libnew.so.4.2\"", "expect": "usr/lib/libnew.so is shipped, but has no entry"},
+    {"replace": "\"usr/lib/python3.12/os.py\"", "with": "\"usr/lib/python3.12/os.py\", \"usr/lib/python3.12/site-packages/other/a.py\"", "expect": "site-packages/other is shipped, but has no entry"},
+    {"replace": "\"files\": [\"res/drawable/ic_add.xml\"", "with": "\"files\": [\"res/font/new.ttf\", \"res/drawable/ic_add.xml\"", "expect": "res/font/new.ttf is shipped, but has no entry"},
+    {"replace": ", \"usr/lib/python3.12/site-packages/tags/__init__.py\"", "with": "", "expect": "site-packages/tags has an entry, but isn't shipped any more"},
+    {"replace": "\"res/drawable/ic_add.xml\", ", "with": "", "expect": "ic_*.xml has an entry, but isn't shipped any more"},
+    {"replace": "\"maven\": [\"org.example:engine\"]", "with": "\"maven\": [\"org.example:engine\", \"org.example:*\"]", "expect": "a star isn't allowed here"},
+    {"replace": "\"maven\": [\"org.example:engine\"]", "with": "\"maven\": [\"org.example:engine\", \"org.example:engine\"]", "expect": "is listed 2 times"},
+    {"replace": "{\"org.example:engine\": \"1.0\"}", "with": "{\"org.example:engine\": \"1.1\"}", "expect": "its contents were checked in 1.0"},
+    {"replace": "\"texts\": [\"small\"]", "with": "\"texts\": [\"smal\"]", "expect": "Small: the text smal.txt is missing"},
+    {"replace": "\"texts\": [\"small\"]", "with": "\"texts\": [\"gpl\"]", "expect": "small.txt belongs to no part"},
+    {"replace": "\"licence\": \"MIT\"", "with": "\"licence\": \"\"", "expect": "Small: licence is missing"},
+    {"replace": "\"within\": \"usr/lib/python3.12\"", "with": "\"within\": \"usr/lib/python3.13\"", "expect": "is inside usr/lib/python3.13, which isn't shipped"},
+    {"replace": "\"version\": \"3.12\"", "with": "\"versoin\": \"3.12\"", "expect": "Python: unknown field versoin"}
+  ]
+}

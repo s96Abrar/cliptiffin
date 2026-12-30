@@ -1,0 +1,375 @@
+[
+ {
+  "name": "ClipTiffin",
+  "licence": "GPL-3.0",
+  "texts": [
+   "gpl-3.0"
+  ],
+  "url": "https://github.com/s96Abrar/cliptiffin"
+ },
+ {
+  "name": "youtubedl-android",
+  "version": "0.18.1",
+  "licence": "GPL-3.0",
+  "texts": [
+   "gpl-3.0"
+  ],
+  "url": "https://github.com/JunkFood02/youtubedl-android"
+ },
+ {
+  "name": "yt-dlp",
+  "version": "2025.11.12",
+  "licence": "Unlicense",
+  "texts": [
+   "yt-dlp"
+  ],
+  "url": "https://github.com/yt-dlp/yt-dlp",
+  "note": "The engine that came with the app. A newer one replaces it on the phone."
+ },
+ {
+  "name": "meriyah",
+  "version": "6.1.4",
+  "licence": "ISC",
+  "texts": [
+   "meriyah"
+  ],
+  "url": "https://github.com/meriyah/meriyah"
+ },
+ {
+  "name": "astring",
+  "version": "1.9.0",
+  "licence": "MIT",
+  "texts": [
+   "astring"
+  ],
+  "url": "https://github.com/davidbonnet/astring"
+ },
+ {
+  "name": "Python",
+  "version": "3.12.11",
+  "licence": "PSF-2.0",
+  "texts": [
+   "python"
+  ],
+  "url": "https://github.com/python/cpython"
+ },
+ {
+  "name": "mutagen",
+  "version": "1.47.0",
+  "licence": "GPL-2.0-or-later",
+  "texts": [
+   "gpl-2.0"
+  ],
+  "url": "https://github.com/quodlibet/mutagen"
+ },
+ {
+  "name": "PyCryptodomex",
+  "version": "3.23.0",
+  "licence": "BSD-2-Clause, public domain",
+  "texts": [
+   "pycryptodomex"
+  ],
+  "url": "https://github.com/Legrandin/pycryptodome"
+ },
+ {
+  "name": "QuickJS",
+  "version": "2025-04-26",
+  "licence": "MIT",
+  "texts": [
+   "quickjs"
+  ],
+  "url": "https://github.com/bellard/quickjs"
+ },
+ {
+  "name": "OpenSSL",
+  "version": "3.5.2",
+  "licence": "Apache-2.0",
+  "texts": [
+   "apache-2.0"
+  ],
+  "url": "https://github.com/openssl/openssl"
+ },
+ {
+  "name": "SQLite",
+  "version": "3.50.4",
+  "licence": "Public domain",
+  "texts": [
+   "sqlite"
+  ],
+  "url": "https://www.sqlite.org"
+ },
+ {
+  "name": "GNU Readline",
+  "version": "8.3",
+  "licence": "GPL-3.0-or-later",
+  "texts": [
+   "gpl-3.0"
+  ],
+  "url": "https://tiswww.case.edu/php/chet/readline/rltop.html"
+ },
+ {
+  "name": "GNU dbm",
+  "version": "1.26",
+  "licence": "GPL-3.0-or-later",
+  "texts": [
+   "gpl-3.0"
+  ],
+  "url": "https://www.gnu.org.ua/software/gdbm/"
+ },
+ {
+  "name": "ncurses",
+  "version": "6.5",
+  "licence": "MIT-style",
+  "texts": [
+   "ncurses"
+  ],
+  "url": "https://invisible-island.net/ncurses/"
+ },
+ {
+  "name": "bzip2",
+  "version": "1.0.8",
+  "licence": "BSD-style",
+  "texts": [
+   "bzip2"
+  ],
+  "url": "https://gitlab.com/bzip2/bzip2"
+ },
+ {
+  "name": "XZ Utils (liblzma)",
+  "version": "5.8.1",
+  "licence": "0BSD",
+  "texts": [
+   "xz"
+  ],
+  "url": "https://github.com/tukaani-project/xz"
+ },
+ {
+  "name": "zlib",
+  "version": "1.3.1",
+  "licence": "Zlib",
+  "texts": [
+   "zlib"
+  ],
+  "url": "https://github.com/madler/zlib"
+ },
+ {
+  "name": "Expat",
+  "version": "2.7.3",
+  "licence": "MIT",
+  "texts": [
+   "expat"
+  ],
+  "url": "https://github.com/libexpat/libexpat"
+ },
+ {
+  "name": "libffi",
+  "licence": "MIT",
+  "texts": [
+   "libffi"
+  ],
+  "url": "https://github.com/libffi/libffi"
+ },
+ {
+  "name": "LLVM libc++",
+  "licence": "Apache-2.0 with LLVM exception",
+  "texts": [
+   "libcxx"
+  ],
+  "url": "https://github.com/llvm/llvm-project"
+ },
+ {
+  "name": "libandroid-support",
+  "licence": "Apache-2.0, MIT",
+  "texts": [
+   "libandroid-support"
+  ],
+  "url": "https://github.com/termux/libandroid-support"
+ },
+ {
+  "name": "libandroid-posix-semaphore",
+  "version": "0.1",
+  "licence": "MIT",
+  "texts": [
+   "libandroid-posix-semaphore"
+  ],
+  "url": "https://github.com/termux/termux-packages"
+ },
+ {
+  "name": "libcrypt",
+  "version": "0.2",
+  "licence": "BSD-2-Clause",
+  "texts": [
+   "libcrypt"
+  ],
+  "url": "https://github.com/termux/termux-packages"
+ },
+ {
+  "name": "Mozilla’s certificate list",
+  "licence": "MPL-2.0",
+  "texts": [
+   "mpl-2.0"
+  ],
+  "url": "https://github.com/certifi/python-certifi",
+  "note": "Unchanged. The app has its own copy and the engine another one."
+ },
+ {
+  "name": "Protocol Buffers",
+  "licence": "BSD-3-Clause",
+  "texts": [
+   "protobuf"
+  ],
+  "url": "https://github.com/protocolbuffers/protobuf",
+  "note": "Inside AndroidX DataStore."
+ },
+ {
+  "name": "AndroidX and Jetpack Compose",
+  "licence": "Apache-2.0",
+  "texts": [
+   "apache-2.0"
+  ],
+  "url": "https://github.com/androidx/androidx"
+ },
+ {
+  "name": "Compose Multiplatform",
+  "licence": "Apache-2.0",
+  "texts": [
+   "apache-2.0"
+  ],
+  "url": "https://github.com/JetBrains/compose-multiplatform"
+ },
+ {
+  "name": "Kotlin, coroutines and serialization",
+  "licence": "Apache-2.0",
+  "texts": [
+   "apache-2.0",
+   "kotlin"
+  ],
+  "url": "https://github.com/JetBrains/kotlin"
+ },
+ {
+  "name": "ThreeTen backport",
+  "licence": "BSD-3-Clause",
+  "texts": [
+   "threetenbp"
+  ],
+  "url": "https://github.com/ThreeTen/threetenbp",
+  "note": "Small parts of it, inside Kotlin."
+ },
+ {
+  "name": "Boost",
+  "licence": "BSL-1.0",
+  "texts": [
+   "boost"
+  ],
+  "url": "https://github.com/boostorg/boost",
+  "note": "Small parts of it, inside Kotlin."
+ },
+ {
+  "name": "JetBrains annotations",
+  "version": "23.0.0",
+  "licence": "Apache-2.0",
+  "texts": [
+   "apache-2.0"
+  ],
+  "url": "https://github.com/JetBrains/java-annotations"
+ },
+ {
+  "name": "OkHttp and Okio",
+  "licence": "Apache-2.0",
+  "texts": [
+   "apache-2.0"
+  ],
+  "url": "https://github.com/square/okhttp"
+ },
+ {
+  "name": "Public Suffix List",
+  "licence": "MPL-2.0",
+  "texts": [
+   "mpl-2.0"
+  ],
+  "url": "https://github.com/publicsuffix/list",
+  "note": "Unchanged, inside OkHttp."
+ },
+ {
+  "name": "Coil",
+  "version": "3.7.0",
+  "licence": "Apache-2.0",
+  "texts": [
+   "apache-2.0"
+  ],
+  "url": "https://github.com/coil-kt/coil"
+ },
+ {
+  "name": "Accompanist",
+  "version": "0.37.3",
+  "licence": "Apache-2.0",
+  "texts": [
+   "apache-2.0"
+  ],
+  "url": "https://github.com/google/accompanist"
+ },
+ {
+  "name": "Guava (ListenableFuture)",
+  "version": "1.0",
+  "licence": "Apache-2.0",
+  "texts": [
+   "apache-2.0"
+  ],
+  "url": "https://github.com/google/guava"
+ },
+ {
+  "name": "JSpecify",
+  "version": "1.0.0",
+  "licence": "Apache-2.0",
+  "texts": [
+   "apache-2.0"
+  ],
+  "url": "https://github.com/jspecify/jspecify"
+ },
+ {
+  "name": "Jackson",
+  "version": "2.11.1",
+  "licence": "Apache-2.0",
+  "texts": [
+   "apache-2.0",
+   "jackson"
+  ],
+  "url": "https://github.com/FasterXML/jackson"
+ },
+ {
+  "name": "Apache Commons IO",
+  "version": "2.5",
+  "licence": "Apache-2.0",
+  "texts": [
+   "apache-2.0",
+   "commons-io"
+  ],
+  "url": "https://github.com/apache/commons-io"
+ },
+ {
+  "name": "Apache Commons Compress",
+  "version": "1.12",
+  "licence": "Apache-2.0",
+  "texts": [
+   "apache-2.0",
+   "commons-compress"
+  ],
+  "url": "https://github.com/apache/commons-compress"
+ },
+ {
+  "name": "Schibsted Grotesk",
+  "licence": "OFL-1.1",
+  "texts": [
+   "ofl"
+  ],
+  "url": "https://github.com/schibsted/schibsted-grotesk"
+ },
+ {
+  "name": "Material Symbols",
+  "licence": "Apache-2.0",
+  "texts": [
+   "apache-2.0"
+  ],
+  "url": "https://github.com/google/material-design-icons"
+ }
+]
