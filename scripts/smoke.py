@@ -77,6 +77,8 @@ def delete_everything(package: str, folder: pathlib.Path) -> None:
         if time.monotonic() > end:
             raise SystemExit("FAIL: the app still runs after deleting everything")
         time.sleep(1)
+    # The app is gone a moment before Android has cleared its data, and until then Android refuses to start it.
+    time.sleep(5)
     adb("shell", "am", "start", "-W", "-n", f"{package}/app.cliptiffin.MainActivity")
     wait_for(r"(?:Start|Paste a link instead)\"")
     picture(folder, "minified-5-empty-again")

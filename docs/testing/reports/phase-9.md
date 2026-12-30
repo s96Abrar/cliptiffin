@@ -40,6 +40,11 @@ Date: 2026-12-29. Branch `phase-9-storage-settings`, on the final phase 8.
 - The walk on Android 16: an invented download "waiting for an update" was queued again when Settings started the engine, and Android's question about notifications covered the app. A fault of the test; the entry is now removed first. For about a second that download may have asked YouTube for a video that doesn't exist.
 - The walk and the import on Android 10: rows were tapped behind the navigation bar. A fault of the tests.
 
+## Second round
+The walk passed on all three, and the engine starts in the minified app on all three. The real screens were looked at. Two faults of the tests were left: the import row was tapped under the "exported" message (Android 10), and the smoke test started the app again 0.2 s after "Delete everything", while Android was still clearing its data (Android 16, once).
+
+For phase 10, low: a scrolled Settings page shows its text behind the clock; "Audio 0 B" is said on the storage page when there is no audio.
+
 ## Code broken on purpose
 Each was caught by a test.
 

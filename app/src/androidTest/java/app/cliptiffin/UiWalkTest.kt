@@ -203,6 +203,8 @@ class UiWalkTest {
             tap(clean.app.getString(R.string.dlg_export_button))
             tapInOtherApp("Save") { it.isEnabled && it.text?.toString().equals("Save", ignoreCase = true) }
             compose.wait(hasText(clean.app.resources.getQuantityString(R.plurals.snack_exported, 6, 6)))
+            // On a small phone the message stands over the row that is tapped next.
+            compose.waitGone(hasText(clean.app.resources.getQuantityString(R.plurals.snack_exported, 6, 6)))
 
             clean.app.container.database.openHelper.writableDatabase.execSQL("DELETE FROM clip")
             tapScrolled(clean.app.getString(R.string.set_import))
