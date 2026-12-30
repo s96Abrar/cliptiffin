@@ -1,0 +1,46 @@
+name: A site stopped working
+description: YouTube or Facebook clips don't save or download any more
+labels: [bug]
+body:
+  - type: checkboxes
+    id: tried
+    attributes:
+      label: First
+      options:
+        - label: I tried Settings → Download engine → Check now, and it still fails
+          required: true
+        - label: The clip is public and plays in a browser without signing in
+          required: true
+  - type: dropdown
+    id: site
+    attributes:
+      label: Site
+      options: [YouTube, Facebook]
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: What fails?
+      multiple: true
+      options: [Title or picture, Video, Audio, Text]
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: A public clip where it fails
+      description: Issues are public. Choose a clip that anyone may know you watched, not one from a friend.
+  - type: input
+    id: versions
+    attributes:
+      label: App and engine version
+      description: Both are in Settings
+    validations:
+      required: true
+  - type: input
+    id: message
+    attributes:
+      label: What does the app say?
+    validations:
+      required: true

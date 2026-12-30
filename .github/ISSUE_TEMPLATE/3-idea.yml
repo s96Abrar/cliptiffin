@@ -1,0 +1,22 @@
+name: Idea
+description: Something the app could do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      description: The need helps more than the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+  - type: checkboxes
+    id: fits
+    attributes:
+      label: It fits
+      options:
+        - label: It needs no player in the app, no account, no sign-in to a site and no server
+          required: true
