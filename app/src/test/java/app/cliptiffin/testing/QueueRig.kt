@@ -19,6 +19,7 @@ import app.cliptiffin.data.db.ClipEntity
 import app.cliptiffin.data.db.ClipFtsEntity
 import app.cliptiffin.data.db.ClipTiffinDatabase
 import app.cliptiffin.data.db.JobEntity
+import app.cliptiffin.data.db.UNDO_MS
 import app.cliptiffin.engine.DownloadRequest
 import app.cliptiffin.engine.DownloadedMedia
 import app.cliptiffin.fakes.FakeCipher
@@ -145,7 +146,7 @@ class QueueRig(test: TestScope) {
     val scheduler = RecordingQueueScheduler()
     val jobs = JobRepository(db, scheduler, JobCanceller { runner.cancel(it) }, clock)
 
-    fun recovery() = StartupRecovery(db, clips, media, workDirs, gallery, privateStore, context.filesDir, context.cacheDir, dispatchers, clock)
+    fun recovery(undoMs: Long = UNDO_MS) = StartupRecovery(db, clips, media, workDirs, gallery, privateStore, context.filesDir, context.cacheDir, dispatchers, clock) { undoMs }
 
     /** [n]: 1 to 9. */
     suspend fun clip(n: Int, platform: Platform = Platform.YOUTUBE, share: Boolean = false, sizesJson: String? = null): Long {

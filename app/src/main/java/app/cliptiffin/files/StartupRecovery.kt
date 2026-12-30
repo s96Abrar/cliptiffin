@@ -7,6 +7,7 @@ import app.cliptiffin.data.ClipRepository
 import app.cliptiffin.data.MediaRepository
 import app.cliptiffin.data.db.ClipTiffinDatabase
 import app.cliptiffin.data.db.TrashEntity
+import app.cliptiffin.data.db.UNDO_MS
 import app.cliptiffin.transcript.TranscriptService
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -29,11 +30,13 @@ class StartupRecovery(
     private val cacheDir: File,
     private val dispatchers: AppDispatchers,
     private val clock: Clock,
+    /** How long Undo is on the screen: longer than usual when the owner asked Android for more time to act. */
+    private val undoMs: () -> Long = { UNDO_MS },
 ) {
     suspend fun run() = withContext(dispatchers.io) {
         val now = clock.now()
         // Before anything is written: on a full phone these files make the room for all the rest.
-        attempt { media.purgeRemoved(now) }
+        attempt { media.purgeRemoved(now, undoMs()) }
         // In one step: from here on no job names an unfinished file, and the trash knows it.
         // A text that was cut off can have left the sound of the clip behind. It is never kept (TRD section 9.1).
         val texts = db.jobs().runningTranscripts()
@@ -45,7 +48,7 @@ class StartupRecovery(
         attempt { texts.forEach(::clearSound) }
         // Each on its own: a gallery that doesn't answer must not stop downloads.
         attempt {
-            clips.purgeDeleted(now)
+            clips.purgeDeleted(now, undoMs())
             media.emptyTrash()
         }
         attempt { for (target in listOf(gallery, privateFiles)) target.pendingUris().forEach { target.delete(it) } }

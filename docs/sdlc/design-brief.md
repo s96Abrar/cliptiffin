@@ -842,9 +842,9 @@ Back; "Storage" and the total in `displayLarge`; a 12 dp bar split into video (`
 |---|---|
 | Height < 480 dp (landscape phone) or width ≥ 600 dp | `NavigationRail`, 80 dp, at the start; no bottom bar |
 | Height < 480 dp | S-01 title, search and Add share one row. Pills stay |
-| Width ≥ 600 dp | S-01, S-06, S-08, S-14 use `LazyVerticalGrid(GridCells.Adaptive(320.dp))`. S-04, S-09, S-10 are a centred column, at most 640 dp |
+| Width ≥ 600 dp | S-01, S-06, S-08, S-14 use `LazyVerticalGrid(GridCells.Adaptive(320.dp))`; S-06 and S-14 at most 1000 dp wide, 8 dp between the cards, one column from 150 % text. S-04, S-09, S-10 are a centred column, at most 640 dp |
 | S-03, width > height | Two columns: hero 45 % (all corners 28, inset 16), the rest scrolls in 55 % |
-| Sheets | At most 640 dp wide, at most 90 % of the height, content scrolls |
+| Sheets | At most 640 dp wide, at most 90 % of the height, content scrolls, buttons stay; the three of S-12 scroll too on a phone on its side from 150 % text |
 | Camera cut-out | Rows and controls keep clear of it; pictures and lists run under it |
 
 ## 11. Accessibility

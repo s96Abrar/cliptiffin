@@ -3,6 +3,7 @@ package app.cliptiffin.files
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cliptiffin.core.JobState
 import app.cliptiffin.core.MediaKind
+import app.cliptiffin.data.db.MediaFileEntity
 import app.cliptiffin.testing.queueTest
 import com.google.common.truth.Truth.assertThat
 import java.io.File
@@ -72,5 +73,27 @@ class StartupRecoveryTest {
         rig.recovery().run()
         assertThat(rig.row(id)!!.state).isEqualTo(JobState.QUEUED)
         assertThat(rig.folder(999).exists()).isFalse()
+    }
+
+    @Test
+    fun `with a longer time to act, a file whose Undo still shows is kept`() = queueTest { rig ->
+        val clip = rig.clip(1)
+        val now = rig.clock.now()
+        val (_, young) = listOf(61_000L, 30_000L).map { ago ->
+            val kind = if (ago > 60_000) MediaKind.VIDEO else MediaKind.AUDIO
+            rig.db.media().insert(
+                MediaFileEntity(
+                    clipId = clip, kind = kind, uri = "content://gone/$ago", inGallery = false, mime = "video/mp4", sizeBytes = 1,
+                    lastUsedAt = 1, createdAt = 1, deletedAt = now - ago,
+                ),
+            )
+        }
+        fun left() = rig.db.openHelper.readableDatabase.query("SELECT id FROM media_file").use { rows -> buildList { while (rows.moveToNext()) add(rows.getLong(0)) } }
+
+        rig.recovery(undoMs = 60_000).run()
+        assertThat(left()).containsExactly(young)
+
+        rig.recovery().run()
+        assertThat(left()).isEmpty()
     }
 }

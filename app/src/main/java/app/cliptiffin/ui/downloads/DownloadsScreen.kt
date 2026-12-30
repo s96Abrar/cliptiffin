@@ -3,6 +3,8 @@ package app.cliptiffin.ui.downloads
 import android.text.format.Formatter
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,8 +16,8 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +47,7 @@ import app.cliptiffin.ui.components.ClipIconButton
 import app.cliptiffin.ui.components.ClipPicture
 import app.cliptiffin.ui.components.ClipProgress
 import app.cliptiffin.ui.components.EmptyState
+import app.cliptiffin.ui.components.FullLine
 import app.cliptiffin.ui.components.GroupHeading
 import app.cliptiffin.ui.components.GroupItem
 import app.cliptiffin.ui.components.LiveText
@@ -55,6 +58,10 @@ import app.cliptiffin.ui.components.SmallTonalButton
 import app.cliptiffin.ui.components.WaitingFor
 import app.cliptiffin.ui.components.kindName
 import app.cliptiffin.ui.components.rememberPercentText
+import app.cliptiffin.ui.components.rowColumns
+import app.cliptiffin.ui.components.rowGap
+import app.cliptiffin.ui.components.rowsSideBySide
+import app.cliptiffin.ui.components.rowsWidth
 import app.cliptiffin.ui.components.siteName
 import app.cliptiffin.ui.theme.Corners
 import app.cliptiffin.ui.theme.ErrorAction
@@ -110,18 +117,32 @@ fun DownloadsScreen(
     modifier: Modifier = Modifier,
 ) {
     val groups = state.groups ?: return
-    // Lazy: a long queue composes only what is on the screen.
-    LazyColumn(modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(horizontal = Spacing.screenEdge)) {
-        item { ScreenTitle(stringResource(R.string.nav_downloads), Modifier.padding(start = Spacing.inset, top = Spacing.item)) }
-        if (!mayNotify && !state.hintClosed) item { NotificationHint(actions) }
-        if (groups.isEmpty()) item { EmptyState(stringResource(R.string.dl_empty_title), body = stringResource(R.string.dl_empty_body)) }
-        groups.forEach { (group, rows) ->
-            item(key = group) { GroupHeading(stringResource(group.heading)) }
-            itemsIndexed(rows, key = { _, row -> row.item.jobId }) { index, row ->
-                JobRow(group, row, index, rows.size, progress, details, checking, actions, Modifier.padding(top = if (index == 0) 0.dp else Sizes.choiceGap))
+    val wide = rowsSideBySide()
+    // Lazy: a long queue composes only what is on the screen. On a wide window the rows of a group share the line.
+    Box(modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+        LazyVerticalGrid(
+            columns = rowColumns(wide),
+            modifier = Modifier.rowsWidth(wide),
+            contentPadding = PaddingValues(horizontal = Spacing.screenEdge),
+            verticalArrangement = if (wide) Arrangement.spacedBy(rowGap(true)) else Arrangement.Top,
+            horizontalArrangement = Arrangement.spacedBy(rowGap(wide)),
+        ) {
+            item(span = FullLine) { ScreenTitle(stringResource(R.string.nav_downloads), Modifier.padding(start = Spacing.inset, top = Spacing.item)) }
+            if (!mayNotify && !state.hintClosed) item(span = FullLine) { NotificationHint(actions) }
+            if (groups.isEmpty()) item(span = FullLine) { EmptyState(stringResource(R.string.dl_empty_title), body = stringResource(R.string.dl_empty_body)) }
+            groups.forEach { (group, rows) ->
+                item(key = group, span = FullLine) { GroupHeading(stringResource(group.heading)) }
+                itemsIndexed(rows, key = { _, row -> row.item.jobId }) { index, row ->
+                    // Wide: each row is a card of its own, with four round corners; the grid spaces the cards.
+                    if (wide) {
+                        JobRow(group, row, 0, 1, progress, details, checking, actions, Modifier)
+                    } else {
+                        JobRow(group, row, index, rows.size, progress, details, checking, actions, Modifier.padding(top = if (index == 0) 0.dp else Sizes.choiceGap))
+                    }
+                }
             }
+            item(span = FullLine) { Spacer(Modifier.padding(top = Spacing.listEnd).windowInsetsBottomHeight(WindowInsets.navigationBars)) }
         }
-        item { Spacer(Modifier.padding(top = Spacing.listEnd).windowInsetsBottomHeight(WindowInsets.navigationBars)) }
     }
 }
 

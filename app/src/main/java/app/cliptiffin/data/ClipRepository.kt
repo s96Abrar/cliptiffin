@@ -263,8 +263,8 @@ class ClipRepository(
     }
 
     /** One limit for every statement, in one transaction: a clip that was saved again meanwhile is not touched. */
-    suspend fun purgeDeleted(now: Long) = db.withTransaction {
-        val limit = now - UNDO_MS
+    suspend fun purgeDeleted(now: Long, undoMs: Long = UNDO_MS) = db.withTransaction {
+        val limit = now - undoMs
         db.trash().addFilesOfPurgedClips(limit, now)
         clips.purgeSearchRows(limit)
         clips.purge(limit)

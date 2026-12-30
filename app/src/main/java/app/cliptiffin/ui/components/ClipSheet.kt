@@ -19,10 +19,12 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.cliptiffin.ui.theme.Corners
+import app.cliptiffin.ui.theme.LargeText
 import app.cliptiffin.ui.theme.Sizes
 import app.cliptiffin.ui.theme.Spacing
 import app.cliptiffin.ui.theme.clipColors
@@ -59,17 +61,22 @@ internal fun SheetHandle(modifier: Modifier = Modifier) {
 
 /**
  * What goes into a sheet: a title, content that scrolls when it is too tall, and [buttons] that stay in view
- * above the keyboard.
+ * above the keyboard. [manyButtons]: in a short window with large text
+ * they scroll too.
  */
 @Composable
 fun SheetBody(
     title: String?,
     modifier: Modifier = Modifier,
     buttons: @Composable (ColumnScope.() -> Unit)? = null,
+    manyButtons: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier.fillMaxWidth().imePadding().padding(start = Spacing.sheetEdge, end = Spacing.sheetEdge, bottom = Spacing.large)) {
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+    // Large text on a phone on its side: three buttons that stay would leave one line for all the rest.
+    val together = manyButtons && LargeText.stacks && LocalWindowInfo.current.containerDpSize.height < Sizes.railBelowHeight
+    val scroll = Modifier.verticalScroll(rememberScrollState())
+    Column(modifier.fillMaxWidth().imePadding().then(if (together) scroll else Modifier).padding(start = Spacing.sheetEdge, end = Spacing.sheetEdge, bottom = Spacing.large)) {
+        Column(if (together) Modifier else Modifier.weight(1f, fill = false).then(scroll)) {
             if (title != null) {
                 Text(title, Modifier.padding(bottom = Spacing.item).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             }

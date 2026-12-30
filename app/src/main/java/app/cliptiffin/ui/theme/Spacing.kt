@@ -88,6 +88,8 @@ object Sizes {
     val sheetHandleWidth = 32.dp
     val sheetHandleHeight = 4.dp
     val maxContent = 640.dp
+    val gridColumn = 320.dp
+    val maxGrid = 1000.dp
     val rail = 80.dp
     val navigationBar = 64.dp
 

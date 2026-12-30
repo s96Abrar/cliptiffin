@@ -956,7 +956,7 @@ Percent lives in `JobRunner.progress`, in memory. Only the component that shows 
 ### 7.8 `StartupRecovery`
 Runs once per process, inside the queue mutex, on IO. Never in `Application.onCreate`. When no queue work is due, `ClipTiffinApp` starts it 5 s after the first screen is shown.
 1. In one transaction: every `output_uri`, whatever the job's state, goes to `file_trash` and is cleared; jobs in `RUNNING` go back as in §7.4.
-2. `purgeDeleted`, `purgeRemoved`, then empty `file_trash`.
+2. `purgeDeleted`, `purgeRemoved`, then empty `file_trash`. Both wait as long as Undo really shows, which Android's "time to take action" can make longer than 10 s.
 3. Delete all pending rows of this app; after step 1 none belongs to a job (`QUERY_ARG_MATCH_PENDING` from API 30, `MediaStore.setIncludePending` on API 29).
 4. Clear old work folders, exports and thumbnails as in §3.5. The folder of a transcript job that was `RUNNING` goes at once: it can hold the sound of the clip.
 

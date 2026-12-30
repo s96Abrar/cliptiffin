@@ -222,6 +222,24 @@ class Phase6PicturesTest {
     fun `TC-UI-1 downloads, now, on its side`() = downloads("downloads-now-landscape", nowGroups(), percent = 62, looks = listOf(Look.LARGE_TEXT))
 
     @Test
+    @Config(qualifiers = "w840dp-h900dp-land")
+    fun `TC-UI-1 downloads on a wide window, the rows side by side`() = downloads(
+        "downloads-wide",
+        listOf(
+            DownloadGroup.NOW to listOf(
+                DownloadRow(dl(1, JobType.VIDEO, JobState.RUNNING, JobStage.DOWNLOADING), null, isSlow = false, canTryAgain = true),
+                DownloadRow(dl(2, JobType.AUDIO, JobState.RUNNING, JobStage.FETCHING, quality = null), null, isSlow = true, canTryAgain = true),
+            ),
+            DownloadGroup.NEXT to listOf(
+                DownloadRow(dl(3, JobType.VIDEO, JobState.QUEUED), WaitingFor.TURN, isSlow = false, canTryAgain = true),
+                DownloadRow(dl(4, JobType.VIDEO, JobState.QUEUED, wifi = true), WaitingFor.WIFI, isSlow = false, canTryAgain = true),
+            ),
+        ),
+        percent = 62,
+        looks = listOf(Look.LIGHT),
+    )
+
+    @Test
     fun `TC-UI-1 downloads, next`() = downloads(
         "downloads-next",
         listOf(
