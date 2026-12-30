@@ -151,6 +151,10 @@ class UiWalkTest {
             compose.onNode(hasText("Settings") and isSelectable()).performClick()
             compose.wait(hasText("Export library"))
             savePhoneScreenshot("walk-11-settings")
+            // The first scroll of the page: a list runs up behind the clock, and nothing of it may show through.
+            compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+            compose.waitForIdle()
+            savePhoneScreenshot("walk-11b-settings-scrolled")
             // Storage, the theme, the licences and the danger row: each opens, is looked at, and goes back.
             tapScrolled(clean.app.getString(R.string.store_title))
             compose.wait(hasText(clean.app.getString(R.string.store_largest)))
