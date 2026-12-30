@@ -8,6 +8,7 @@ pictures="$1"
 apps=build/rehearsal
 preview=app.cliptiffin.preview
 failed=()
+tags=$(git tag)
 
 echo "== An update over the app before =="
 python3 scripts/upgrade_test.py "$apps/old.apk" "$apps/new.apk" "$preview" "$pictures/upgrade" || failed+=(upgrade)
@@ -21,7 +22,7 @@ python3 scripts/perf.py "$apps/new.apk" "$preview" "$pictures/speed" || failed+=
 
 left=$(find "${RUNNER_TEMP:-/tmp}" "${TMPDIR:-/tmp}" build -name 'throwaway.p12' 2>/dev/null)
 [ -z "$left" ] || failed+=("the rehearsal key was left behind")
-[ -z "$(git tag)" ] || failed+=("there is a tag")
+[ "$(git tag)" = "$tags" ] || failed+=("the rehearsal made a tag")
 
 [ ${#failed[@]} -eq 0 ] || { printf 'FAIL: %s\n' "${failed[@]}" >&2; exit 1; }
 echo "Rehearsal passed"

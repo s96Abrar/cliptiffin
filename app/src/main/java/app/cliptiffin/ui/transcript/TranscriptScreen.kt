@@ -47,6 +47,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.res.painterResource
@@ -324,7 +325,8 @@ private fun Buttons(onCopy: () -> Unit, onShare: () -> Unit, modifier: Modifier)
         val copy = @Composable { mod: Modifier -> TonalButton(stringResource(R.string.action_copy_all), onCopy, mod, icon = R.drawable.ic_content_copy, large = true) }
         val share = @Composable { mod: Modifier -> MainButton(stringResource(R.string.action_share), onShare, mod, icon = R.drawable.ic_share) }
         Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).navigationBarsPadding().padding(horizontal = Spacing.screenEdge, vertical = Spacing.item)) {
-            if (LargeText.stacks) {
+            // On a phone on its side the two fit next to each other, and stacked they would leave no line of the text.
+            if (LargeText.stacks && LocalWindowInfo.current.containerDpSize.height >= Sizes.railBelowHeight) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                     copy(Modifier.fillMaxWidth())
                     share(Modifier.fillMaxWidth())

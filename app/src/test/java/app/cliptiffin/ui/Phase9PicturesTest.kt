@@ -136,7 +136,7 @@ class Phase9PicturesTest {
     }
 
     @Test
-    fun `TC-UI-1 settings quality sheet`() = compose.matchesLooks("settings-quality", light + Look.LARGE_TEXT, sheet = true, window = true) {
+    fun `TC-UI-1 settings quality sheet`() = compose.matchesLooks("settings-quality", light, sheet = true, window = true) {
         QualityPicker(Samples.settings.settings, { _, _ -> }, {})
     }
 
@@ -146,7 +146,20 @@ class Phase9PicturesTest {
     }
 
     @Test
-    fun `TC-UI-1 settings theme sheet`() = compose.matchesLooks("settings-theme", light + Look.LARGE_TEXT, sheet = true, window = true) {
+    fun `TC-UI-1 settings theme sheet`() = compose.matchesLooks("settings-theme", light, sheet = true, window = true) {
+        ThemePicker(ThemeChoice.DARK, {}, {})
+    }
+
+    // A sheet has a window of its own, which takes the size of the text from the phone and not from the test's override.
+    @Test
+    @Config(fontScale = 2f)
+    fun `TC-UI-1 settings quality sheet at large text`() = compose.matchesLooks("settings-quality", listOf(Look.LARGE_TEXT), sheet = true, window = true) {
+        QualityPicker(Samples.settings.settings, { _, _ -> }, {})
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `TC-UI-1 settings theme sheet at large text`() = compose.matchesLooks("settings-theme", listOf(Look.LARGE_TEXT), sheet = true, window = true) {
         ThemePicker(ThemeChoice.DARK, {}, {})
     }
 

@@ -232,7 +232,7 @@ A real capture may be added only after cleaning it as in TRD §11.2, from a publ
 | TC-SEC-3 F | SEC-1 | Hostile extras sent to the share activity | Ignored | Emulator |
 | TC-SEC-4 | SEC-2 | Merged release manifest against the allow-list in TRD §11.1 | Exactly equal | CI |
 | TC-SEC-5 | PRIV-1 | Minified app, all its packets blocked except questions for names, while saving, getting details, updating and downloading | Every name is in `config/allowed-hosts.txt`; `www.youtube.com` is among them | Emulator |
-| TC-SEC-6 | PRIV-1 | System log of the minified app during a session with a failed download, failed details, a text by hand, search and export | No part of the link or the text | Emulator |
+| TC-SEC-6 | PRIV-1 | System log of the minified app during a session with details and a download that find no internet, a text by hand, search and export | No part of the link or the text | Emulator |
 | TC-SEC-7 F | SEC-1 | Certificates after start, after a simulated second unpacking, and when the overwrite fails | Hash equals the asset; `emSign ECC Root CA - G3` absent; `ENGINE_NOT_READY` and no engine call | Emulator |
 | TC-SEC-8 F | SEC-1 | Job on an unresolved clip; resolving fails | The engine never gets a `/share/` or `fb.watch` address; the job ends with the resolver's code | JVM |
 | TC-SEC-9 | SEC-2 | Repository search from TRD §11.3 | No keys, private links or real media addresses | CI |

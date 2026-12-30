@@ -9,9 +9,12 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onRoot
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
@@ -94,6 +97,18 @@ fun ComposeTestRule.assertBelowClock(what: SemanticsMatcher) {
     val clock = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
     assertThat(clock).isGreaterThan(0)
     assertThat(node.boundsInWindow.top).isAtLeast(clock.toFloat())
+}
+
+/** Behind the clock there is one colour: nothing of a list that scrolled up there can be read through it. */
+fun ComposeTestRule.assertNothingBehindClock() {
+    val node = onRoot().fetchSemanticsNode()
+    val insets = checkNotNull(ViewCompat.getRootWindowInsets((node.root as ViewRootForTest).view))
+    val clock = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+    assertThat(clock).isGreaterThan(0)
+    // The app's own picture, without the clock that Android draws over it.
+    val pixels = onRoot().captureToImage().toPixelMap()
+    val colours = buildSet { for (y in 0 until clock) for (x in 0 until pixels.width step 3) add(pixels[x, y]) }
+    assertThat(colours).hasSize(1)
 }
 
 /** The whole screen with every window on it, also other apps', for ui-screens. */

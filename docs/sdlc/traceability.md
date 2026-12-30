@@ -1,6 +1,6 @@
 # Traceability: ClipTiffin v1
 
-Plan 0.3, updated 2026-12-29. Change **Status** to Done only with a link to the passing test or report.
+Plan 0.3, updated 2026-12-30. Change **Status** to Done only with a link to the passing test or report.
 
 ## Must requirements
 | ID | Requirement | Screens | Steps | Tests | Status |
@@ -36,14 +36,14 @@ Plan 0.3, updated 2026-12-29. Change **Status** to Done only with a link to the 
 ## Non-functional
 | ID | Steps | Evidence | Status |
 |---|---|---|---|
-| NFR-SEC-1 | P3.1, P3.3, P4.1, P4.10, P5.1, P5.2, P5.3, P5.4, P5.5, P5.7, P10.4 | TC-SEC-1…3, TC-SEC-7, TC-SEC-8, TC-ENG-8 | Planned |
-| NFR-SEC-2 | P1.3, P1.4, P1.6, P10.4, P10.6 | TC-SEC-4, TC-SEC-9, TC-CI-2 | Planned |
-| NFR-PRIV-1 | P1.4, P5.1, P8.4, P8.5, P9.4, P10.3 | TC-SEC-5, TC-SEC-6, TC-SET-4, TC-BAK-1 | Delete everything built; [JVM passed](../testing/reports/phase-9.md); network capture in P10.3 open |
-| NFR-UX-1 | P1.5, P2.1, P2.2, P2.3, P2.4, P2.5, P4.11, P10.1 | TC-UI-1, TC-UI-2 | Planned |
-| NFR-A11Y-1 | P2.1, P2.3, P2.5, P2.6, P10.1 | TC-A11Y-1…4, TC-A11Y-6 | Planned |
-| NFR-L10N-1 | P2.2, P2.6, P10.1 | TC-A11Y-5 | Planned |
-| NFR-PERF-1 | P10.2 | TC-PERF-2, TC-PERF-3, TC-JOB-2 | Planned |
-| NFR-REL-1 | P1.2, P3.4, P5.4, P5.5, P6.4, P10.5 | TC-JOB-8, TC-JOB-9, TC-JOB-17, TC-JOB-19 | Planned |
+| NFR-SEC-1 | P3.1, P3.3, P4.1, P4.10, P5.1, P5.2, P5.3, P5.4, P5.5, P5.7, P10.4 | TC-SEC-1…3, TC-SEC-7, TC-SEC-8, TC-ENG-8 | Built; [security review](../testing/reports/phase-10-security.md), [JVM passed](../testing/reports/phase-10.md); device runs of phase 10 pending |
+| NFR-SEC-2 | P1.3, P1.4, P1.6, P10.4, P10.6 | TC-SEC-4, TC-SEC-9, TC-CI-2 | Built; [security review](../testing/reports/phase-10-security.md), [checks passed](../testing/reports/phase-10.md); release workflow never started |
+| NFR-PRIV-1 | P1.4, P5.1, P8.4, P8.5, P9.4, P10.3 | TC-SEC-5, TC-SEC-6, TC-SET-4, TC-BAK-1 | Built; delete everything [JVM passed](../testing/reports/phase-9.md); hosts and log check (P10.3) written, [emulator result pending](../testing/reports/phase-10.md) |
+| NFR-UX-1 | P1.5, P2.1, P2.2, P2.3, P2.4, P2.5, P4.11, P10.1 | TC-UI-1, TC-UI-2, TC-UI-5 | Built; [JVM passed](../testing/reports/phase-10.md), two sheets not pictured at 200 %; walk on the emulator pending |
+| NFR-A11Y-1 | P2.1, P2.3, P2.5, P2.6, P10.1 | TC-A11Y-1…4, TC-A11Y-6 | Built; [JVM passed](../testing/reports/phase-10.md), two sheets not pictured at 200 %; TalkBack is an owner check |
+| NFR-L10N-1 | P2.2, P2.6, P10.1 | TC-A11Y-5 | Built; right-to-left pictures, [JVM passed](../testing/reports/phase-10.md) |
+| NFR-PERF-1 | P10.2 | TC-PERF-2, TC-PERF-3, TC-JOB-2 | Measurement written; [numbers pending](../testing/reports/phase-10.md); speed on a phone is an owner check |
+| NFR-REL-1 | P1.2, P3.4, P5.4, P5.5, P6.4, P10.5 | TC-JOB-8, TC-JOB-9, TC-JOB-17, TC-JOB-19, TC-MIG-1, TC-REL-1, TC-REL-2 | Built; [JVM passed](../testing/reports/phase-10.md); update test on the emulator pending |
 | NFR-SIZE-1 | P1.1, P1.6, P4.11 | TC-REL-3 | Planned |
 | NFR-COMP-1 | P1.1, P1.7, P6.1 | TC-ENG-5 | Planned |
 | NFR-LIC-1 | P9.5, P10.6 | TC-SET-6 | Built (P9.5); release check in P10.6 open; [JVM passed](../testing/reports/phase-9.md) |

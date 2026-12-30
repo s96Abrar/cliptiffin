@@ -76,6 +76,15 @@ class Phase8PicturesTest {
     }
 
     @Test
+    @Config(qualifiers = "w640dp-h360dp-land", fontScale = 2f)
+    fun `TC-UI-1 S-12 step A on a small landscape screen with large text scrolls to Not now`() {
+        compose.setContent {
+            ClipTiffinTheme(darkTheme = false, reducedMotion = true) { TextHelpBody(ServiceUiState.Explain, false, TextHelpActions(onPasteText = {})) }
+        }
+        compose.onNode(hasText("Not now") and hasClickAction()).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     @Config(qualifiers = "+land")
     fun `TC-UI-1 S-12 step A on its side`() = help("help-a-landscape", ServiceUiState.Explain, listOf(Look.LARGE_TEXT))
 

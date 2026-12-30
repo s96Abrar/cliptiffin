@@ -88,12 +88,19 @@ class StartupRecoveryTest {
                 ),
             )
         }
+        val goneClip = rig.clip(2)
+        val hiddenClip = rig.clip(3)
+        rig.db.clips().hide(listOf(goneClip), now - 61_000)
+        rig.db.clips().hide(listOf(hiddenClip), now - 30_000)
         fun left() = rig.db.openHelper.readableDatabase.query("SELECT id FROM media_file").use { rows -> buildList { while (rows.moveToNext()) add(rows.getLong(0)) } }
 
         rig.recovery(undoMs = 60_000).run()
         assertThat(left()).containsExactly(young)
+        assertThat(rig.db.clips().byId(goneClip)).isNull()
+        assertThat(rig.db.clips().byId(hiddenClip)).isNotNull()
 
         rig.recovery().run()
         assertThat(left()).isEmpty()
+        assertThat(rig.db.clips().byId(hiddenClip)).isNull()
     }
 }

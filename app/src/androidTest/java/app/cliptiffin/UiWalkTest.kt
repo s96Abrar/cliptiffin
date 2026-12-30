@@ -25,6 +25,7 @@ import app.cliptiffin.data.db.JobEntity
 import app.cliptiffin.data.db.MediaFileEntity
 import app.cliptiffin.testing.CleanApp
 import app.cliptiffin.testing.assertBelowClock
+import app.cliptiffin.testing.assertNothingBehindClock
 import app.cliptiffin.testing.goBack
 import app.cliptiffin.testing.goBackPastKeyboard
 import app.cliptiffin.testing.savePhoneScreenshot
@@ -160,6 +161,7 @@ class UiWalkTest {
             compose.waitForIdle()
             assertThat(compose.onNode(quality).fetchSemanticsNode().positionInRoot.y).isLessThan(before / 2)
             savePhoneScreenshot("walk-11b-settings-scrolled")
+            compose.assertNothingBehindClock()
             // Storage, the theme, the licences and the danger row: each opens, is looked at, and goes back.
             tapScrolled(clean.app.getString(R.string.store_title))
             compose.wait(hasText(clean.app.getString(R.string.store_largest)))
