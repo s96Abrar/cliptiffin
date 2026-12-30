@@ -13,7 +13,7 @@ Branch `phase-10-hardening`. Needs phases 1 to 9. **Nothing is released:** no ta
 | B. The minified app on an emulator | B1 to B4 (P10.2, P10.3) | the `device` job, then `device-extra` |
 | C. Update and rehearsal | C1 to C4 (P10.5, P10.6) | `device-extra`, started by hand |
 
-The groups don't depend on each other, except that C uses `smoke.py` as B leaves it. Without an emulator B and C can only be compiled, linted (`shellcheck`, `python3 -m py_compile`) and read; say so in your report.
+The groups don't depend on each other, except that C uses `smoke.py` as B leaves it. Without an emulator B and C can only be compiled, linted (`shellcheck` where it is installed, `bash -n`, `python3 -m py_compile`) and read; say so in your report.
 
 **Traps**
 - A picture that changes: record **only** its test class (`./gradlew :app:recordRoborazziDebug --tests '*Phase9PicturesTest'`) and look at each changed file. A picture that changes without a reason in this sheet is a fault: stop.
@@ -131,7 +131,7 @@ Then:
 ### B2. The rest of the app, minified
 | Step | How |
 |---|---|
-| Text by hand | Clip page, scroll to `Add text`, tap, tap the `EditText`, `input text wash%sthe%sricepudding`, `Save text`. Wait for `Text, on this phone` or the reader, whichever the app shows |
+| Text by hand | Clip page, scroll to `Add text`, tap, tap the `EditText`, `input text wash%sthe%sricepudding`, `Save text`. Wait for `Text on this phone` or the reader, whichever the app shows |
 | Search | Library, `Search titles and text`, type `ricepudding`, wait for a node that contains `the ricepudding`. This is the index of the minified build |
 | Export | Settings, `Export library`, `Choose where to save`, in Android's own window tap `(?i:save)"`, wait for `1 clip exported`. `adb shell cat /sdcard/Download/cliptiffin-library-*` holds `"cliptiffin-library"` and `ricepudding`; delete that file |
 | Theme and restart | Settings, `Theme`, `Dark`; `am force-stop`; start. Then compare a pixel: `adb exec-out screencap` without `-p` gives width, height, format (and from Android 9 a colour space) as little-endian integers, then four bytes a pixel. The pixel at 3 % from the left in the middle of the height has R+G+B under 200 |
@@ -162,7 +162,7 @@ Runs after `smoke.py` in `run_device_tests.sh`, only when `DEVICE_JOB` is `rehea
 4. `dumpsys gfxinfo <package> reset`; in the library 20 quick swipes; `Janky frames: n (p%)`.
 5. Write `perf-minified.txt` next to the pictures: median and worst start, the share of slow frames.
 
-**Reported, never a reason to fail:** an emulator without a graphics card says little about a phone. Over 3 s for a start or over 30 % slow frames: look for a reason in the code first. TC-PERF-1 is measured by `ShareFlowTest` (`perf-share.txt`), searching by `SearchDeviceTest`. No new module, no `PerformanceTest.kt`.
+**Reported, never a reason to fail:** an emulator without a graphics card says little about a phone. Over 3 s for a start or over 30 % slow frames: look for a reason in the code first. TC-PERF-1 is measured by `ShareFlowTest` (`perf-share.txt`), searching by `SearchSpeedTest`, which runs on a computer; on a phone the owner judges it (owner checks, block 8). No new module, no `PerformanceTest.kt`.
 
 **Prove group B:** `python3 -m py_compile scripts/*.py`, `./gradlew check`; after the push the job `device`; then `device-extra` by hand on this branch. If `device` takes over 25 minutes, move B2 behind `DEVICE_JOB=rehearsal`.
 
@@ -283,7 +283,7 @@ jobs:
 
 `verify_release.sh` can be tried here with `TAG=v0.10.0`: it must stop at the changelog.
 
-**Prove group C:** `./gradlew check`, `shellcheck scripts/*.sh`. **Don't run `rehearse_release.sh` here:** the throwaway key is made and thrown away only inside the CI run. After the push `device-extra` by hand on this branch: all three jobs green. Afterwards `git tag` and the list of releases are empty.
+**Prove group C:** `./gradlew check`, `bash -n` for each script. **Don't run `rehearse_release.sh` here:** the throwaway key is made and thrown away only inside the CI run. After the push `device-extra` by hand on this branch: all three jobs green. Afterwards `git tag` and the list of releases are empty.
 
 ---
 ## Hand over
