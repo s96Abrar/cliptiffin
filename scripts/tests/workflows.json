@@ -19,6 +19,9 @@
     "          NAME: ${{ inputs.name }}",
     "        run: |",
     "          echo \"$NAME\"",
+    "      - uses: some/runner@0123456789abcdef0123456789abcdef01234567 # v1.2.3",
+    "        with:",
+    "          script: echo ready",
     "      - run: echo done"
   ],
   "bad": [
@@ -35,6 +38,11 @@
     {"replace": "  one:\n", "with": "  one:\n    permissions: write-all\n", "expect": "must not ask for its own permissions"},
     {"replace": "NAME: ${{ inputs.name }}", "with": "NAME: ${{ secrets.KEY }}", "expect": "must not use secrets"},
     {"replace": "echo \"$NAME\"", "with": "echo \"${{ inputs.name }}\"", "expect": "pass this value through env"},
-    {"replace": "run: echo done", "with": "run: echo ${{ github.head_ref }}", "expect": "pass this value through env"}
+    {"replace": "run: echo done", "with": "run: echo ${{ github.head_ref }}", "expect": "pass this value through env"},
+    {"replace": "run: echo done", "with": "run: echo '${{ toJSON(github) }}'", "expect": "pass this value through env"},
+    {"replace": "run: echo done", "with": "run: echo '${{ toJSON(github.event) }}'", "expect": "pass this value through env"},
+    {"replace": "run: echo done", "with": "run: echo ${{ github['head_ref'] }}", "expect": "pass this value through env"},
+    {"replace": "script: echo ready", "with": "script: echo ${{ inputs.name }}", "expect": "pass this value through env"},
+    {"replace": "script: echo ready", "with": "script: |\n            echo ${{ github.event.pull_request.title }}", "expect": "pass this value through env"}
   ]
 }

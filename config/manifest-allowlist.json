@@ -14,6 +14,12 @@
     "receiver androidx.work.impl.diagnostics.DiagnosticsReceiver": "android.permission.DUMP",
     "service androidx.work.impl.background.systemjob.SystemJobService": "android.permission.BIND_JOB_SERVICE"
   },
+  "filters": {
+    "activity app.cliptiffin.MainActivity": "action name=android.intent.action.MAIN, category name=android.intent.category.LAUNCHER",
+    "activity app.cliptiffin.share.ShareReceiverActivity": "action name=android.intent.action.SEND, category name=android.intent.category.DEFAULT, data mimeType=text/plain",
+    "receiver androidx.profileinstaller.ProfileInstallReceiver": "action name=androidx.profileinstaller.action.BENCHMARK_OPERATION | action name=androidx.profileinstaller.action.INSTALL_PROFILE | action name=androidx.profileinstaller.action.SAVE_PROFILE | action name=androidx.profileinstaller.action.SKIP_FILE",
+    "receiver androidx.work.impl.diagnostics.DiagnosticsReceiver": "action name=androidx.work.diagnostics.REQUEST_DIAGNOSTICS"
+  },
   "foregroundServices": {
     "androidx.work.impl.foreground.SystemForegroundService": "dataSync"
   },

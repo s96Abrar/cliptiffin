@@ -13,7 +13,10 @@ internal val LINK_IN_TEXT = Regex(
     RegexOption.IGNORE_CASE,
 )
 
-private const val TRAILING_JUNK = ".,;:!?)]}'\"\u2019\u201D"
+// Latin marks, then the Bengali and Arabic ones, then characters that nobody sees.
+private const val TRAILING_JUNK = ".,;:!?)]}'\"\u2019\u201D" +
+    "\u0964\u0965\u060C\u061B\u061F\u06D4" +
+    "\u200B\u200C\u200D\u200E\u200F\u2060\uFEFF"
 private val SCHEME = Regex("^https?://", RegexOption.IGNORE_CASE)
 private val YOUTUBE_ID = Regex("[A-Za-z0-9_-]{11}")
 private val FACEBOOK_ID = Regex("[0-9]{1,30}")
@@ -41,11 +44,13 @@ object LinkParser {
         else -> 0
     }
 
-    private fun parseOne(found: String): Outcome<ParsedLink> {
-        val trimmed = found.trimEnd { it in TRAILING_JUNK }
-        val address = if (SCHEME.containsMatchIn(trimmed)) trimmed else "https://$trimmed"
-        val uri = try { URI(address) } catch (_: URISyntaxException) { return unsupported() }
+    private fun parseOne(piece: String): Outcome<ParsedLink> {
+        val trimmed = piece.trimEnd { it in TRAILING_JUNK }
+        val found = if (SCHEME.containsMatchIn(trimmed)) trimmed else "https://$trimmed"
+        val uri = try { URI(found) } catch (_: URISyntaxException) { return unsupported() }
         val host = uri.host?.lowercase() ?: return unsupported()
+        // What is kept, exported and opened has no name, password or port in it.
+        val address = found.replaceFirst("//${uri.rawAuthority}", "//${uri.host}")
         val parts = uri.rawPath.orEmpty().split("/").filter { it.isNotEmpty() }
         val query = uri.rawQuery
         return when {

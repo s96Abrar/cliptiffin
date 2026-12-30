@@ -69,7 +69,7 @@ AGP 9 compiles Kotlin itself: do **not** apply `org.jetbrains.kotlin.android`. A
 | compileSdk | `compileSdk { version = release(37) { minorApiLevel = 2 } }` | The libraries demand it **[checked]** |
 | ABIs | release and preview `arm64-v8a`; debug adds `x86_64`; `-PsmokeAbi=x86_64` builds preview for `x86_64` only | Size; emulator |
 | `packaging.jniLibs.useLegacyPackaging` | `true` | The engine runs its programs from the extracted native library folder |
-| R8 | On for release and preview, with resource shrinking. Keep rules for `com.yausername.**` and `com.fasterxml.jackson.**`; `-dontwarn java.beans.**`, `-dontwarn org.w3c.dom.**` | **[checked]** |
+| R8 | On for release and preview, with resource shrinking. Keep rules for `com.yausername.**`, `com.fasterxml.jackson.**` and the zip fields of Commons Compress; the names of everything that goes into a saved state stay (`app/proguard-rules.pro`); `-dontwarn java.beans.**`, `-dontwarn org.w3c.dom.**` | **[checked]** |
 
 | Build type | Application id | Signed with | Use |
 |---|---|---|---|
@@ -829,7 +829,7 @@ enum class KeyCheck { EMPTY, WRONG_FORMAT, CHECKING, WORKS, REJECTED, NOT_REACHE
 ### 6.1 LinkParser
 Ground truth: `url-cases.json`, 40 cases.
 
-1. Find links in the text: `http(s)://…`, or a supported host without a scheme. Drop trailing `. , ; : ! ? ) ] } ' " ’ ”`.
+1. Find links in the text: `http(s)://…`, or a supported host without a scheme. Drop trailing `. , ; : ! ? ) ] } ' " ’ ”`, the Bengali and Arabic marks `। ॥ ، ؛ ؟ ۔` and zero-width characters. A name, password or port in the address is dropped before it is stored.
 2. Parse with `java.net.URI` and compare the **parsed host**, never a substring. Accept `youtube.com` and `facebook.com`, each with optional `www.`, `m.`, `music.` or `web.`; `youtu.be`; `fb.watch`.
 3. YouTube id: 11 characters of `[A-Za-z0-9_-]`, from `youtu.be/ID`, `watch?v=`, `/shorts/`, `/live/`, `/embed/`. Playlist and time parameters are dropped.
 4. Facebook id: digits only, from `/reel/ID`, `/watch?v=ID`, `/<page>/videos/[slug/]ID`.

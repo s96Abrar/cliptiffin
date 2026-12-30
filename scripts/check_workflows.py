@@ -18,7 +18,11 @@ USES = re.compile(r"""^\s*(?:-\s+)?["']?uses["']?\s*:\s*(.*?)\s*$""")
 PINNED = re.compile(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}\s+# v\d+(\.\d+)*")
 LOCAL = re.compile(r"\./[\w./-]+")
 # Values a stranger can choose. Put into a script they would run as commands.
-UNTRUSTED = re.compile(r"\$\{\{[^}]*\b(inputs\.|github\.event\.|github\.(head_)?ref(_name)?\b)")
+UNTRUSTED = re.compile(
+    r"\$\{\{[^}]*\b(inputs\b|github\.event\b|github\.(head_)?ref(_name)?\b|github\s*(\[|\)|\}\}))"
+)
+# "script" is what actions such as the emulator runner call the commands they are given.
+SCRIPT = re.compile(r"^(\s*(?:-\s+)?)(?:run|script)\s*:")
 
 
 def check(name, text):
@@ -30,7 +34,7 @@ def check(name, text):
         indent = len(line) - len(line.lstrip())
         if script_indent is not None and line.strip() and indent <= script_indent:
             script_indent = None
-        run = re.match(r"^(\s*(?:-\s+)?)run\s*:", line)
+        run = SCRIPT.match(line)
         if run:
             script_indent = len(run[1])
         if script_indent is not None and UNTRUSTED.search(line):

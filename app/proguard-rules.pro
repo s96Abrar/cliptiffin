@@ -7,6 +7,12 @@
 -dontwarn java.beans.**
 -dontwarn org.w3c.dom.**
 
+# Android can keep a screen's saved state while the app is updated. It holds these by their class name, and every build
+# would shorten the names differently: reopening the new app would then close it, or hand a screen another screen's values.
+-keepnames enum app.cliptiffin.**
+-keepnames class * implements android.os.Parcelable
+-keepnames class * extends androidx.lifecycle.ViewModel
+
 # A copied error keeps its line numbers. Names are still shortened.
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
