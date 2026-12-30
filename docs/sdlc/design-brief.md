@@ -276,10 +276,10 @@ Material Symbols **Rounded**, weight 400, grade 0, optical size 24, downloaded a
 
 | What | Spec | Reduced |
 |---|---|---|
-| Row → S-03 and back | `SharedTransitionLayout`; `sharedElement("thumb-<clipId>")` with `defaultSpatialSpec()`. Other content fades in 150 ms, out 90 ms | Instant change |
-| Predictive back | The same shared element follows the finger. No `BackHandler` where nothing is intercepted | System default |
+| Row → S-03 and back | `SharedTransitionLayout`; `sharedElement("thumb-<clipId>")`, 250 ms, `FastOutSlowInEasing`. Never a spring: the old page stays until it has settled, most of a second. Other content as in "Every other navigation" | Instant change |
+| Predictive back | The same shared element follows the finger, and the same fades: set both `predictivePop…Transition` on `NavHost`, whose defaults shrink the page and leave it solid over the list. The page is gone at most 0.3 s after the finger lets go. No `BackHandler` where nothing is intercepted | System default |
 | Between tabs | Fade 120 ms | Instant |
-| Every other navigation | Fade in 150 ms, out 90 ms, set on `NavHost`. Its default is a slow 700 ms | Instant |
+| Every other navigation | Out 90 ms, then in 150 ms, so the two never show at once; set on `NavHost`. Its default is a slow 700 ms | Instant |
 | Sheet | Material default with the expressive scheme | Instant |
 | S-02 check | Tick path drawn in 250 ms, `FastOutSlowInEasing` | Drawn complete |
 | Details arrive (S-02, S-01, S-03) | Crossfade 200 ms in place, `Modifier.animateContentSize(fastSpatialSpec())` | Instant |
@@ -671,7 +671,7 @@ Deleting a clip with **no** stored files needs no dialog, only "Clip deleted" wi
 | `set_engine_checking`, `set_engine_latest`, `set_engine_updated` | Checking…, You have the latest version, Updated to %1$s |
 | `set_engine_failed` | Couldn’t update. Everything works as before. |
 | `set_howto` | How to save a clip |
-| `set_personal`, `set_source`, `set_licences` | Personal use, Source code, Licences. Under Personal use: `first_notice` |
+| `set_personal`, `set_licences` | Personal use, Licences. No row for the source code (owner, 2026-12-30): the app's own entry under Licences opens the project's page, which the GPL needs. Under Personal use: `first_notice` |
 | `licence_part`, `licence_open_project` | %1$s %2$s (name and version of a part); Open the project’s page |
 | `set_wipe` | Delete everything |
 

@@ -540,11 +540,6 @@ private fun Settings(container: AppContainer, nav: AppNavState, padding: Padding
             onAutoUpdate = model::setEngineAutoUpdate,
             onHowTo = { nav.open(Route.FirstRun) },
             onLicences = { nav.open(Route.Licences) },
-            // The commit this build was made from, when there is one.
-            onSource = {
-                val address = if (BuildConfig.COMMIT.isEmpty()) SOURCE else "$SOURCE/tree/${BuildConfig.COMMIT}"
-                context.startSafely(Intent(Intent.ACTION_VIEW, address.toUri()))
-            },
             onWipe = { askWipe = true },
         )
     }
@@ -781,7 +776,6 @@ private fun rememberOutside(container: AppContainer): Outside {
 private const val JSON = "application/json"
 
 /** The source of this app, public. */
-private const val SOURCE = "https://github.com/s96Abrar/cliptiffin"
 
 /** Groq's pages for the code and for the data terms. Both are opened only by a tap of the owner. */
 private const val GROQ_KEYS = "https://console.groq.com/keys"

@@ -489,7 +489,6 @@
     <string name="set_engine_failed">Couldn’t update. Everything works as before.</string>
     <string name="set_howto">How to save a clip</string>
     <string name="set_personal">Personal use</string>
-    <string name="set_source">Source code</string>
     <string name="set_licences">Licences</string>
     <!-- Name and version of a part, such as "Python 3.12.11" -->
     <string name="licence_part">%1$s %2$s</string>

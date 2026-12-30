@@ -70,7 +70,7 @@ class Phase9LooksTest {
         val rows = listOf(
             R.string.set_quality, R.string.set_wifi, R.string.set_gallery, R.string.set_language, R.string.set_groq, R.string.store_title,
             R.string.set_export, R.string.set_import, R.string.set_theme, R.string.set_engine_auto, R.string.set_howto, R.string.set_personal,
-            R.string.set_source, R.string.set_licences,
+            R.string.set_licences,
         )
         for (isDark in listOf(false, true)) {
             dark = isDark

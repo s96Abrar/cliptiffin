@@ -26,7 +26,7 @@ For a real phone, 64-bit, Android 10 or later. Each block takes about 10 minutes
 - [ ] Tap **Play** on a video and on an audio file: Android asks for the app. Choose VLC, then **Always**.
 - [ ] Come back to ClipTiffin: it asks whether you have finished watching.
 - [ ] Play a long video in VLC, go back, remove its file in ClipTiffin: nothing crashes.
-- [ ] Drag the back gesture slowly on a clip page: the picture follows your finger into its row.
+- [ ] Drag the back gesture slowly on a clip page: the picture follows your finger into its row, the page fades away before the list comes, and a quick swipe is over at once.
 
 ## 5. Share
 - [ ] Send a link, a video and a text from ClipTiffin to WhatsApp and to Facebook. They arrive and open.

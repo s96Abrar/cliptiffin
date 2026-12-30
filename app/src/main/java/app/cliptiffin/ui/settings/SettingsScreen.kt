@@ -82,7 +82,6 @@ class SettingsActions(
     val onCheckNow: () -> Unit = {},
     val onAutoUpdate: (Boolean) -> Unit = {},
     val onHowTo: () -> Unit = {},
-    val onSource: () -> Unit = {},
     val onLicences: () -> Unit = {},
     val onWipe: () -> Unit = {},
 )
@@ -190,12 +189,11 @@ fun SettingsScreen(
             }
             GroupHeading(stringResource(R.string.set_group_about))
             ListGroup {
-                GroupItem(stringResource(R.string.set_howto), 0, 5, onClick = actions.onHowTo, leading = { RowIcon(R.drawable.ic_share) })
-                GroupItem(stringResource(R.string.set_personal), 1, 5, support = stringResource(R.string.first_notice), leading = { RowIcon(R.drawable.ic_info) })
-                GroupItem(stringResource(R.string.set_source), 2, 5, onClick = actions.onSource, leading = { RowIcon(R.drawable.ic_open_in_new) })
-                GroupItem(stringResource(R.string.set_licences), 3, 5, onClick = actions.onLicences, leading = { RowIcon(R.drawable.ic_notes) })
+                GroupItem(stringResource(R.string.set_howto), 0, 4, onClick = actions.onHowTo, leading = { RowIcon(R.drawable.ic_share) })
+                GroupItem(stringResource(R.string.set_personal), 1, 4, support = stringResource(R.string.first_notice), leading = { RowIcon(R.drawable.ic_info) })
+                GroupItem(stringResource(R.string.set_licences), 2, 4, onClick = actions.onLicences, leading = { RowIcon(R.drawable.ic_notes) })
                 GroupItem(
-                    stringResource(R.string.app_name), 4, 5,
+                    stringResource(R.string.app_name), 3, 4,
                     support = stringResource(R.string.set_app_version, version), leading = { RowIcon(R.drawable.ic_info) },
                 )
             }

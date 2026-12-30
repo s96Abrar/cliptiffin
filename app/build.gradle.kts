@@ -64,8 +64,6 @@ android {
         versionCode = appVersionCode
         versionName = appVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Settings links to the source of exactly this build, as GPL-3.0 asks. Empty when it was built without git.
-        buildConfigField("String", "COMMIT", "\"${git("rev-parse", "HEAD").orEmpty()}\"")
     }
 
     signingConfigs {

@@ -3,16 +3,21 @@ package app.cliptiffin.ui.nav
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import app.cliptiffin.ui.theme.Durations
 import app.cliptiffin.ui.theme.LocalReducedMotion
 
 /** Set by AppNav for every screen. Null in previews and component tests, where nothing is shared. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 internal val LocalSharedScreens = staticCompositionLocalOf<Pair<SharedTransitionScope, AnimatedVisibilityScope>?> { null }
+
+/** Not a spring: the page behind stays until the last movement ends, and a spring takes most of a second to end. */
+private val flight = tween<Rect>(Durations.PICTURE, easing = FastOutSlowInEasing)
 
 /**
  * The clip's picture grows from its row into the clip screen and back, also while the owner drags the back
@@ -24,12 +29,11 @@ internal val LocalSharedScreens = staticCompositionLocalOf<Pair<SharedTransition
 fun Modifier.sharedPicture(clipId: Long): Modifier {
     val scopes = LocalSharedScreens.current
     if (scopes == null || LocalReducedMotion.current) return this
-    val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Rect>()
     return with(scopes.first) {
         this@sharedPicture.sharedElement(
             sharedContentState = rememberSharedContentState("thumb-$clipId"),
             animatedVisibilityScope = scopes.second,
-            boundsTransform = { _, _ -> spec },
+            boundsTransform = { _, _ -> flight },
         )
     }
 }

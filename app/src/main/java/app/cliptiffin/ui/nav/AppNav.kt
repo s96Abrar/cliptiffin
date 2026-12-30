@@ -141,12 +141,13 @@ fun AppNav(
 ) {
     val bar by rememberUpdatedState(barInstead)
     val reduced = LocalReducedMotion.current
-    // NavHost's own default is a slow 700 ms fade.
+    // One screen is gone before the other comes, so they never lie over each other, wherever the owner holds the back
+    // gesture. NavHost's own defaults are a slow 700 ms fade, and for the gesture a page that shrinks and stays solid.
     val enter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
-        { if (reduced) EnterTransition.None else fadeIn(tween(Durations.FADE_IN)) }
+        { if (reduced) EnterTransition.None else fadeIn(tween(Durations.FADE_IN, delayMillis = Durations.FADE_OUT)) }
     val exit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
         { if (reduced) ExitTransition.None else fadeOut(tween(Durations.FADE_OUT)) }
-    SharedTransitionLayout(modifier.fillMaxSize()) {
+    SharedTransitionLayout(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val shared = this
         NavHost(
             navController = state.controller,
@@ -155,6 +156,8 @@ fun AppNav(
             exitTransition = exit,
             popEnterTransition = enter,
             popExitTransition = exit,
+            predictivePopEnterTransition = { enter() },
+            predictivePopExitTransition = { exit() },
         ) {
             composable<Route.Home> { Shared(shared) { Home(state, bar, tabContent) } }
             ScreenBuilder(this, shared, state.snackbars).screens()

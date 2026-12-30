@@ -30,6 +30,7 @@ internal object ReducedMotion : MotionScheme {
 object Durations {
     const val FADE_IN = 150
     const val FADE_OUT = 90
+    const val PICTURE = 250
     const val TAB = 120
     const val DETAILS_ARRIVE = 200
     const val CHECK = 250
