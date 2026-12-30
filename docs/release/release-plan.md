@@ -136,7 +136,7 @@ You look at the draft and publish it yourself. No other workflow can use the env
 ## 10. Checklist for each release
 - [ ] All JVM, CI and Emulator tests are green on this commit
 - [ ] Device tests also green on API 29 and with 16 KB pages
-- [ ] Live spike and network capture run on this commit
+- [ ] Live spike run on this commit
 - [ ] TC-LIVE-1 to TC-LIVE-4, TC-REL-2 and TC-REL-4 done
 - [ ] No open Blocker in `status.md`
 - [ ] `licences.md` and the licences page list every shipped part

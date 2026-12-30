@@ -68,7 +68,7 @@ Also read: hosts of links and pictures are compared as parsed hosts (`M/link/Lin
 | Coil | Safe: no service file and no lookup by name is left; pictures are local files |
 | Enums in the database, settings and exports | Safe: stored by `name`, a text in the code |
 | Enums and others in the saved state | Fault 1 |
-| Resources | Safe: the app looks up none by name. The two JSON lists and all licences are in `assets`, which isn't shrunk |
+| Resources | Safe: the app looks up none by name. The certificates and all licences are in `assets`, which isn't shrunk |
 
 ## Not proven
 - Faults 1 and 5 on an emulator (groups B and C of the sheet).

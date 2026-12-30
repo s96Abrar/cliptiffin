@@ -586,7 +586,7 @@ Traces: FR-20, NFR-LIC-1
 ---
 ## Phase 10: Hardening
 **Goal:** proof that it is ready, and a rehearsed release. **Nothing is released.**
-**Security:** full review against TRD §11. **Privacy:** packets captured and compared. **Performance:** all budgets of TRD §13 measured.
+**Security:** full review against TRD §11. **Privacy:** the hosts the app asks for recorded and compared. **Performance:** all budgets of TRD §13 measured.
 
 ### P10.1 Accessibility, landscape and large text
 Traces: NFR-A11Y-1, NFR-L10N-1, NFR-UX-1
@@ -597,28 +597,28 @@ Traces: NFR-A11Y-1, NFR-L10N-1, NFR-UX-1
 
 ### P10.2 Speed
 Traces: NFR-PERF-1
-- **Files:** `app/src/androidTest/.../PerformanceTest.kt`, `scripts/perf.py`.
-- **Tasks:** 1,000 invented clips with transcripts. Measure and fix what misses a budget. Without a fix: write it in the report, don't add a module.
+- **Files:** `scripts/perf.py`.
+- **Tasks:** 1,000 invented clips with transcripts, imported into the minified app. Measure and fix what misses a budget. Without a fix: write it in the report, don't add a module.
 - **Tests:** TC-PERF-1, TC-PERF-2, TC-PERF-3.
 - **Done when:** the numbers are in the report and the emulator run shows no more than 5 % slow frames, or a reason why the emulator can't.
 
 ### P10.3 Network and log capture
 Traces: NFR-PRIV-1
-- **Files:** `.github/workflows/network-capture.yml`, `scripts/check_capture.py`, `app/src/androidTest/.../QuietLogTest.kt`.
-- **Tasks:** The emulator writes all packets to a file. The script lists host names from DNS and TLS greetings, removes the hosts of a run without the app, and compares the rest with `config/allowed-hosts.txt`. The packet file is deleted at the end of the run and never uploaded.
+- **Files:** `scripts/smoke.py`, `scripts/check_hosts.py`.
+- **Tasks:** The minified app runs on an emulator that lets it ask for names and blocks every other packet, so no site is contacted. The script compares the names with `config/allowed-hosts.txt`. It shows the first host of every action, not where yt-dlp goes after an answer. The system log of the same run must hold no link and no text.
 - **Tests:** TC-SEC-5, TC-SEC-6.
-- **Done when:** both pass, or a site that refused the address is named in the report.
+- **Done when:** both pass in `device-extra` on the Android 10 image, which has no other apps that talk.
 
 ### P10.4 Security review
 Traces: NFR-SEC-1, NFR-SEC-2
-- **Files:** `docs/testing/reports/phase-10.md`, and fixes.
+- **Files:** `docs/testing/reports/phase-10-security.md`, and fixes.
 - **Tasks:** A strong model that wrote none of the code checks every rule of TRD §11 and every SEC ruling in `critique-review.md` against the code. Each gets a file and line, or a fault. New certificate list if it is over 90 days old.
 - **Tests:** TC-SEC-3, TC-SEC-4, TC-SEC-7, TC-SEC-9, TC-CI-2, TC-CI-3.
 - **Done when:** no open fault of level High or above.
 
 ### P10.5 Update over an older version
 Traces: NFR-REL-1
-- **Files:** `scripts/upgrade_test.sh`, `.github/workflows/device-extra.yml`.
+- **Files:** `scripts/upgrade_test.py`, `.github/workflows/device-extra.yml`.
 - **Tasks:** Build the preview app of the last commit on main and of this branch. Install the first, add data, install the second over it, read the data.
 - **Tests:** TC-REL-2, TC-MIG-1.
 - **Done when:** the script is green in `device-extra`.

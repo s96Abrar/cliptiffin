@@ -9,7 +9,7 @@ Changelog: 0.3 "Where" for every case; new cases from the critique; screenshot, 
 | **JVM** | JUnit 4, Truth, Turbine, coroutines-test, Robolectric (API 36, Java 21), work-testing, Compose test, Roborazzi, MockWebServer | Every pull request, job `check` | Local only |
 | **CI** | Python scripts and Gradle checks | Every pull request, jobs `check` and `release-build` | None |
 | **Emulator** | AndroidX test, Compose test, real MediaStore, Keystore, codecs, WorkManager and engine files | Every pull request on API 36, job `device`; nightly on API 29 and a 16 KB-page image | Local test server |
-| **Manual run** | GitHub workflows started by hand: `live-spike.yml`, `network-capture.yml` | When the phase asks, and before a release | Real sites, public test links, no keys |
+| **Manual run** | GitHub workflows started by hand: `live-spike.yml` | When the phase asks, and before a release | Real sites, public test links, no keys |
 | **Owner** | A real phone, or an emulator on the owner's own computer | Before a phase is called finished, and before a release | Real sites, home connection |
 
 Pull requests never touch the live sites: sites change and block shared addresses, so a red result would say nothing about the code.
@@ -231,8 +231,8 @@ A real capture may be added only after cleaning it as in TRD §11.2, from a publ
 | TC-SEC-2 F | SEC-1 | Text containing `--exec`, quotes, newlines | Never reaches the command | JVM |
 | TC-SEC-3 F | SEC-1 | Hostile extras sent to the share activity | Ignored | Emulator |
 | TC-SEC-4 | SEC-2 | Merged release manifest against the allow-list in TRD §11.1 | Exactly equal | CI |
-| TC-SEC-5 | PRIV-1 | Capture all packets while saving, resolving, downloading, getting captions and updating | Every host is in `config/allowed-hosts.txt`; none before the first save | Manual run |
-| TC-SEC-6 | PRIV-1 | System log during a session with a failed download, a failed update and a worker that throws | No links, titles, text or engine output | Emulator |
+| TC-SEC-5 | PRIV-1 | Minified app, all its packets blocked except questions for names, while saving, getting details, updating and downloading | Every name is in `config/allowed-hosts.txt`; `www.youtube.com` is among them | Emulator |
+| TC-SEC-6 | PRIV-1 | System log of the minified app during a session with a failed download, failed details, a text by hand, search and export | No part of the link or the text | Emulator |
 | TC-SEC-7 F | SEC-1 | Certificates after start, after a simulated second unpacking, and when the overwrite fails | Hash equals the asset; `emSign ECC Root CA - G3` absent; `ENGINE_NOT_READY` and no engine call | Emulator |
 | TC-SEC-8 F | SEC-1 | Job on an unresolved clip; resolving fails | The engine never gets a `/share/` or `fb.watch` address; the job ends with the resolver's code | JVM |
 | TC-SEC-9 | SEC-2 | Repository search from TRD §11.3 | No keys, private links or real media addresses | CI |

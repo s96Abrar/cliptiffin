@@ -1,6 +1,6 @@
 # Lifecycle status: ClipTiffin 1.0 (native Android, no backend)
 
-Updated: 2026-12-29   Phase: 9 finished   Next step: phase 10, hardening (no release)
+Updated: 2026-12-30   Phase: 10 prepared   Next step: build phase 10 (no release)
 
 **Nothing is released.** There is no tag and no release key. A test app comes from the "Preview APK" workflow.
 
@@ -27,7 +27,7 @@ Updated: 2026-12-29   Phase: 9 finished   Next step: phase 10, hardening (no rel
 | 7 Watch and share | done | done | [report](../testing/reports/phase-7.md) | with its pull request |
 | 8 Transcripts | done | done | [report](../testing/reports/phase-8.md) | with its pull request |
 | 9 Storage and settings | done | done | [report](../testing/reports/phase-9.md) | with its pull request |
-| 10 Hardening | – | – | – | – |
+| 10 Hardening | done; security review done | – | – | – |
 
 ## Decided on 2026-12-28
 | # | Decision |
@@ -60,7 +60,7 @@ The rulings on the critique, and their reasons, are in `critique-review.md`. Tec
 | D-11 | Which languages do your clips have? | – | SP-3 in phase 8 |
 
 ## Owner checks
-Only the owner ticks these. Details: the end of each phase in the plan.
+Only the owner ticks these. All of them in plain words on one page: `docs/testing/owner-checks.md`.
 - [ ] Phase 1: branch protection, Dependabot and secret scanning switched on; first preview app installed
 - [ ] Phase 2: screenshots looked at
 - [ ] Phase 4: used with real links; TC-LIVE-4 and SP-2 (Facebook share links)

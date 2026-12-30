@@ -1286,24 +1286,23 @@ Also checked: the intent filters of everything exported (key `filters` in the fi
 | File | Starts | Jobs |
 |---|---|---|
 | `ci.yml` | every pull request, and pushes to main | `check`, `release-build`, `device`; in parallel |
-| `device-extra.yml` | nightly on main, and by hand | Emulator tests on API 29 and on a 16 KB-page image |
+| `device-extra.yml` | nightly on main, and by hand | Emulator tests on API 29 (there also TC-SEC-5) and on a 16 KB-page image; from phase 10 an update over the last version and a rehearsed release with a throwaway key |
 | `preview-apk.yml` | by hand | Preview APK in a zip |
 | `live-spike.yml` | by hand, from phase 5 | Real sites, public test links only |
-| `network-capture.yml` | by hand, from phase 10 | TC-SEC-5 |
 | `release.yml` | tag `v*`, from phase 10 | Signed release. **Inactive until the owner adds the key** |
 
 | Job | What must be green |
 |---|---|
 | `check` | `./gradlew check` |
 | `release-build` | `assembleRelease` without any secret; APK ≤ 35 MB; manifest allow-list |
-| `device` | `connectedDebugAndroidTest` on API 36 `x86_64`; the number of tests run is at least the number in `config/min-device-tests.txt`; screenshots of the UI walk uploaded as `ui-screens`; from phase 4 also: the minified `x86_64` preview app passes `scripts/smoke.py` in flight mode |
+| `device` | `connectedDebugAndroidTest` on API 36 `x86_64`; the number of tests run is at least the number in `config/min-device-tests.txt`; screenshots of the UI walk uploaded as `ui-screens`; from phase 4 also: the minified `x86_64` preview app passes `scripts/smoke.py`: in flight mode, and from phase 10 also online with every packet of the app blocked |
 
 Emulator set-up: `ubuntu-latest`, KVM rule enabled, `reactivecircus/android-emulator-runner`, cached snapshot, animations off, 30-minute limit, one automatic retry for **starting the emulator** only, never for tests. Cache: Gradle, which also holds Robolectric's Android files. A new push cancels the old run.
 
 ### 12.3 Pipeline rules
 - Every action is pinned to a full 40-character commit. `scripts/check_workflows.py` fails otherwise.
 - `permissions: contents: read` at the top of every file. Only the publishing job of `release.yml` gets more.
-- `pull_request` only, never `pull_request_target`. `ci.yml`, `device-extra.yml`, `preview-apk.yml`, `live-spike.yml` and `network-capture.yml` use no secrets.
+- `pull_request` only, never `pull_request_target`. `ci.yml`, `device-extra.yml`, `preview-apk.yml` and `live-spike.yml` use no secrets.
 - Runs by hand print no links and no raw engine output.
 - `release.yml` has three jobs: *verify* checks the tag and that the required checks were green; *build* makes an unsigned APK without secrets and without a restored cache; *sign* runs in the protected environment `release`, waits for the owner's approval, and uses only `apksigner` and `gh`. No Gradle there and no third-party action.
 - Dependabot opens security fixes and action updates only. The owner reviews each. Nothing is merged automatically.
