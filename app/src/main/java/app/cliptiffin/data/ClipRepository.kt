@@ -229,7 +229,8 @@ class ClipRepository(
             clips.retryDetails(id)
         } else {
             val never = ErrorCode.entries.filter { it.retry == RetryPolicy.NEVER }
-            clips.retryAllDetails(never, if (atOnce) Long.MAX_VALUE else clock.now() - RETRY_DETAILS_AFTER_MS)
+            val now = clock.now()
+            clips.retryAllDetails(never, if (atOnce) Long.MAX_VALUE else now - RETRY_DETAILS_AFTER_MS, now)
         }
         if (changed > 0) scheduler.schedule()
     }
@@ -262,8 +263,8 @@ class ClipRepository(
     }
 
     /** One limit for every statement, in one transaction: a clip that was saved again meanwhile is not touched. */
-    suspend fun purgeDeleted(now: Long) = db.withTransaction {
-        val limit = now - UNDO_MS
+    suspend fun purgeDeleted(now: Long, undoMs: Long = UNDO_MS) = db.withTransaction {
+        val limit = now - undoMs
         db.trash().addFilesOfPurgedClips(limit, now)
         clips.purgeSearchRows(limit)
         clips.purge(limit)

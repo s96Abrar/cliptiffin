@@ -9,7 +9,7 @@ Changelog: 0.3 "Where" for every case; new cases from the critique; screenshot, 
 | **JVM** | JUnit 4, Truth, Turbine, coroutines-test, Robolectric (API 36, Java 21), work-testing, Compose test, Roborazzi, MockWebServer | Every pull request, job `check` | Local only |
 | **CI** | Python scripts and Gradle checks | Every pull request, jobs `check` and `release-build` | None |
 | **Emulator** | AndroidX test, Compose test, real MediaStore, Keystore, codecs, WorkManager and engine files | Every pull request on API 36, job `device`; nightly on API 29 and a 16 KB-page image | Local test server |
-| **Manual run** | GitHub workflows started by hand: `live-spike.yml`, `network-capture.yml` | When the phase asks, and before a release | Real sites, public test links, no keys |
+| **Manual run** | GitHub workflows started by hand: `live-spike.yml` | When the phase asks, and before a release | Real sites, public test links, no keys |
 | **Owner** | A real phone, or an emulator on the owner's own computer | Before a phase is called finished, and before a release | Real sites, home connection |
 
 Pull requests never touch the live sites: sites change and block shared addresses, so a red result would say nothing about the code.
@@ -231,8 +231,8 @@ A real capture may be added only after cleaning it as in TRD §11.2, from a publ
 | TC-SEC-2 F | SEC-1 | Text containing `--exec`, quotes, newlines | Never reaches the command | JVM |
 | TC-SEC-3 F | SEC-1 | Hostile extras sent to the share activity | Ignored | Emulator |
 | TC-SEC-4 | SEC-2 | Merged release manifest against the allow-list in TRD §11.1 | Exactly equal | CI |
-| TC-SEC-5 | PRIV-1 | Capture all packets while saving, resolving, downloading, getting captions and updating | Every host is in `config/allowed-hosts.txt`; none before the first save | Manual run |
-| TC-SEC-6 | PRIV-1 | System log during a session with a failed download, a failed update and a worker that throws | No links, titles, text or engine output | Emulator |
+| TC-SEC-5 | PRIV-1 | Minified app, all its packets blocked except questions for names, while saving, getting details, updating and downloading | Every name is in `config/allowed-hosts.txt`; `www.youtube.com` is among them | Emulator |
+| TC-SEC-6 | PRIV-1 | System log of the minified app during a session with details and a download that find no internet, a text by hand, search and export | No part of the link or the text | Emulator |
 | TC-SEC-7 F | SEC-1 | Certificates after start, after a simulated second unpacking, and when the overwrite fails | Hash equals the asset; `emSign ECC Root CA - G3` absent; `ENGINE_NOT_READY` and no engine call | Emulator |
 | TC-SEC-8 F | SEC-1 | Job on an unresolved clip; resolving fails | The engine never gets a `/share/` or `fb.watch` address; the job ends with the resolver's code | JVM |
 | TC-SEC-9 | SEC-2 | Repository search from TRD §11.3 | No keys, private links or real media addresses | CI |
@@ -246,6 +246,7 @@ A real capture may be added only after cleaning it as in TRD §11.2, from a publ
 | TC-UI-2 | UX-1 | Walk through every screen with sample data | Finished; accessibility checks pass; pictures uploaded as `ui-screens` | Emulator |
 | TC-UI-3 | UX-1 | Both colour schemes | No role is purple (brief §4) | JVM |
 | TC-UI-4 | UX-1 | Animator scale 0 | No movement; same end result | JVM |
+| TC-UI-5 | UX-1 | Back from a clip with the gesture: held at any point, a short swipe, taken back; and the back button | Never both screens at once; the clip page is gone within 0.35 s; taken back, it is as before | JVM |
 | TC-A11Y-1 | A11Y-1 | Contrast of every pair in brief §4.1, blended colours included | At least the **Needed** column | JVM |
 | TC-A11Y-2 | A11Y-1 | Touch targets | ≥ 48 dp | JVM |
 | TC-A11Y-3 | A11Y-1 | 200 % text on all screens, Bangla titles | Nothing cut off | JVM |

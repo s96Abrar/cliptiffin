@@ -32,7 +32,7 @@ class QueryPlanTest {
         db.library().itemsById(listOf(1, 2))
         db.clips().byKey("yt:a")
         db.clips().waitingForDetails()
-        db.clips().retryAllDetails(listOf(ErrorCode.NO_LINK), 1)
+        db.clips().retryAllDetails(listOf(ErrorCode.NO_LINK), 1, 1)
         db.clips().hide(listOf(1, 2), 1)
         db.trash().addFilesOfPurgedClips(1, 1)
         db.clips().purgeSearchRows(1)

@@ -39,3 +39,27 @@ jobs:
           api-level: ${{ matrix.api-level }}
           target: ${{ matrix.target }}
           suffix: -api${{ matrix.api-level }}-${{ matrix.target }}
+
+  # An update over the app before this one, then the release build signed with a key of these minutes, and its speed.
+  rehearsal:
+    name: device (rehearsal)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DEVICE_JOB: rehearsal
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/gradle-setup
+
+      - name: Build the three apps
+        run: scripts/build_rehearsal.sh
+
+      - uses: ./.github/actions/device-tests
+        with:
+          api-level: 36
+          target: google_apis
+          suffix: -rehearsal

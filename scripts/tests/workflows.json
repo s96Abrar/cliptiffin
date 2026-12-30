@@ -19,22 +19,154 @@
     "          NAME: ${{ inputs.name }}",
     "        run: |",
     "          echo \"$NAME\"",
+    "      - uses: some/runner@0123456789abcdef0123456789abcdef01234567 # v1.2.3",
+    "        with:",
+    "          script: echo ready",
     "      - run: echo done"
   ],
   "bad": [
-    {"replace": "@0123456789abcdef0123456789abcdef01234567 # v1.2.3", "with": "@v1", "expect": "write owner/name@"},
-    {"replace": "01234567 # v1.2.3", "with": "01234567", "expect": "write owner/name@"},
-    {"replace": "@0123456789abcdef0123456789abcdef01234567", "with": "@0123456", "expect": "write owner/name@"},
-    {"replace": "- uses: ./.github/actions/own", "with": "- {uses: other/action@v1}", "expect": "write uses: on its own line"},
-    {"replace": "  contents: read", "with": "  contents: write", "expect": "needs a top-level"},
-    {"replace": "  contents: read", "with": "  contents: read\n  packages: write", "expect": "needs a top-level"},
-    {"replace": "permissions:\n  contents: read\n", "with": "", "expect": "needs a top-level"},
-    {"replace": "  contents: read\n", "with": "  contents: read\n\n  packages: write\n", "expect": "needs a top-level"},
-    {"replace": "  contents: read\n", "with": "  contents: read\n# note\n  contents: write\n", "expect": "needs a top-level"},
-    {"replace": "  pull_request:", "with": "  pull_request_target:", "expect": "pull_request_target is never allowed"},
-    {"replace": "  one:\n", "with": "  one:\n    permissions: write-all\n", "expect": "must not ask for its own permissions"},
-    {"replace": "NAME: ${{ inputs.name }}", "with": "NAME: ${{ secrets.KEY }}", "expect": "must not use secrets"},
-    {"replace": "echo \"$NAME\"", "with": "echo \"${{ inputs.name }}\"", "expect": "pass this value through env"},
-    {"replace": "run: echo done", "with": "run: echo ${{ github.head_ref }}", "expect": "pass this value through env"}
+    {
+      "replace": "@0123456789abcdef0123456789abcdef01234567 # v1.2.3",
+      "with": "@v1",
+      "expect": "write owner/name@"
+    },
+    {
+      "replace": "01234567 # v1.2.3",
+      "with": "01234567",
+      "expect": "write owner/name@"
+    },
+    {
+      "replace": "@0123456789abcdef0123456789abcdef01234567",
+      "with": "@0123456",
+      "expect": "write owner/name@"
+    },
+    {
+      "replace": "- uses: ./.github/actions/own",
+      "with": "- {uses: other/action@v1}",
+      "expect": "write uses: on its own line"
+    },
+    {
+      "replace": "  contents: read",
+      "with": "  contents: write",
+      "expect": "needs a top-level"
+    },
+    {
+      "replace": "  contents: read",
+      "with": "  contents: read\n  packages: write",
+      "expect": "needs a top-level"
+    },
+    {
+      "replace": "permissions:\n  contents: read\n",
+      "with": "",
+      "expect": "needs a top-level"
+    },
+    {
+      "replace": "  contents: read\n",
+      "with": "  contents: read\n\n  packages: write\n",
+      "expect": "needs a top-level"
+    },
+    {
+      "replace": "  contents: read\n",
+      "with": "  contents: read\n# note\n  contents: write\n",
+      "expect": "needs a top-level"
+    },
+    {
+      "replace": "  pull_request:",
+      "with": "  pull_request_target:",
+      "expect": "pull_request_target is never allowed"
+    },
+    {
+      "replace": "  one:\n",
+      "with": "  one:\n    permissions: write-all\n",
+      "expect": "must not ask for its own permissions"
+    },
+    {
+      "replace": "NAME: ${{ inputs.name }}",
+      "with": "NAME: ${{ secrets.KEY }}",
+      "expect": "must not use secrets"
+    },
+    {
+      "replace": "echo \"$NAME\"",
+      "with": "echo \"${{ inputs.name }}\"",
+      "expect": "pass this value through env"
+    },
+    {
+      "replace": "run: echo done",
+      "with": "run: echo ${{ github.head_ref }}",
+      "expect": "pass this value through env"
+    },
+    {
+      "replace": "run: echo done",
+      "with": "run: echo '${{ toJSON(github) }}'",
+      "expect": "pass this value through env"
+    },
+    {
+      "replace": "run: echo done",
+      "with": "run: echo '${{ toJSON(github.event) }}'",
+      "expect": "pass this value through env"
+    },
+    {
+      "replace": "run: echo done",
+      "with": "run: echo ${{ github['head_ref'] }}",
+      "expect": "pass this value through env"
+    },
+    {
+      "replace": "script: echo ready",
+      "with": "script: echo ${{ inputs.name }}",
+      "expect": "pass this value through env"
+    },
+    {
+      "replace": "script: echo ready",
+      "with": "script: |\n            echo ${{ github.event.pull_request.title }}",
+      "expect": "pass this value through env"
+    },
+    {
+      "file": "release.yml",
+      "replace": "    environment: release # waits for the owner's approval, and only here is the key\n",
+      "with": "",
+      "expect": "secrets only in a job"
+    },
+    {
+      "file": "release.yml",
+      "replace": "        run: scripts/verify_release.sh",
+      "with": "        run: scripts/verify_release.sh ${{ secrets.RELEASE_KEY_PASSWORD }}",
+      "expect": "secrets only in a job"
+    },
+    {
+      "file": "release.yml",
+      "replace": "\njobs:\n",
+      "with": "\nenv:\n  KEY: ${{ secrets.RELEASE_KEY_BASE64 }}\n\njobs:\n",
+      "expect": "secrets only inside a job"
+    },
+    {
+      "file": "release.yml",
+      "replace": "        run: scripts/sign_release.sh",
+      "with": "        run: ./gradlew signRelease",
+      "expect": "must not run Gradle"
+    },
+    {
+      "file": "release.yml",
+      "replace": "- uses: ./.github/actions/gradle-setup",
+      "with": "- uses: other/action@0123456789abcdef0123456789abcdef01234567 # v1.2.3",
+      "expect": "only actions of GitHub"
+    },
+    {
+      "file": "release.yml",
+      "replace": "    tags: [\"v*\"]\n",
+      "with": "    tags: [\"v*\"]\n    branches: [main]\n",
+      "expect": "starts for a tag"
+    },
+    {
+      "file": "release.yml",
+      "replace": "    tags: [\"v*\"]\n",
+      "with": "    tags: [\"v*\"]\n  workflow_dispatch:\n",
+      "expect": "starts for a tag"
+    },
+    {
+      "file": "release.yml",
+      "replace": "      checks: read\n",
+      "with": "      checks: read\n      actions: write\n",
+      "expect": "may write"
+    }
   ]
 }

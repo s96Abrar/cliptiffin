@@ -25,8 +25,13 @@ runs:
         sudo udevadm trigger --name-match=kvm
         test -e /dev/kvm
 
+    - name: Watch for what a closed emulator leaves behind
+      shell: bash
+      run: setsid nohup scripts/end_leftovers.sh >/dev/null 2>&1 </dev/null &
+
     # Built first, so that the compiler and the emulator don't compete.
     - name: Build the test apps
+      if: env.DEVICE_JOB != 'rehearsal' # it has built its own
       shell: bash
       run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
 
@@ -60,6 +65,8 @@ runs:
     - name: Run on the emulator
       id: first
       continue-on-error: true
+      env:
+        EMULATOR_TARGET: ${{ inputs.target }}
       uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
       with:
         api-level: ${{ inputs.api-level }}
@@ -91,6 +98,8 @@ runs:
       id: second
       if: steps.boot.outputs.retry == 'true'
       continue-on-error: true
+      env:
+        EMULATOR_TARGET: ${{ inputs.target }}
       uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
       with:
         api-level: ${{ inputs.api-level }}

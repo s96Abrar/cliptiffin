@@ -492,7 +492,8 @@ private fun Modifier.compartmentBackground(
                 val left = if (layoutDirection == LayoutDirection.Rtl) size.width - filled else 0f
                 drawRect(workingFill, Offset(left, 0f), Size(filled, size.height))
                 val line = if (layoutDirection == LayoutDirection.Rtl) left else filled - edge
-                if (part < 1f) drawRect(workingEdge, Offset(line, 0f), Size(edge, size.height))
+                // Before the first percentage the pale fill alone says "started": no line yet.
+                if (part > STARTING_FILL && part < 1f) drawRect(workingEdge, Offset(line, 0f), Size(edge, size.height))
             } else {
                 val top = size.height * (1f - part)
                 drawRect(workingFill, Offset(0f, top), Size(size.width, size.height - top))

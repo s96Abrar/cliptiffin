@@ -97,12 +97,41 @@ class Phase9PicturesTest {
     fun `TC-UI-1 storage with nothing stored`() = storage("storage-empty", StorageUiState(usage = Samples.settings.usage, files = emptyList()), lightOnly)
 
     @Test
+    fun `TC-UI-1 storage with nothing stored and the switch on`() = storage(
+        "storage-empty-on",
+        StorageUiState(usage = Samples.settings.usage, files = emptyList(), rule = CleanupRule.DAYS_7),
+        lightOnly,
+    )
+
+    @Test
+    @Config(qualifiers = "w840dp-h900dp-land")
+    fun `TC-UI-1 storage on a wide window, the files side by side`() = storage(
+        "storage-wide",
+        StorageUiState(usage = Samples.settings.usage, files = Samples.storedFiles, rule = CleanupRule.DAYS_7, watchedClips = 3, watchedFiles = 4, watchedBytes = 560_000_000),
+        lightOnly,
+    )
+
+    @Test
+    @Config(qualifiers = "+land")
+    fun `TC-UI-1 storage on its side`() = storage(
+        "storage-landscape",
+        StorageUiState(usage = Samples.settings.usage, files = Samples.storedFiles, rule = CleanupRule.DAYS_7, watchedClips = 3, watchedFiles = 4, watchedBytes = 560_000_000),
+        listOf(Look.LARGE_TEXT),
+    )
+
+    @Test
     fun `TC-UI-1 storage before the files are known`() = compose.matchesLooks("storage-loading", lightOnly, afterMs = 500) { StorageScreen(StorageUiState(), StorageActions()) }
 
     // --- S-09 ---
 
     @Test
     fun `TC-UI-1 settings page`() = compose.matchesLooks("settings") {
+        SettingsScreen(PaddingValues(), "0.4.0 (42)", Samples.settings, LibraryFileUiState(), languages, SettingsActions())
+    }
+
+    @Test
+    @Config(qualifiers = "+land")
+    fun `TC-UI-1 settings page on its side`() = compose.matchesLooks("settings-landscape", listOf(Look.LARGE_TEXT)) {
         SettingsScreen(PaddingValues(), "0.4.0 (42)", Samples.settings, LibraryFileUiState(), languages, SettingsActions())
     }
 
@@ -118,6 +147,19 @@ class Phase9PicturesTest {
 
     @Test
     fun `TC-UI-1 settings theme sheet`() = compose.matchesLooks("settings-theme", light, sheet = true, window = true) {
+        ThemePicker(ThemeChoice.DARK, {}, {})
+    }
+
+    // A sheet has a window of its own, which takes the size of the text from the phone and not from the test's override.
+    @Test
+    @Config(fontScale = 2f)
+    fun `TC-UI-1 settings quality sheet at large text`() = compose.matchesLooks("settings-quality", listOf(Look.LARGE_TEXT), sheet = true, window = true) {
+        QualityPicker(Samples.settings.settings, { _, _ -> }, {})
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `TC-UI-1 settings theme sheet at large text`() = compose.matchesLooks("settings-theme", listOf(Look.LARGE_TEXT), sheet = true, window = true) {
         ThemePicker(ThemeChoice.DARK, {}, {})
     }
 
@@ -148,7 +190,7 @@ class Phase9PicturesTest {
     // --- S-14 and S-09 as one question: delete everything ---
 
     @Test
-    fun `TC-UI-1 delete everything, with the word typed`() = compose.matchesLooks("wipe", listOf(Look.LIGHT, Look.DARK, Look.LARGE_TEXT), sheet = true) {
+    fun `TC-UI-1 delete everything, with the word typed`() = compose.matchesLooks("wipe", Look.everywhere, sheet = true) {
         AskWordBody({}, {}, {}, typedAtStart = "DELETE")
     }
 
@@ -170,7 +212,7 @@ class Phase9PicturesTest {
     }
 
     @Test
-    fun `TC-UI-1 licence of the Python part`() = compose.matchesLooks("licence", lightOnly) {
+    fun `TC-UI-1 licence of the Python part`() = compose.matchesLooks("licence", listOf(Look.LIGHT, Look.LARGE_TEXT, Look.RTL)) {
         val python = parts.first { it.name == "Python" }
         LicenceScreen(python, read { licences.lines(python) }, onProject = {}, onBack = {})
     }

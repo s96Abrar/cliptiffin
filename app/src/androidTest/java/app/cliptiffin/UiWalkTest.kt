@@ -17,20 +17,22 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cliptiffin.core.ErrorCode
-import app.cliptiffin.core.MediaKind
 import app.cliptiffin.core.JobState
 import app.cliptiffin.core.JobType
+import app.cliptiffin.core.MediaKind
 import app.cliptiffin.core.VideoQuality
 import app.cliptiffin.data.db.JobEntity
 import app.cliptiffin.data.db.MediaFileEntity
 import app.cliptiffin.testing.CleanApp
 import app.cliptiffin.testing.assertBelowClock
+import app.cliptiffin.testing.assertNothingBehindClock
 import app.cliptiffin.testing.goBack
 import app.cliptiffin.testing.goBackPastKeyboard
 import app.cliptiffin.testing.savePhoneScreenshot
 import app.cliptiffin.testing.tapInOtherApp
 import app.cliptiffin.testing.wait
 import app.cliptiffin.testing.waitGone
+import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -151,6 +153,20 @@ class UiWalkTest {
             compose.onNode(hasText("Settings") and isSelectable()).performClick()
             compose.wait(hasText("Export library"))
             savePhoneScreenshot("walk-11-settings")
+            // The first scroll of the page: a list runs up behind the clock, and nothing of it may show through.
+            // Not a swipe: one from the lower edge of the page would start on the navigation bar.
+            val quality = hasText(clean.app.getString(R.string.set_quality)) and hasClickAction()
+            val before = compose.onNode(quality).fetchSemanticsNode().positionInRoot.y
+            compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, before) }
+            compose.waitForIdle()
+            assertThat(compose.onNode(quality).fetchSemanticsNode().positionInRoot.y).isLessThan(before / 2)
+            savePhoneScreenshot("walk-11b-settings-scrolled")
+            compose.assertNothingBehindClock()
+            // Back to the top, not as an action of the test: those check the page first, and where this scroll ends a row
+            // can stand 16 pixels high at the lower edge, with its words out of sight.
+            val page = compose.onNode(hasScrollAction()).fetchSemanticsNode()
+            compose.runOnUiThread { checkNotNull(page.config[SemanticsActions.ScrollBy].action)(0f, -before) }
+            compose.waitForIdle()
             // Storage, the theme, the licences and the danger row: each opens, is looked at, and goes back.
             tapScrolled(clean.app.getString(R.string.store_title))
             compose.wait(hasText(clean.app.getString(R.string.store_largest)))

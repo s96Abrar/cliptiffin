@@ -77,9 +77,10 @@ interface ClipDao {
         """UPDATE clip SET meta_attempts = 0,
              meta_state = CASE WHEN title IS NOT NULL AND title_edited = 0 THEN 'BASIC' ELSE 'PENDING' END
            WHERE deleted_at IS NULL AND meta_state = 'FAILED' AND meta_error NOT IN (:never)
-             AND (meta_checked_at IS NULL OR meta_checked_at <= :checkedBefore)""",
+             AND (meta_checked_at IS NULL OR meta_checked_at <= :checkedBefore OR meta_checked_at > :now)""",
     )
-    suspend fun retryAllDetails(never: List<ErrorCode>, checkedBefore: Long): Int
+    /** A last try in the future means that the clock was set back since: it is not waited for. */
+    suspend fun retryAllDetails(never: List<ErrorCode>, checkedBefore: Long, now: Long): Int
 
     /** What DetailsWorker still has to do, newest first (TRD §7.6). */
     @Query(

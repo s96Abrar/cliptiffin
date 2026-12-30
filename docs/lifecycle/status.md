@@ -1,6 +1,6 @@
 # Lifecycle status: ClipTiffin 1.0 (native Android, no backend)
 
-Updated: 2026-12-29   Phase: 9 finished   Next step: phase 10, hardening (no release)
+Updated: 2026-12-30   Phase: 10 finished   Next step: the owner checks (`docs/testing/owner-checks.md`). A release only when the owner decides on one
 
 **Nothing is released.** There is no tag and no release key. A test app comes from the "Preview APK" workflow.
 
@@ -13,7 +13,7 @@ Updated: 2026-12-29   Phase: 9 finished   Next step: phase 10, hardening (no rel
 | Licences | 0.4; made by a script from what is shipped. Some sources couldn't be reached and are listed there | `docs/legal/licences.md` |
 | Test plan and fixtures | 0.3; fixtures checked by script | `docs/testing/` |
 | Release plan | 0.3 | `docs/release/release-plan.md` |
-| Code | In progress, see the phases below | `app/` |
+| Code | All ten phases built; preview app only | `app/` |
 
 ## Phases
 | Phase | Prepared | Built | Tested | Merged |
@@ -27,7 +27,7 @@ Updated: 2026-12-29   Phase: 9 finished   Next step: phase 10, hardening (no rel
 | 7 Watch and share | done | done | [report](../testing/reports/phase-7.md) | with its pull request |
 | 8 Transcripts | done | done | [report](../testing/reports/phase-8.md) | with its pull request |
 | 9 Storage and settings | done | done | [report](../testing/reports/phase-9.md) | with its pull request |
-| 10 Hardening | – | – | – | – |
+| 10 Hardening | done; security review done | done | [report](../testing/reports/phase-10.md) | with its pull request |
 
 ## Decided on 2026-12-28
 | # | Decision |
@@ -60,7 +60,7 @@ The rulings on the critique, and their reasons, are in `critique-review.md`. Tec
 | D-11 | Which languages do your clips have? | – | SP-3 in phase 8 |
 
 ## Owner checks
-Only the owner ticks these. Details: the end of each phase in the plan.
+Only the owner ticks these. All of them in plain words on one page: `docs/testing/owner-checks.md`.
 - [ ] Phase 1: branch protection, Dependabot and secret scanning switched on; first preview app installed
 - [ ] Phase 2: screenshots looked at
 - [ ] Phase 4: used with real links; TC-LIVE-4 and SP-2 (Facebook share links)

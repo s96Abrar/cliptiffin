@@ -75,6 +75,7 @@ private fun Explain(actions: TextHelpActions) {
             actions.onPasteText?.let { TonalButton(stringResource(R.string.help_a_paste), it, Modifier.fillMaxWidth(), large = true) }
             PlainButton(stringResource(R.string.action_not_now), actions.onClose)
         },
+        manyButtons = true,
     ) {
         // The two kinds of source, and an arrow from the sound to the text. Read as the sentence below, not as pictures.
         Row(Modifier.fillMaxWidth().padding(vertical = Spacing.large).clearAndSetSemantics {}, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {

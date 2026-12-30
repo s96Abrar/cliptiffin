@@ -8,6 +8,7 @@
 - Security, privacy, performance: no logging of links, titles, text or keys; no blocking work on the main thread; no new dependency beyond the TRD.
 - Never weaken or delete a test, a fixture or a check to get green. If something can't be done, say so plainly in your reply.
 - Report truthfully: what ran, what passed, what failed, what you did not do.
+- A size that two files need goes to `ui/theme`; one that belongs to a single component may stand there with a name.
 - Keep tool output small (use head, tail, grep). Keep the final reply under 250 words.
 - Memory is limited (15 GB, 4 cores) and other agents may be building. Run Gradle only when needed, with `--max-workers=2`, and stop your daemon (`gw --stop`) when you finish.
 

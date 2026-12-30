@@ -276,10 +276,10 @@ Material Symbols **Rounded**, weight 400, grade 0, optical size 24, downloaded a
 
 | What | Spec | Reduced |
 |---|---|---|
-| Row → S-03 and back | `SharedTransitionLayout`; `sharedElement("thumb-<clipId>")` with `defaultSpatialSpec()`. Other content fades in 150 ms, out 90 ms | Instant change |
-| Predictive back | The same shared element follows the finger. No `BackHandler` where nothing is intercepted | System default |
+| Row → S-03 and back | `SharedTransitionLayout`; `sharedElement("thumb-<clipId>")`, 250 ms, `FastOutSlowInEasing`. Never a spring: the old page stays until it has settled, most of a second. Other content as in "Every other navigation" | Instant change |
+| Predictive back | The same shared element follows the finger, and the same fades: set both `predictivePop…Transition` on `NavHost`, whose defaults shrink the page and leave it solid over the list. The page is gone at most 0.3 s after the finger lets go. No `BackHandler` where nothing is intercepted | System default |
 | Between tabs | Fade 120 ms | Instant |
-| Every other navigation | Fade in 150 ms, out 90 ms, set on `NavHost`. Its default is a slow 700 ms | Instant |
+| Every other navigation | Out 90 ms, then in 150 ms, so the two never show at once; set on `NavHost`. Its default is a slow 700 ms | Instant |
 | Sheet | Material default with the expressive scheme | Instant |
 | S-02 check | Tick path drawn in 250 ms, `FastOutSlowInEasing` | Drawn complete |
 | Details arrive (S-02, S-01, S-03) | Crossfade 200 ms in place, `Modifier.animateContentSize(fastSpatialSpec())` | Instant |
@@ -366,7 +366,6 @@ Extra texts:
 | Key | Text | When |
 |---|---|---|
 | `err_outdated_auto_off` | Downloads from %1$s need an update. Check for one now. Watching still works. | Body of EXTRACTOR_OUTDATED when "Update automatically" is off |
-| `err_outdated_checked` | Last checked %1$s. | Under EXTRACTOR_OUTDATED |
 | `err_outdated_check_failed` | Couldn’t check for an update. ClipTiffin tries again later. | The update check itself failed |
 | `err_storage_full_unknown` | Free up some space to download this. | Missing size unknown |
 
@@ -398,9 +397,9 @@ Curly apostrophes (’) need no escaping in XML. `%1$s` and `%1$d` are filled in
 | `action_paste`, `action_paste_text`, `action_choose_another` | Paste, Paste text, Choose another |
 | `action_rename`, `action_add_name`, `action_save` | Rename, Add a name, Save |
 | `action_get_video`, `action_get_audio`, `action_get_text` | Get video, Get audio, Get text |
-| `action_choose_quality`, `action_change_quality` | Choose quality, Change quality |
+| `action_choose_quality` | Choose quality |
 | `action_use_mobile_data`, `action_free_up_space`, `action_check_code` | Use mobile data, Free up space, Check code |
-| `action_remove`, `action_remove_file`, `action_protect`, `action_unprotect`, `action_open_clip` | Remove, Remove file, Protect, Stop protecting, Open clip |
+| `action_remove_file`, `action_protect`, `action_unprotect`, `action_open_clip` | Remove file, Protect, Stop protecting, Open clip |
 | `action_delete_clip`, `action_see_downloads` | Delete clip, See |
 | `meta_site_when` | %1$s, %2$s (site, then one of the next five) |
 | `saved_just_now`, `saved_today`, `saved_yesterday` | saved just now, saved today, saved yesterday |
@@ -439,8 +438,8 @@ Android 13 and later shows its own confirmation when something is copied; show o
 | Key | Text |
 |---|---|
 | `first_title` | Pack it now.\nWatch it later. |
-| `first_step1_youtube`, `first_step1_facebook` | Tap **Share** under a video |
-| `first_step2_youtube`, `first_step2_facebook` | Tap **More** at the end of the row |
+| `first_step1_youtube` | Tap **Share** under a video |
+| `first_step2_youtube` | Tap **More** at the end of the row |
 | `first_step3` | Pick **ClipTiffin** |
 | `first_tip` | Can’t see it? Scroll the list. On many phones you can press and hold ClipTiffin and choose **Pin**. |
 | `first_open_youtube`, `first_open_facebook` | Open YouTube, Open Facebook |
@@ -576,7 +575,6 @@ SP-2 (owner check, phase 4) checks the wording of steps 1 and 2 in both apps. If
 | `notif_ch_progress`, `notif_ch_ready`, `notif_ch_attention` | Downloads in progress, Finished downloads, Downloads that need you |
 | `notif_video_title`, `notif_audio_title`, `notif_text_title` | Getting the video, Getting the audio, Getting the text |
 | `notif_more_waiting` (plurals) | one: %1$d more waiting. other: %1$d more waiting |
-| `notif_waiting_title` | Waiting for Wi-Fi |
 | `notif_preparing` | Getting ready |
 | `notif_ready_n` (plurals) | one: %1$d download ready. other: %1$d downloads ready |
 | `notif_attention_n` (plurals) | one: %1$d download needs you. other: %1$d downloads need you |
@@ -595,7 +593,7 @@ Notifications: small icon is the tiffin carrier. *Progress* (low importance, sil
 | `share_explain_link` | Sends the title and the %1$s link. |
 | `share_explain_video` | Sends the video file, %1$s. |
 | `share_explain_audio` | Sends the sound file, %1$s. |
-| `share_explain_text`, `share_explain_text_file` | Sends the text of this clip.; Sends the text as a file, because it is long. |
+| `share_explain_text` | Sends the text of this clip. |
 | `share_large` | WhatsApp may refuse large videos. The link always works. |
 | `share_get_video`, `share_get_audio`, `share_get_text` | Get video, then share; Get audio, then share; Get text, then share |
 
@@ -673,7 +671,7 @@ Deleting a clip with **no** stored files needs no dialog, only "Clip deleted" wi
 | `set_engine_checking`, `set_engine_latest`, `set_engine_updated` | Checking…, You have the latest version, Updated to %1$s |
 | `set_engine_failed` | Couldn’t update. Everything works as before. |
 | `set_howto` | How to save a clip |
-| `set_personal`, `set_source`, `set_licences` | Personal use, Source code, Licences. Under Personal use: `first_notice` |
+| `set_personal`, `set_licences` | Personal use, Licences. No row for the source code (owner, 2026-12-30): the app's own entry under Licences opens the project's page, which the GPL needs. Under Personal use: `first_notice` |
 | `licence_part`, `licence_open_project` | %1$s %2$s (name and version of a part); Open the project’s page |
 | `set_wipe` | Delete everything |
 
@@ -837,16 +835,16 @@ Back; "Storage" and the total in `displayLarge`; a 12 dp bar split into video (`
 - **Couldn’t remove:** `Notice` with DELETE_FAILED above the list; those rows come back.
 - **Remove button:** hidden when it would free nothing. Always confirms.
 - **Switch on:** if files already qualify, `dlg_auto_*` asks what to do with them.
-- *Loading:* the total as soon as it is known; rows after 300 ms as skeletons. *Empty:* `store_empty_*` under the title, and no total, bar, button or switch. *A file was already gone:* its row just leaves.
+- *Loading:* the total as soon as it is known; rows after 300 ms as skeletons. *Empty:* `store_empty_*` under the title, and no total, bar or button. The switch is there only when it is on, so that it can be switched off. *A file was already gone:* its row just leaves.
 
 ## 10. Size and shape of the window
 | Window | Change |
 |---|---|
 | Height < 480 dp (landscape phone) or width ≥ 600 dp | `NavigationRail`, 80 dp, at the start; no bottom bar |
 | Height < 480 dp | S-01 title, search and Add share one row. Pills stay |
-| Width ≥ 600 dp | S-01, S-06, S-08, S-14 use `LazyVerticalGrid(GridCells.Adaptive(320.dp))`. S-04, S-09, S-10 are a centred column, at most 640 dp |
+| Width ≥ 600 dp | S-01, S-06, S-08, S-14 use `LazyVerticalGrid(GridCells.Adaptive(320.dp))`; S-06 and S-14 at most 1000 dp wide, 8 dp between the cards, one column from 150 % text. S-04, S-09, S-10 are a centred column, at most 640 dp |
 | S-03, width > height | Two columns: hero 45 % (all corners 28, inset 16), the rest scrolls in 55 % |
-| Sheets | At most 640 dp wide, at most 90 % of the height, content scrolls |
+| Sheets | At most 640 dp wide, at most 90 % of the height, content scrolls, buttons stay; the three of S-12 scroll too on a phone on its side from 150 % text |
 | Camera cut-out | Rows and controls keep clear of it; pictures and lists run under it |
 
 ## 11. Accessibility
@@ -879,7 +877,6 @@ Back; "Storage" and the total in `displayLarge`; a 12 dp bar split into video (`
 | Find | `a11y_find`, `a11y_previous`, `a11y_next` | Find in this text; Previous match; Next match |
 | Status pill | `a11y_tab_count` (plurals) | %1$s, %2$d clip / %1$s, %2$d clips |
 | Storage bar | – | Not read; the text below says the same |
-| Protected file | `a11y_protected` | Protected |
 
 ## 12. Decisions that differ from a proposal in the critique
 | Proposal | Here | Why |

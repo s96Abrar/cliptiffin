@@ -89,7 +89,7 @@ class MediaRepository(
      * Deletes the files nobody can bring back with Undo any more. A file that can't be deleted comes back: the owner asked for
      * space and didn't get it, and must see that. Returns those. Can be stopped anywhere; the next call goes on.
      */
-    suspend fun purgeRemoved(now: Long): List<Long> = deleteHidden(db.media().hiddenBefore(now - UNDO_MS, now))
+    suspend fun purgeRemoved(now: Long, undoMs: Long = UNDO_MS): List<Long> = deleteHidden(db.media().hiddenBefore(now - undoMs, now))
 
     /**
      * For the daily clean-up: without Undo, and only the files [choose] takes. Returns those that couldn't be deleted.

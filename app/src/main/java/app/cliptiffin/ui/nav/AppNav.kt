@@ -17,14 +17,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -138,12 +141,13 @@ fun AppNav(
 ) {
     val bar by rememberUpdatedState(barInstead)
     val reduced = LocalReducedMotion.current
-    // NavHost's own default is a slow 700 ms fade.
+    // One screen is gone before the other comes, so they never lie over each other, wherever the owner holds the back
+    // gesture. NavHost's own defaults are a slow 700 ms fade, and for the gesture a page that shrinks and stays solid.
     val enter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
-        { if (reduced) EnterTransition.None else fadeIn(tween(Durations.FADE_IN)) }
+        { if (reduced) EnterTransition.None else fadeIn(tween(Durations.FADE_IN, delayMillis = Durations.FADE_OUT)) }
     val exit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
         { if (reduced) ExitTransition.None else fadeOut(tween(Durations.FADE_OUT)) }
-    SharedTransitionLayout(modifier.fillMaxSize()) {
+    SharedTransitionLayout(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val shared = this
         NavHost(
             navController = state.controller,
@@ -152,6 +156,8 @@ fun AppNav(
             exitTransition = exit,
             popEnterTransition = enter,
             popExitTransition = exit,
+            predictivePopEnterTransition = { enter() },
+            predictivePopExitTransition = { exit() },
         ) {
             composable<Route.Home> { Shared(shared) { Home(state, bar, tabContent) } }
             ScreenBuilder(this, shared, state.snackbars).screens()
@@ -223,7 +229,15 @@ private fun Tabs(tab: Tab, content: @Composable (Tab) -> Unit) {
             if (reduced) EnterTransition.None togetherWith ExitTransition.None else fadeIn(tween(Durations.TAB)) togetherWith fadeOut(tween(Durations.TAB))
         },
         label = "tab",
-    ) { shown -> saved.SaveableStateProvider(shown) { Box(Modifier.fillMaxSize()) { content(shown) } } }
+    ) { shown ->
+        saved.SaveableStateProvider(shown) {
+            Box(Modifier.fillMaxSize()) {
+                content(shown)
+                // A list scrolls up behind the clock. Its words must not be read through it.
+                Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(MaterialTheme.colorScheme.background))
+            }
+        }
+    }
 }
 
 @Composable

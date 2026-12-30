@@ -48,13 +48,20 @@ class Cleanup(
         val saved = settings.settings.first()
         if (saved.cleanupRule == CleanupRule.OFF) return daily.stop()
         val now = clock.now()
-        try {
-            settings.update { it.copy(cleanupLastRunAt = now) }
-        } catch (_: IOException) {
-            // The phone is full. That is when this run is needed most, so it goes on.
-        }
+        // The phone is full: that is when this run is needed most, so it goes on.
+        val noted = note(now)
         if (!CleanupPolicy.clockIsSteady(saved.cleanupLastRunAt, now)) return
         media.removeForGood { CleanupPolicy.removable(it, saved.cleanupRule, saved.cleanupEnabledAt, now) }
+        // The removal may have made room: then the date that was refused before is stored now, or the next run is not steady.
+        if (!noted) note(now)
+    }
+
+    /** Stores the date of this run. False when the phone was full: the run goes on, and the date is tried again after it. */
+    private suspend fun note(now: Long): Boolean = try {
+        settings.update { it.copy(cleanupLastRunAt = now) }
+        true
+    } catch (_: IOException) {
+        false
     }
 }
 

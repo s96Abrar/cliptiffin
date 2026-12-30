@@ -4,7 +4,11 @@ import android.graphics.Color
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.performScrollTo
 import androidx.core.graphics.createBitmap
 import app.cliptiffin.Look
 import app.cliptiffin.core.MediaKind
@@ -22,11 +26,13 @@ import app.cliptiffin.ui.clip.ClipUiState
 import app.cliptiffin.ui.shareout.ShareActions
 import app.cliptiffin.ui.shareout.ShareBody
 import app.cliptiffin.ui.shareout.stateOf
+import app.cliptiffin.ui.theme.ClipTiffinTheme
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** The screens of phase 7. */
 @RunWith(RobolectricTestRunner::class)
@@ -62,7 +68,24 @@ class Phase7PicturesTest {
     fun `TC-UI-1 share the link`() = share("share-link", ShareKind.LINK, video = 188_000_000)
 
     @Test
-    fun `TC-UI-1 share a large video`() = share("share-video", ShareKind.VIDEO, video = 188_000_000, looks = listOf(Look.LIGHT, Look.DARK))
+    @Config(qualifiers = "w640dp-h360dp-land")
+    fun `TC-UI-1 share the link on a small landscape screen reaches More`() {
+        val clip = ClipView(row, "https://example.com/", "https://example.com/", null, emptyMap(), null, null, false)
+        val apps = listOf(ShareTarget("a", "WhatsApp"), ShareTarget("b", "WhatsApp Business"), ShareTarget("c", "Facebook"))
+        compose.setContent {
+            ClipTiffinTheme(darkTheme = false, reducedMotion = true) {
+                ShareBody(stateOf(clip, ShareKind.LINK, apps), ShareActions(), icon = { _, size -> createBitmap(size, size) })
+            }
+        }
+        compose.onNode(hasText("More") and hasClickAction()).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `TC-UI-1 share a large video`() = share("share-video", ShareKind.VIDEO, video = 188_000_000, looks = listOf(Look.LIGHT, Look.DARK, Look.LARGE_TEXT))
+
+    @Test
+    @Config(qualifiers = "+land")
+    fun `TC-UI-1 share the link on its side`() = share("share-link-landscape", ShareKind.LINK, video = 188_000_000, looks = listOf(Look.LARGE_TEXT))
 
     @Test
     fun `TC-UI-1 share a video that isn't here`() = share("share-missing", ShareKind.VIDEO, looks = listOf(Look.LIGHT, Look.LARGE_TEXT))

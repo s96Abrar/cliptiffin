@@ -75,6 +75,24 @@ class LinkParserTest {
         assertThat(link.platform).isEqualTo(Platform.YOUTUBE)
     }
 
+    @Test
+    fun `TC-LNK-1 marks and unseen characters after a link`() {
+        for (mark in listOf("\u0964", "\u0965", "\u060C", "\u061B", "\u061F", "\u06D4", "\u200B", "\u200E", "\u2060", "\uFEFF", "\u0964\u200B.")) {
+            for (link in listOf("https://youtu.be/dQw4w9WgXcQ", "https://www.facebook.com/share/r/1AbCdEf")) {
+                val found = LinkParser.parse("$link$mark next") as? Outcome.Ok ?: error("not found before ${mark.map { it.code.toString(16) }}")
+                assertThat(found.value.originalUrl).isEqualTo(link)
+            }
+        }
+    }
+
+    @Test
+    fun `TC-SEC-1 no name, password or port is kept`() {
+        for (start in listOf("https://name:secret@www.facebook.com:8443", "https://name@www.facebook.com", "https://www.facebook.com:443")) {
+            val link = (LinkParser.parse("$start/share/r/1AbCdEf/?a=%20b") as Outcome.Ok).value
+            assertThat(link.originalUrl).isEqualTo("https://www.facebook.com/share/r/1AbCdEf/?a=%20b")
+        }
+    }
+
     @Test(timeout = 2000)
     fun `TC-LNK-2 a megabyte of anything`() {
         val random = java.util.Random(4)

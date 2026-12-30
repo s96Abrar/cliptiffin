@@ -37,6 +37,15 @@ DOMAINS = {
 }
 
 
+def filter_text(entry):
+    """What an intent filter lets in, in one line: a new action, type or link can't slip in."""
+    parts = []
+    for element in entry:
+        values = sorted(f"{key.removeprefix(ANDROID)}={value}" for key, value in element.attrib.items())
+        parts.append(f"{element.tag} {' '.join(values)}")
+    return ", ".join(sorted(parts))
+
+
 def describe(manifest):
     """Return the facts of the manifest, given as text, in the shape of the allow-list."""
     root = ET.fromstring(manifest)
@@ -47,7 +56,7 @@ def describe(manifest):
     def attribute(element, name):
         return element.get(ANDROID + name)
 
-    exported, foreground = {}, {}
+    exported, filters, foreground = {}, {}, {}
     for tag in COMPONENTS:
         for element in application.findall(tag):
             name = attribute(element, "name")
@@ -57,6 +66,9 @@ def describe(manifest):
                     for key in ("permission", "readPermission", "writePermission")
                 ]
                 exported[f"{tag} {name}"] = ", ".join(g for g in guards if g) or None
+                asked = [filter_text(entry) for entry in element.findall("intent-filter")]
+                if asked:
+                    filters[f"{tag} {name}"] = " | ".join(sorted(asked))
             if attribute(element, "foregroundServiceType"):
                 foreground[name] = attribute(element, "foregroundServiceType")
 
@@ -67,6 +79,7 @@ def describe(manifest):
             if attribute(application, key) is not None
         },
         "exported": exported,
+        "filters": filters,
         "foregroundServices": foreground,
         "permissions": sorted(
             {

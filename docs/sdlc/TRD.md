@@ -69,7 +69,7 @@ AGP 9 compiles Kotlin itself: do **not** apply `org.jetbrains.kotlin.android`. A
 | compileSdk | `compileSdk { version = release(37) { minorApiLevel = 2 } }` | The libraries demand it **[checked]** |
 | ABIs | release and preview `arm64-v8a`; debug adds `x86_64`; `-PsmokeAbi=x86_64` builds preview for `x86_64` only | Size; emulator |
 | `packaging.jniLibs.useLegacyPackaging` | `true` | The engine runs its programs from the extracted native library folder |
-| R8 | On for release and preview, with resource shrinking. Keep rules for `com.yausername.**` and `com.fasterxml.jackson.**`; `-dontwarn java.beans.**`, `-dontwarn org.w3c.dom.**` | **[checked]** |
+| R8 | On for release and preview, with resource shrinking. Keep rules for `com.yausername.**`, `com.fasterxml.jackson.**` and the zip fields of Commons Compress; the names of everything that goes into a saved state stay (`app/proguard-rules.pro`); `-dontwarn java.beans.**`, `-dontwarn org.w3c.dom.**` | **[checked]** |
 
 | Build type | Application id | Signed with | Use |
 |---|---|---|---|
@@ -829,7 +829,7 @@ enum class KeyCheck { EMPTY, WRONG_FORMAT, CHECKING, WORKS, REJECTED, NOT_REACHE
 ### 6.1 LinkParser
 Ground truth: `url-cases.json`, 40 cases.
 
-1. Find links in the text: `http(s)://…`, or a supported host without a scheme. Drop trailing `. , ; : ! ? ) ] } ' " ’ ”`.
+1. Find links in the text: `http(s)://…`, or a supported host without a scheme. Drop trailing `. , ; : ! ? ) ] } ' " ’ ”`, the Bengali and Arabic marks `। ॥ ، ؛ ؟ ۔` and zero-width characters. A name, password or port in the address is dropped before it is stored.
 2. Parse with `java.net.URI` and compare the **parsed host**, never a substring. Accept `youtube.com` and `facebook.com`, each with optional `www.`, `m.`, `music.` or `web.`; `youtu.be`; `fb.watch`.
 3. YouTube id: 11 characters of `[A-Za-z0-9_-]`, from `youtu.be/ID`, `watch?v=`, `/shorts/`, `/live/`, `/embed/`. Playlist and time parameters are dropped.
 4. Facebook id: digits only, from `/reel/ID`, `/watch?v=ID`, `/<page>/videos/[slug/]ID`.
@@ -956,7 +956,7 @@ Percent lives in `JobRunner.progress`, in memory. Only the component that shows 
 ### 7.8 `StartupRecovery`
 Runs once per process, inside the queue mutex, on IO. Never in `Application.onCreate`. When no queue work is due, `ClipTiffinApp` starts it 5 s after the first screen is shown.
 1. In one transaction: every `output_uri`, whatever the job's state, goes to `file_trash` and is cleared; jobs in `RUNNING` go back as in §7.4.
-2. `purgeDeleted`, `purgeRemoved`, then empty `file_trash`.
+2. `purgeDeleted`, `purgeRemoved`, then empty `file_trash`. Both wait as long as Undo really shows, which Android's "time to take action" can make longer than 10 s.
 3. Delete all pending rows of this app; after step 1 none belongs to a job (`QUERY_ARG_MATCH_PENDING` from API 30, `MediaStore.setIncludePending` on API 29).
 4. Clear old work folders, exports and thumbnails as in §3.5. The folder of a transcript job that was `RUNNING` goes at once: it can hold the sound of the clip.
 
@@ -1243,7 +1243,7 @@ Permissions: `INTERNET`, `ACCESS_NETWORK_STATE`, `FOREGROUND_SERVICE`, `FOREGROU
 
 An entry joins the file with the step that needs it: `ShareReceiverActivity` in P4.1, `POST_NOTIFICATIONS` in P6.5. All others are there from P1.4.
 
-Also checked: `allowBackup="false"`, `dataExtractionRules` present and shutting out everything, `usesCleartextTraffic="false"`, not debuggable, `SystemForegroundService` has type `dataSync`.
+Also checked: the intent filters of everything exported (key `filters` in the file), `allowBackup="false"`, `dataExtractionRules` present and shutting out everything, `usesCleartextTraffic="false"`, not debuggable, `SystemForegroundService` has type `dataSync`.
 
 ### 11.2 Rules
 - All `PendingIntent`s are immutable. FileProvider (`<applicationId>.files`, not exported) shows only `filesDir/media` and `cacheDir/export`.
@@ -1286,24 +1286,23 @@ Also checked: `allowBackup="false"`, `dataExtractionRules` present and shutting 
 | File | Starts | Jobs |
 |---|---|---|
 | `ci.yml` | every pull request, and pushes to main | `check`, `release-build`, `device`; in parallel |
-| `device-extra.yml` | nightly on main, and by hand | Emulator tests on API 29 and on a 16 KB-page image |
+| `device-extra.yml` | nightly on main, and by hand | Emulator tests on API 29 (there also TC-SEC-5) and on a 16 KB-page image; from phase 10 an update over the last version and a rehearsed release with a throwaway key |
 | `preview-apk.yml` | by hand | Preview APK in a zip |
 | `live-spike.yml` | by hand, from phase 5 | Real sites, public test links only |
-| `network-capture.yml` | by hand, from phase 10 | TC-SEC-5 |
 | `release.yml` | tag `v*`, from phase 10 | Signed release. **Inactive until the owner adds the key** |
 
 | Job | What must be green |
 |---|---|
 | `check` | `./gradlew check` |
 | `release-build` | `assembleRelease` without any secret; APK ≤ 35 MB; manifest allow-list |
-| `device` | `connectedDebugAndroidTest` on API 36 `x86_64`; the number of tests run is at least the number in `config/min-device-tests.txt`; screenshots of the UI walk uploaded as `ui-screens`; from phase 4 also: the minified `x86_64` preview app passes `scripts/smoke.py` in flight mode |
+| `device` | `connectedDebugAndroidTest` on API 36 `x86_64`; the number of tests run is at least the number in `config/min-device-tests.txt`; screenshots of the UI walk uploaded as `ui-screens`; from phase 4 also: the minified `x86_64` preview app passes `scripts/smoke.py`: in flight mode, and from phase 10 also online with every packet of the app blocked |
 
 Emulator set-up: `ubuntu-latest`, KVM rule enabled, `reactivecircus/android-emulator-runner`, cached snapshot, animations off, 30-minute limit, one automatic retry for **starting the emulator** only, never for tests. Cache: Gradle, which also holds Robolectric's Android files. A new push cancels the old run.
 
 ### 12.3 Pipeline rules
 - Every action is pinned to a full 40-character commit. `scripts/check_workflows.py` fails otherwise.
 - `permissions: contents: read` at the top of every file. Only the publishing job of `release.yml` gets more.
-- `pull_request` only, never `pull_request_target`. `ci.yml`, `device-extra.yml`, `preview-apk.yml`, `live-spike.yml` and `network-capture.yml` use no secrets.
+- `pull_request` only, never `pull_request_target`. `ci.yml`, `device-extra.yml`, `preview-apk.yml` and `live-spike.yml` use no secrets.
 - Runs by hand print no links and no raw engine output.
 - `release.yml` has three jobs: *verify* checks the tag and that the required checks were green; *build* makes an unsigned APK without secrets and without a restored cache; *sign* runs in the protected environment `release`, waits for the owner's approval, and uses only `apksigner` and `gh`. No Gradle there and no third-party action.
 - Dependabot opens security fixes and action updates only. The owner reviews each. Nothing is merged automatically.

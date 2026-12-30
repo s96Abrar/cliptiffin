@@ -49,11 +49,9 @@
     <string name="action_get_audio">Get audio</string>
     <string name="action_get_text">Get text</string>
     <string name="action_choose_quality">Choose quality</string>
-    <string name="action_change_quality">Change quality</string>
     <string name="action_use_mobile_data">Use mobile data</string>
     <string name="action_free_up_space">Free up space</string>
     <string name="action_check_code">Check code</string>
-    <string name="action_remove">Remove</string>
     <string name="action_remove_file">Remove file</string>
     <string name="action_protect">Protect</string>
     <string name="action_unprotect">Stop protecting</string>
@@ -102,9 +100,7 @@
     <!-- First run: S-10 and the empty library -->
     <string name="first_title">Pack it now.\nWatch it later.</string>
     <string name="first_step1_youtube">Tap &lt;b>Share&lt;/b> under a video</string>
-    <string name="first_step1_facebook">Tap &lt;b>Share&lt;/b> under a video</string>
     <string name="first_step2_youtube">Tap &lt;b>More&lt;/b> at the end of the row</string>
-    <string name="first_step2_facebook">Tap &lt;b>More&lt;/b> at the end of the row</string>
     <string name="first_step3">Pick &lt;b>ClipTiffin&lt;/b></string>
     <string name="first_tip">Can’t see it? Scroll the list. On many phones you can press and hold ClipTiffin and choose &lt;b>Pin&lt;/b>.</string>
     <string name="first_open_youtube">Open YouTube</string>
@@ -314,7 +310,6 @@
         <item quantity="one">%1$d more waiting</item>
         <item quantity="other">%1$d more waiting</item>
     </plurals>
-    <string name="notif_waiting_title">Waiting for Wi-Fi</string>
     <string name="notif_preparing">Getting ready</string>
     <plurals name="notif_ready_n">
         <item quantity="one">%1$d download ready</item>
@@ -338,7 +333,6 @@
     <string name="share_explain_video">Sends the video file, %1$s.</string>
     <string name="share_explain_audio">Sends the sound file, %1$s.</string>
     <string name="share_explain_text">Sends the text of this clip.</string>
-    <string name="share_explain_text_file">Sends the text as a file, because it is long.</string>
     <string name="share_large">WhatsApp may refuse large videos. The link always works.</string>
     <string name="share_get_video">Get video, then share</string>
     <string name="share_get_audio">Get audio, then share</string>
@@ -495,7 +489,6 @@
     <string name="set_engine_failed">Couldn’t update. Everything works as before.</string>
     <string name="set_howto">How to save a clip</string>
     <string name="set_personal">Personal use</string>
-    <string name="set_source">Source code</string>
     <string name="set_licences">Licences</string>
     <!-- Name and version of a part, such as "Python 3.12.11" -->
     <string name="licence_part">%1$s %2$s</string>
@@ -602,7 +595,6 @@
     <string name="err_unknown_body">Your link is safe. Try again, or watch it in %1$s.</string>
     <string name="err_unknown_short">Didn’t work</string>
     <string name="err_outdated_auto_off">Downloads from %1$s need an update. Check for one now. Watching still works.</string>
-    <string name="err_outdated_checked">Last checked %1$s.</string>
     <string name="err_outdated_check_failed">Couldn’t check for an update. ClipTiffin tries again later.</string>
     <string name="err_storage_full_unknown">Free up some space to download this.</string>
 
@@ -654,5 +646,4 @@
         <item quantity="one">%1$s, %2$d clip</item>
         <item quantity="other">%1$s, %2$d clips</item>
     </plurals>
-    <string name="a11y_protected">Protected</string>
 </resources>

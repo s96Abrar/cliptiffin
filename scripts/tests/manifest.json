@@ -1,5 +1,5 @@
 {
-  "manifest": "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"><uses-permission android:name=\"android.permission.INTERNET\"/><application android:allowBackup=\"false\" android:usesCleartextTraffic=\"false\"><activity android:name=\"app.Main\" android:exported=\"true\"/><service android:name=\"app.Job\" android:exported=\"true\" android:permission=\"android.permission.BIND_JOB_SERVICE\"/><service android:name=\"app.Front\" android:exported=\"false\" android:foregroundServiceType=\"dataSync\"/></application></manifest>",
+  "manifest": "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"><uses-permission android:name=\"android.permission.INTERNET\"/><application android:allowBackup=\"false\" android:usesCleartextTraffic=\"false\"><activity android:name=\"app.Main\" android:exported=\"true\"><intent-filter><action android:name=\"app.SEND\"/><data android:mimeType=\"text/plain\"/></intent-filter></activity><service android:name=\"app.Job\" android:exported=\"true\" android:permission=\"android.permission.BIND_JOB_SERVICE\"/><service android:name=\"app.Front\" android:exported=\"false\" android:foregroundServiceType=\"dataSync\"/></application></manifest>",
   "backup": "<data-extraction-rules><cloud-backup><exclude domain=\"root\"/><exclude domain=\"file\"/><exclude domain=\"database\"/><exclude domain=\"sharedpref\"/><exclude domain=\"external\"/><exclude domain=\"device_root\"/><exclude domain=\"device_file\"/><exclude domain=\"device_database\"/><exclude domain=\"device_sharedpref\"/></cloud-backup><device-transfer><exclude domain=\"root\"/><exclude domain=\"file\"/><exclude domain=\"database\"/><exclude domain=\"sharedpref\"/><exclude domain=\"external\"/><exclude domain=\"device_root\"/><exclude domain=\"device_file\"/><exclude domain=\"device_database\"/><exclude domain=\"device_sharedpref\"/></device-transfer></data-extraction-rules>",
   "allowed": {
     "application": {
@@ -10,6 +10,9 @@
       "activity app.Main": null,
       "service app.Job": "android.permission.BIND_JOB_SERVICE"
     },
+    "filters": {
+      "activity app.Main": "action name=app.SEND, data mimeType=text/plain"
+    },
     "foregroundServices": {
       "app.Front": "dataSync"
     },
@@ -19,6 +22,24 @@
     "declaredPermissions": {}
   },
   "bad": [
+    {
+      "in": "manifest",
+      "replace": "</intent-filter>",
+      "with": "<data android:scheme=\"https\"/></intent-filter>",
+      "expect": "filters: activity app.Main is"
+    },
+    {
+      "in": "manifest",
+      "replace": "</intent-filter>",
+      "with": "</intent-filter><intent-filter><action android:name=\"app.VIEW\"/></intent-filter>",
+      "expect": "filters: activity app.Main is"
+    },
+    {
+      "in": "manifest",
+      "replace": "mimeType=\"text/plain\"",
+      "with": "mimeType=\"*/*\"",
+      "expect": "filters: activity app.Main is"
+    },
     {
       "in": "manifest",
       "replace": "<application",

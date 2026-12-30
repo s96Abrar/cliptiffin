@@ -4,7 +4,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.performScrollTo
 import app.cliptiffin.Look
 import app.cliptiffin.core.AppError
 import app.cliptiffin.core.ErrorCode
@@ -31,11 +35,13 @@ import app.cliptiffin.ui.downloads.DownloadRow
 import app.cliptiffin.ui.downloads.DownloadsActions
 import app.cliptiffin.ui.downloads.DownloadsScreen
 import app.cliptiffin.ui.downloads.DownloadsUiState
+import app.cliptiffin.ui.theme.ClipTiffinTheme
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Every state of the phase 6 screens as a picture (TC-UI-1): the tiffin box on S-03, the quality sheet S-05 and the
@@ -155,6 +161,26 @@ class Phase6PicturesTest {
     )
 
     @Test
+    @Config(qualifiers = "+land")
+    fun `TC-UI-1 quality with sizes on its side`() = quality(
+        "quality-sizes-landscape", Platform.YOUTUBE,
+        mapOf(VideoQuality.BEST to 412_000_000L, VideoQuality.P720 to 188_000_000L, VideoQuality.DATA_SAVER to 31_000_000L),
+        VideoQuality.P720, looks = listOf(Look.LARGE_TEXT),
+    )
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-land")
+    fun `TC-UI-1 quality on a small landscape screen reaches Get video`() {
+        compose.setContent {
+            ClipTiffinTheme(darkTheme = false, reducedMotion = true) {
+                QualityBody(Platform.YOUTUBE, mapOf(VideoQuality.BEST to 412_000_000L, VideoQuality.P720 to 188_000_000L, VideoQuality.DATA_SAVER to 31_000_000L), VideoQuality.P720) { _, _ -> }
+            }
+        }
+        // The button sits below the scrolling part of the sheet, so it is always shown: it is only checked to be on screen.
+        compose.onNode(hasText("Get video") and hasClickAction()).assertIsDisplayed()
+    }
+
+    @Test
     fun `TC-UI-1 quality without sizes`() = quality("quality-none", Platform.YOUTUBE, emptyMap(), null)
 
     @Test
@@ -167,8 +193,11 @@ class Phase6PicturesTest {
         error: AppError? = null, wifi: Boolean = false,
     ) = DownloadItem(jobId, jobId, "Clip $jobId", null, Platform.YOUTUBE, type, state, stage, quality, wifi, error, now)
 
-    private fun downloads(name: String, groups: List<Pair<DownloadGroup, List<DownloadRow>>>?, percent: Int? = null, mayNotify: Boolean = true, hintClosed: Boolean = true) =
-        compose.matchesLooks(name, Look.everywhere) {
+    private fun downloads(
+        name: String, groups: List<Pair<DownloadGroup, List<DownloadRow>>>?, percent: Int? = null, mayNotify: Boolean = true, hintClosed: Boolean = true,
+        looks: List<Look> = Look.everywhere,
+    ) =
+        compose.matchesLooks(name, looks) {
             DownloadsScreen(
                 DownloadsUiState(groups, hintClosed), progress = { percent }, details = emptyMap(), checking = false,
                 mayNotify = mayNotify, actions = DownloadsActions(), padding = PaddingValues(),
@@ -178,16 +207,36 @@ class Phase6PicturesTest {
     @Test
     fun `TC-UI-1 downloads, empty`() = downloads("downloads-empty", emptyList())
 
+    private fun nowGroups() = listOf(
+        DownloadGroup.NOW to listOf(
+            DownloadRow(dl(1, JobType.VIDEO, JobState.RUNNING, JobStage.DOWNLOADING), null, isSlow = false, canTryAgain = true),
+            DownloadRow(dl(2, JobType.AUDIO, JobState.RUNNING, JobStage.FETCHING, quality = null), null, isSlow = true, canTryAgain = true),
+        ),
+    )
+
     @Test
-    fun `TC-UI-1 downloads, now`() = downloads(
-        "downloads-now",
+    fun `TC-UI-1 downloads, now`() = downloads("downloads-now", nowGroups(), percent = 62)
+
+    @Test
+    @Config(qualifiers = "+land")
+    fun `TC-UI-1 downloads, now, on its side`() = downloads("downloads-now-landscape", nowGroups(), percent = 62, looks = listOf(Look.LARGE_TEXT))
+
+    @Test
+    @Config(qualifiers = "w840dp-h900dp-land")
+    fun `TC-UI-1 downloads on a wide window, the rows side by side`() = downloads(
+        "downloads-wide",
         listOf(
             DownloadGroup.NOW to listOf(
                 DownloadRow(dl(1, JobType.VIDEO, JobState.RUNNING, JobStage.DOWNLOADING), null, isSlow = false, canTryAgain = true),
                 DownloadRow(dl(2, JobType.AUDIO, JobState.RUNNING, JobStage.FETCHING, quality = null), null, isSlow = true, canTryAgain = true),
             ),
+            DownloadGroup.NEXT to listOf(
+                DownloadRow(dl(3, JobType.VIDEO, JobState.QUEUED), WaitingFor.TURN, isSlow = false, canTryAgain = true),
+                DownloadRow(dl(4, JobType.VIDEO, JobState.QUEUED, wifi = true), WaitingFor.WIFI, isSlow = false, canTryAgain = true),
+            ),
         ),
         percent = 62,
+        looks = listOf(Look.LIGHT),
     )
 
     @Test

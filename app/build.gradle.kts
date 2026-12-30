@@ -37,9 +37,10 @@ val appVersionCode = providers.gradleProperty("versionCode").orNull?.toInt()
             "Install git and clone the full history (git fetch --unshallow), or pass -PversionCode=<number>.",
     )
 
-// GitHub's emulators are x86_64. -PsmokeAbi=x86_64 builds the preview app for them.
-val previewAbi = providers.gradleProperty("smokeAbi").getOrElse("arm64-v8a")
-require(previewAbi in setOf("arm64-v8a", "x86_64")) { "smokeAbi must be arm64-v8a or x86_64, not '$previewAbi'" }
+// GitHub's emulators are x86_64. -PsmokeAbi=x86_64 builds the preview and the release app for them.
+// scripts/check_release_apk.sh refuses a release app that isn't arm64.
+val phoneAbi = providers.gradleProperty("smokeAbi").getOrElse("arm64-v8a")
+require(phoneAbi in setOf("arm64-v8a", "x86_64")) { "smokeAbi must be arm64-v8a or x86_64, not '$phoneAbi'" }
 
 kotlin {
     jvmToolchain(21)
@@ -64,8 +65,6 @@ android {
         versionCode = appVersionCode
         versionName = appVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Settings links to the source of exactly this build, as GPL-3.0 asks. Empty when it was built without git.
-        buildConfigField("String", "COMMIT", "\"${git("rev-parse", "HEAD").orEmpty()}\"")
     }
 
     signingConfigs {
@@ -93,7 +92,7 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Always unsigned here. The owner's key is used only by the release workflow, without Gradle.
             signingConfig = null
-            ndk { abiFilters += "arm64-v8a" }
+            ndk { abiFilters += phoneAbi }
         }
         // The release build under another name, so it can be kept next to the real app.
         create("preview") {
@@ -103,7 +102,7 @@ android {
             signingConfig = signingConfigs.getByName("preview")
             ndk {
                 abiFilters.clear()
-                abiFilters += previewAbi
+                abiFilters += phoneAbi
             }
         }
     }
@@ -130,8 +129,6 @@ android {
         disable += listOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
         // The app is for phones, and the engine doubles the size with every ABI.
         disable += "ChromeOsAbiSupport"
-        // P2.2 adds all texts and icons long before the screens that use them. P10.1 removes this line.
-        disable += "UnusedResources"
     }
 }
 
@@ -247,6 +244,8 @@ val checkLiveReport = repoCheck("checkLiveReport", "live_report.py", "Tests the 
 checkLiveReport.configure { args("--self-test") }
 val checkGroqTry = repoCheck("checkGroqTry", "groq_try.py", "Tests the owner's Groq script against a server on this computer.")
 checkGroqTry.configure { args("--self-test") }
+val checkHosts = repoCheck("checkHosts", "check_hosts.py", "Tests the check of the hosts on its examples.")
+checkHosts.configure { args("--self-test") }
 val checkManifest = repoCheck("checkManifest", "check_manifest.py", "Checks the merged release manifest.")
 val checkCacert = repoCheck("checkCacert", "check_cacert.py", "Checks the list of certificate authorities.")
 
@@ -309,7 +308,7 @@ androidComponents {
 val repoChecks = tasks.register("repoChecks") {
     group = "verification"
     description = "Runs every check in scripts/. Each one tests itself on its bad examples first."
-    dependsOn(checkForbidden, checkFixtures, checkWorkflows, checkCacert, checkLiveReport, checkGroqTry, checkManifest, checkLicences)
+    dependsOn(checkForbidden, checkFixtures, checkWorkflows, checkCacert, checkLiveReport, checkGroqTry, checkHosts, checkManifest, checkLicences)
 }
 tasks.named("check") { dependsOn(repoChecks) }
 

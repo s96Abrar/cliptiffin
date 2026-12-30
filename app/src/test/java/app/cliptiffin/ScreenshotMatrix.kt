@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import app.cliptiffin.testing.matchesScreenshot
 import app.cliptiffin.ui.theme.ClipTiffinTheme
 import app.cliptiffin.ui.theme.clipColors
+import org.robolectric.RuntimeEnvironment
 
 /** The looks for pictures (TC-UI-1). [everywhere] is for every component and screen, [MEDIUM_TEXT] for key screens too. */
 enum class Look(val dark: Boolean = false, val fontScale: Float = 1f, val rtl: Boolean = false) {
@@ -38,10 +39,13 @@ enum class Look(val dark: Boolean = false, val fontScale: Float = 1f, val rtl: B
  * Compares [content] in every [looks] with app/src/test/snapshots/[name]-<look>.png. Nothing moves in a picture.
  * [sheet]: what goes into a ClipSheet, on that sheet's own colour, or a picture shows edges that nobody sees on a phone.
  * [afterMs]: how long each look waits before its picture.
- * [window]: the content is a dialog or a sheet with its own window; the picture is that window alone.
+ * [window]: the content is a dialog or a sheet with its own window; the picture is that window alone. Large text reaches
+ * it only from the phone: put `@Config(fontScale = 2f)` on the test, or it equals the light picture and proves nothing.
  */
 fun ComposeContentTestRule.matchesLooks(name: String, looks: List<Look> = Look.everywhere, sheet: Boolean = false, window: Boolean = false, afterMs: Long = 0, content: @Composable () -> Unit) {
     var look by mutableStateOf(looks.first())
+    // A window of its own ignores the size of the text below, so the phone of the test must have it.
+    if (window) check(looks.all { it.fontScale == RuntimeEnvironment.getApplication().resources.configuration.fontScale })
     setContent {
         key(look) {
             DeviceConfigurationOverride(

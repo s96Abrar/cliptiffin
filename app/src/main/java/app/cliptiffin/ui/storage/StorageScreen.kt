@@ -17,11 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.AlertDialog
@@ -42,7 +39,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -59,6 +55,7 @@ import app.cliptiffin.ui.components.ClipIconButton
 import app.cliptiffin.ui.components.ClipPicture
 import app.cliptiffin.ui.components.ConfirmDialog
 import app.cliptiffin.ui.components.EmptyState
+import app.cliptiffin.ui.components.FullLine
 import app.cliptiffin.ui.components.GroupHeading
 import app.cliptiffin.ui.components.GroupItem
 import app.cliptiffin.ui.components.GroupSwitch
@@ -68,6 +65,10 @@ import app.cliptiffin.ui.components.PictureUi
 import app.cliptiffin.ui.components.PlainButton
 import app.cliptiffin.ui.components.RemoveButton
 import app.cliptiffin.ui.components.ScreenTitle
+import app.cliptiffin.ui.components.rowColumns
+import app.cliptiffin.ui.components.rowGap
+import app.cliptiffin.ui.components.rowsSideBySide
+import app.cliptiffin.ui.components.rowsWidth
 import app.cliptiffin.ui.components.siteName
 import app.cliptiffin.ui.components.statusText
 import app.cliptiffin.ui.library.MenuLine
@@ -103,17 +104,17 @@ fun StorageScreen(state: StorageUiState, actions: StorageActions, modifier: Modi
     var askBulk by rememberSaveable { mutableStateOf(false) }
     // The id of a protected file whose removal waits for the owner's answer.
     var askProtected by rememberSaveable { mutableStateOf<Long?>(null) }
-    val wide = LocalWindowInfo.current.containerDpSize.width >= WIDE_FROM
+    val wide = rowsSideBySide()
     val files = state.files
     val usage = state.usage
 
     Box(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
         LazyVerticalGrid(
-            columns = if (wide) GridCells.Adaptive(FILE_COLUMN) else GridCells.Fixed(1),
-            modifier = Modifier.widthIn(max = Sizes.maxContent).fillMaxSize(),
+            columns = rowColumns(wide),
+            modifier = Modifier.rowsWidth(wide),
             contentPadding = PaddingValues(start = Spacing.screenEdge, end = Spacing.screenEdge, bottom = Spacing.listEnd),
-            verticalArrangement = Arrangement.spacedBy(Sizes.choiceGap),
-            horizontalArrangement = Arrangement.spacedBy(Sizes.choiceGap),
+            verticalArrangement = Arrangement.spacedBy(rowGap(wide)),
+            horizontalArrangement = Arrangement.spacedBy(rowGap(wide)),
         ) {
             item(span = FullLine) { BackBar(actions.onBack) }
             // Nothing stored: no figure. One that is a moment behind the list would name a size that isn't there.
@@ -123,6 +124,8 @@ fun StorageScreen(state: StorageUiState, actions: StorageActions, modifier: Modi
                 if (late) items(LOADING_ROWS) { LoadingRow() }
             } else if (files.isEmpty()) {
                 item(span = FullLine) { EmptyState(stringResource(R.string.store_empty_title), body = stringResource(R.string.store_empty_body), edge = 0.dp) }
+                // Nothing is stored, but the rule may still be on: the switch stays, so that it can be switched off.
+                if (state.rule != CleanupRule.OFF) automatic(state.rule, actions.onAutomatic)
             } else {
                 if (usage != null) item(span = FullLine) { Figures(usage) }
                 state.failed?.let { code ->
@@ -144,20 +147,10 @@ fun StorageScreen(state: StorageUiState, actions: StorageActions, modifier: Modi
                         )
                     }
                 }
-                item(span = FullLine) {
-                    GroupSwitch(
-                        title = stringResource(R.string.store_auto),
-                        checked = state.rule == CleanupRule.DAYS_7,
-                        onChange = actions.onAutomatic,
-                        index = 0,
-                        count = 1,
-                        modifier = Modifier.padding(top = Spacing.betweenGroups),
-                        support = stringResource(R.string.store_auto_body),
-                    )
-                }
+                automatic(state.rule, actions.onAutomatic)
                 item(span = FullLine) { GroupHeading(stringResource(R.string.store_largest)) }
                 itemsIndexed(files, key = { _, row -> row.mediaId }) { index, row ->
-                    FileItem(row, index, files.size, actions) { askProtected = it.mediaId }
+                    FileItem(row, if (wide) 0 else index, if (wide) 1 else files.size, actions) { askProtected = it.mediaId }
                 }
             }
         }
@@ -181,6 +174,21 @@ fun StorageScreen(state: StorageUiState, actions: StorageActions, modifier: Modi
                 onCancel = { askProtected = null },
             )
         }
+    }
+}
+
+/** The 7-day switch. Shown with files, and with none while it is on. */
+private fun LazyGridScope.automatic(rule: CleanupRule, onChange: (Boolean) -> Unit) {
+    item(span = FullLine) {
+        GroupSwitch(
+            title = stringResource(R.string.store_auto),
+            checked = rule == CleanupRule.DAYS_7,
+            onChange = onChange,
+            index = 0,
+            count = 1,
+            modifier = Modifier.padding(top = Spacing.betweenGroups),
+            support = stringResource(R.string.store_auto_body),
+        )
     }
 }
 
@@ -329,8 +337,9 @@ private fun Figures(usage: StorageUsage) {
                 }
             }
         }
-        Figure(colors.stored, stringResource(R.string.store_video, fileSize(video)))
-        Figure(colors.storageAudio, stringResource(R.string.store_audio, fileSize(audio)))
+        // A figure for a kind that is not stored would only say "0 B": the line is left out.
+        if (video > 0) Figure(colors.stored, stringResource(R.string.store_video, fileSize(video)))
+        if (audio > 0) Figure(colors.storageAudio, stringResource(R.string.store_audio, fileSize(audio)))
         Text(stringResource(R.string.store_free, fileSize(usage.freeBytes)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -349,11 +358,6 @@ private fun LoadingRow() {
     Box(Modifier.fillMaxWidth().height(Sizes.listItem).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainerHigh))
 }
 
-private val FullLine: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
-
-/** From this width on, the files share the screen in columns. */
-private val WIDE_FROM = 600.dp
-private val FILE_COLUMN = 320.dp
 private val BAR_HEIGHT = 12.dp
 private val PART_GAP = 2.dp
 private val MIN_PART = 4.dp

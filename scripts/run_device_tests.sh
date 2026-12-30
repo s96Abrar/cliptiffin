@@ -26,6 +26,8 @@ mkdir -p "$out/ui-screens"
 # From here on a failure belongs to the app or the tests, not to the emulator, so CI doesn't try again.
 touch "$out/started"
 
+if [ "${DEVICE_JOB:-tests}" = rehearsal ]; then exec scripts/run_rehearsal.sh "$out/ui-screens"; fi
+
 # Says which test hangs, and what the app's threads wait for. Without it the job only runs out of time.
 hang_report() {
   echo "FAIL: the device tests still run after $1. Last tests:"
