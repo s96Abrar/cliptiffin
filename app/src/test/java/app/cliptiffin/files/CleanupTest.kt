@@ -106,6 +106,20 @@ class CleanupTest {
     }
 
     @Test
+    fun `a full phone that the run gives room stores the date of the run`() = rigTest { rig ->
+        rig.watchedFile(1)
+        rig.cleanup.switchOn(alsoOlder = true)
+        repeat(6) { rig.clock.advanceBy(day); rig.cleanup.run() }
+        rig.clock.advanceBy(day)
+        // The write before the run fails; the file's removal frees room, so the write after it goes through.
+        rig.settingsFull = true
+        rig.gallery.beforeDelete = { rig.settingsFull = false }
+        rig.cleanup.run()
+        assertThat(rig.left()).isEqualTo(0)
+        assertThat(rig.saved().cleanupLastRunAt).isEqualTo(rig.clock.now())
+    }
+
+    @Test
     fun `what the owner does while a run deletes counts for the files that are still there`() = rigTest { rig ->
         val ids = (1..3).map { rig.clip(it, state = WatchState.WATCHED) }
         ids.forEachIndexed { index, id -> rig.file(id, bytes = 5_000L - index) }          // largest first: the run's order
