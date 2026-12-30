@@ -39,7 +39,7 @@ jobs:
             app/build/test-results
             app/build/outputs/roborazzi
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 7
 
   release-build:
     runs-on: ubuntu-latest
