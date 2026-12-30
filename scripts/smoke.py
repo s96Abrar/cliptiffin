@@ -7,6 +7,7 @@ it ends the app is fenced in, so that no packet of it leaves the phone but its q
 """
 import pathlib
 import re
+import struct
 import subprocess
 import sys
 import time
@@ -135,6 +136,91 @@ def download_without_internet(package: str, folder: pathlib.Path) -> None:
     check_alive(package)
 
 
+def edit_text(seconds: int = 30) -> re.Match:
+    field = re.compile(r'<node[^>]*class="android.widget.EditText"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
+    end = time.monotonic() + seconds
+    while not (found := field.search(on_screen())):
+        if time.monotonic() > end:
+            raise SystemExit("FAIL: no field to type into")
+        time.sleep(1)
+    return found
+
+
+def back_to_tabs() -> None:
+    """Back until the bar at the bottom is there again. Checked first: one Back too many would leave the app."""
+    for _ in range(6):
+        if re.search(r'(?:text|content-desc)="Settings"', on_screen()):
+            return
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(1)
+    raise SystemExit("FAIL: never got back to the tabs")
+
+
+def reach(what: str) -> re.Match:
+    """Like scroll_to, and lifts a row that lies behind the bar at the bottom, where a tap would hit the bar."""
+    found = scroll_to(what)
+    if int(found[2]) + int(found[4]) > 4000:
+        adb("shell", "input", "swipe", "540", "1500", "540", "1100", "400")
+        time.sleep(2)
+        found = wait_for(what)
+    return found
+
+
+def brightness(raw: bytes) -> int:
+    """R+G+B of the pixel at 3 % from the left in the middle of the height, from `screencap` without `-p`."""
+    width, height, kind = struct.unpack_from("<III", raw)
+    # Three numbers, from Android 9 also the colour space, then four bytes a pixel.
+    start = len(raw) - width * height * 4
+    if kind != 1 or start not in (12, 16):
+        raise SystemExit(f"FAIL: screencap has an unknown format {kind}")
+    at = start + (height // 2 * width + width * 3 // 100) * 4
+    return sum(raw[at:at + 3])
+
+
+def rest_of_the_app(package: str, folder: pathlib.Path) -> None:
+    """B2: a text by hand, search, export and the theme after a restart. Starts on the clip's page."""
+    tap(wait_for(r'More options"'))
+    tap(wait_for(r'Add text"'))
+    tap(edit_text())
+    adb("shell", "input", "text", "wash%sthe%sricepudding")
+    time.sleep(1)
+    tap(wait_for(r'Save text"'))
+    wait_for("(?:Text on this phone|Added by you)")
+    picture(folder, "minified-6-text")
+    back_to_tabs()
+    tap(wait_for(r'Library"'))
+
+    # The index of the minified build.
+    tap(wait_for("Search titles and text"))
+    edit_text()
+    adb("shell", "input", "text", "ricepudding")
+    wait_for(r'[^"]*the ricepudding')
+    picture(folder, "minified-7-search")
+    back_to_tabs()
+
+    tap(wait_for(r'Settings"'))
+    tap(reach(r'Export library"'))
+    tap(wait_for("Choose where to save"))
+    tap(wait_for(r'(?i:save)"'))
+    wait_for("1 clip exported")
+    exported = adb("shell", "cat", "/sdcard/Download/cliptiffin-library-*", check=False)
+    if '"cliptiffin-library"' not in exported or "ricepudding" not in exported:
+        raise SystemExit("FAIL: the exported file is not the library")
+    adb("shell", "rm", "/sdcard/Download/cliptiffin-library-*")
+
+    tap(reach(r'Theme"'))
+    tap(wait_for(r'Dark"'))
+    time.sleep(3)
+    adb("shell", "am", "force-stop", package)
+    adb("shell", "am", "start", "-W", "-n", f"{package}/app.cliptiffin.MainActivity")
+    wait_for(r'Settings"')
+    time.sleep(3)
+    picture(folder, "minified-8-dark")
+    raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True, timeout=60).stdout
+    if brightness(raw) >= 200:
+        raise SystemExit("FAIL: the dark theme is gone after a restart")
+
+
 def delete_everything(package: str, folder: pathlib.Path) -> None:
     """TC-SET-4 as the owner does it. No test inside the app can see its end: Android ends the app and its tests with it."""
     scroll_to(r"Delete everything")
@@ -142,13 +228,7 @@ def delete_everything(package: str, folder: pathlib.Path) -> None:
     adb("shell", "input", "swipe", "540", "1500", "540", "700", "400")
     time.sleep(2)
     tap(wait_for(r"Delete everything"))
-    field = re.compile(r'<node[^>]*class="android.widget.EditText"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
-    end = time.monotonic() + 30
-    while not (found := field.search(on_screen())):
-        if time.monotonic() > end:
-            raise SystemExit("FAIL: the question before deleting everything has no field")
-        time.sleep(1)
-    tap(found)
+    tap(edit_text())
     adb("shell", "input", "text", "DELETE")
     time.sleep(1)
     picture(folder, "minified-4-delete-everything")
@@ -222,6 +302,7 @@ def main() -> None:
         fenced = fence(package)
         go_online()
         download_without_internet(package, folder)
+        rest_of_the_app(package, folder)
         tap(wait_for(r'Settings"'))
         delete_everything(package, folder)
         check_alive(package)
