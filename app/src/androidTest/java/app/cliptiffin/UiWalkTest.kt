@@ -14,13 +14,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cliptiffin.core.ErrorCode
-import app.cliptiffin.core.MediaKind
 import app.cliptiffin.core.JobState
 import app.cliptiffin.core.JobType
+import app.cliptiffin.core.MediaKind
 import app.cliptiffin.core.VideoQuality
 import app.cliptiffin.data.db.JobEntity
 import app.cliptiffin.data.db.MediaFileEntity
@@ -32,6 +31,7 @@ import app.cliptiffin.testing.savePhoneScreenshot
 import app.cliptiffin.testing.tapInOtherApp
 import app.cliptiffin.testing.wait
 import app.cliptiffin.testing.waitGone
+import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -153,8 +153,12 @@ class UiWalkTest {
             compose.wait(hasText("Export library"))
             savePhoneScreenshot("walk-11-settings")
             // The first scroll of the page: a list runs up behind the clock, and nothing of it may show through.
-            compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+            // Not a swipe: one from the lower edge of the page would start on the navigation bar.
+            val quality = hasText(clean.app.getString(R.string.set_quality)) and hasClickAction()
+            val before = compose.onNode(quality).fetchSemanticsNode().positionInRoot.y
+            compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, before) }
             compose.waitForIdle()
+            assertThat(compose.onNode(quality).fetchSemanticsNode().positionInRoot.y).isLessThan(before / 2)
             savePhoneScreenshot("walk-11b-settings-scrolled")
             // Storage, the theme, the licences and the danger row: each opens, is looked at, and goes back.
             tapScrolled(clean.app.getString(R.string.store_title))
