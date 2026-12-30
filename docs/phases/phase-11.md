@@ -8,6 +8,7 @@ Branch `phase-11-cards-bar-release`. Asked for by the owner after trying the pre
 | P11.2 | Clips are cards of one height with one kind of picture frame, titles on up to three lines. Continue cards wrap to two | TC-UI-6, pictures `library-*`, `component-rows*`, `component-continue*` |
 | P11.3 | Gradle's downloads and builds are cached on GitHub for every kind of job | The jobs' logs and times |
 | P11.4 | `version.txt`, changelog and release plan for 1.0.0-rc.1 | `verify_release.sh` stops only at the missing certificate of the owner's key |
+| P11.5 | README for people who use the app, with a launch video made from the app's own screens (asked for by the owner). What contributors need moved to `CONTRIBUTING.md` | Every link opens; every claim checked against the app |
 
 ## Why it is built like this
 - **Blur.** The page is drawn into a `GraphicsLayer`; the bar draws that layer again, moved into place, with a `BlurEffect`. Before Android 12L a copy of a layer doesn't follow what moves inside the original, so there the bar is nearly solid instead.
