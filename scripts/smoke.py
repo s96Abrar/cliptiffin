@@ -2,7 +2,8 @@
 """Starts the minified app on a booted emulator, without a network, and shares a link into it (TC-REL-1).
 
 Usage: smoke.py <apk> <package> <folder for pictures>
-Minifying can break code that the debug app runs happily. No live site is asked: flight mode is on.
+Minifying can break code that the debug app runs happily. No live site is asked: flight mode is on, and before
+it ends the app is fenced in, so that no packet of it leaves the phone but its questions for names.
 """
 import pathlib
 import re
@@ -49,6 +50,89 @@ def scroll_to(what: str, seconds: int = 90) -> re.Match:
         except SystemExit:
             adb("shell", "input", "swipe", "540", "1500", "540", "700", "400")
     raise SystemExit(f"FAIL: never saw {what!r}, also after scrolling")
+
+
+def root(*command: str, check: bool = True) -> str:
+    adb("root", check=False)
+    adb("wait-for-device")
+    return adb("shell", *command, check=check)
+
+
+def rules_of(uid: str) -> list[list[str]]:
+    """The two rules of the fence, in the order they are put at the top: the second ends up above the first."""
+    start = ["OUTPUT", "-m", "owner", "--uid-owner", uid]
+    return [start + ["!", "-o", "lo", "-j", "REJECT"], start + ["-p", "udp", "--dport", "53", "-j", "ACCEPT"]]
+
+
+def fence(package: str) -> dict[str, str]:
+    """From now on the app can ask for names, and reach nothing. Set before flight mode ends, so no site is ever contacted.
+
+    Every ClipTiffin app on the phone is fenced: another one may still have work queued. Returns their uids."""
+    listed = adb("shell", "pm", "list", "packages", "-U", "app.cliptiffin")
+    apps = dict(re.findall(r"^package:(app\.cliptiffin[\w.]*) uid:(\d+)", listed, re.MULTILINE))
+    if package not in apps:
+        raise SystemExit("FAIL: the app has no uid, so it must not go online")
+    for uid in apps.values():
+        for tool in ("iptables", "ip6tables"):
+            for rule in rules_of(uid):
+                root(tool, "-w", "-I", *rule)
+            if not re.search(rf"--uid-owner {uid}\b.*REJECT", root(tool, "-w", "-S", "OUTPUT")):
+                raise SystemExit("FAIL: the app is not fenced in, so it must not go online")
+    return apps
+
+
+def close_up(apps: dict[str, str]) -> None:
+    """The end of the run. Flight mode stays on. The fence goes only when nothing is left that could use a network."""
+    adb("shell", "cmd", "connectivity", "airplane-mode", "enable", check=False)
+    off_the_air = adb("shell", "settings", "get", "global", "airplane_mode_on", check=False).strip() == "1"
+    # Clearing also throws the queued work away.
+    cleared = all("Success" in adb("shell", "pm", "clear", name, check=False) for name in apps)
+    if not (off_the_air and cleared):
+        print("The fence stays")
+        return
+    for uid in apps.values():
+        for tool in ("iptables", "ip6tables"):
+            for rule in rules_of(uid):
+                root(tool, "-w", "-D", *rule, check=False)
+
+
+def go_online(seconds: int = 90) -> None:
+    adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
+    end = time.monotonic() + seconds
+    while "VALIDATED" not in adb("shell", "dumpsys", "connectivity", check=False):
+        if time.monotonic() > end:
+            raise SystemExit("FAIL: the phone never got online")
+        time.sleep(2)
+
+
+def running(package: str) -> bool:
+    return bool(adb("shell", "pidof", package, check=False).strip())
+
+
+def check_alive(package: str) -> None:
+    crash = adb("logcat", "-d", "-b", "crash", check=False)
+    if package in crash or not running(package):
+        raise SystemExit("FAIL: the minified app crashed\n" + crash[-4000:])
+
+
+def download_without_internet(package: str, folder: pathlib.Path) -> None:
+    """B1: online but fenced in, a download really starts the engine, which can only answer that it can't connect."""
+    tap(wait_for(r'Library"'))
+    tap(wait_for("YouTube video"))
+    # Audio, because the first video asks for a quality.
+    tap(scroll_to("Audio, not on this phone"))
+    wait_for(r"Audio, \d+ percent", seconds=150)
+    end = time.monotonic() + 30
+    while not re.search(rf"NotificationRecord.*pkg={re.escape(package)}(?![\w.])", adb("shell", "dumpsys", "notification", check=False)):
+        if time.monotonic() > end:
+            raise SystemExit("FAIL: a download runs without a notification")
+        time.sleep(1)
+    picture(folder, "minified-5-running")
+    # "Waiting" says that Python and yt-dlp ran and were refused. A broken engine ends in "failed".
+    found = wait_for(r'Audio(?:, waiting"| failed)', seconds=150)
+    if "Audio failed" in found[0]:
+        raise SystemExit("FAIL: the download failed where it should wait for the internet")
+    check_alive(package)
 
 
 def delete_everything(package: str, folder: pathlib.Path) -> None:
@@ -104,6 +188,7 @@ def main() -> None:
     apk, package, folder = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3])
     folder.mkdir(parents=True, exist_ok=True)
     adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
+    fenced: dict[str, str] = {}
     try:
         adb("install", "-r", apk)
         adb("shell", "pm", "clear", package)
@@ -131,10 +216,15 @@ def main() -> None:
         # The engine's own version: Python and yt-dlp are unpacked and run, without a network.
         scroll_to(r"Version 20\d\d", seconds=150)
         picture(folder, "minified-3-engine")
+        # Android 10 has no such permission.
+        adb("shell", "pm", "grant", package, "android.permission.POST_NOTIFICATIONS", check=False)
+        # The order matters: the fence, and only then the network.
+        fenced = fence(package)
+        go_online()
+        download_without_internet(package, folder)
+        tap(wait_for(r'Settings"'))
         delete_everything(package, folder)
-        crash = adb("logcat", "-d", "-b", "crash", check=False)
-        if package in crash or not adb("shell", "pidof", package, check=False).strip():
-            raise SystemExit("FAIL: the minified app crashed\n" + crash[-4000:])
+        check_alive(package)
         print("Smoke test passed")
     except BaseException:
         # What the phone shows and why the app stopped, if it did. The link above is the only one in it.
@@ -147,7 +237,8 @@ def main() -> None:
     finally:
         for kind in ("interactive", "non_interactive"):
             adb("shell", "settings", "delete", "secure", f"accessibility_{kind}_ui_timeout_ms", check=False)
-        adb("shell", "cmd", "connectivity", "airplane-mode", "disable", check=False)
+        # Also when the fence was not finished: the apps are cleared and flight mode is never ended here.
+        close_up(fenced)
 
 
 if __name__ == "__main__":
