@@ -97,6 +97,13 @@ class Phase9PicturesTest {
     fun `TC-UI-1 storage with nothing stored`() = storage("storage-empty", StorageUiState(usage = Samples.settings.usage, files = emptyList()), lightOnly)
 
     @Test
+    fun `TC-UI-1 storage with nothing stored and the switch on`() = storage(
+        "storage-empty-on",
+        StorageUiState(usage = Samples.settings.usage, files = emptyList(), rule = CleanupRule.DAYS_7),
+        lightOnly,
+    )
+
+    @Test
     fun `TC-UI-1 storage before the files are known`() = compose.matchesLooks("storage-loading", lightOnly, afterMs = 500) { StorageScreen(StorageUiState(), StorageActions()) }
 
     // --- S-09 ---

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.AlertDialog
@@ -123,6 +124,8 @@ fun StorageScreen(state: StorageUiState, actions: StorageActions, modifier: Modi
                 if (late) items(LOADING_ROWS) { LoadingRow() }
             } else if (files.isEmpty()) {
                 item(span = FullLine) { EmptyState(stringResource(R.string.store_empty_title), body = stringResource(R.string.store_empty_body), edge = 0.dp) }
+                // Nothing is stored, but the rule may still be on: the switch stays, so that it can be switched off.
+                if (state.rule != CleanupRule.OFF) automatic(state.rule, actions.onAutomatic)
             } else {
                 if (usage != null) item(span = FullLine) { Figures(usage) }
                 state.failed?.let { code ->
@@ -144,17 +147,7 @@ fun StorageScreen(state: StorageUiState, actions: StorageActions, modifier: Modi
                         )
                     }
                 }
-                item(span = FullLine) {
-                    GroupSwitch(
-                        title = stringResource(R.string.store_auto),
-                        checked = state.rule == CleanupRule.DAYS_7,
-                        onChange = actions.onAutomatic,
-                        index = 0,
-                        count = 1,
-                        modifier = Modifier.padding(top = Spacing.betweenGroups),
-                        support = stringResource(R.string.store_auto_body),
-                    )
-                }
+                automatic(state.rule, actions.onAutomatic)
                 item(span = FullLine) { GroupHeading(stringResource(R.string.store_largest)) }
                 itemsIndexed(files, key = { _, row -> row.mediaId }) { index, row ->
                     FileItem(row, index, files.size, actions) { askProtected = it.mediaId }
@@ -181,6 +174,21 @@ fun StorageScreen(state: StorageUiState, actions: StorageActions, modifier: Modi
                 onCancel = { askProtected = null },
             )
         }
+    }
+}
+
+/** The 7-day switch. Shown with files, and with none while it is on. */
+private fun LazyGridScope.automatic(rule: CleanupRule, onChange: (Boolean) -> Unit) {
+    item(span = FullLine) {
+        GroupSwitch(
+            title = stringResource(R.string.store_auto),
+            checked = rule == CleanupRule.DAYS_7,
+            onChange = onChange,
+            index = 0,
+            count = 1,
+            modifier = Modifier.padding(top = Spacing.betweenGroups),
+            support = stringResource(R.string.store_auto_body),
+        )
     }
 }
 
@@ -329,8 +337,9 @@ private fun Figures(usage: StorageUsage) {
                 }
             }
         }
-        Figure(colors.stored, stringResource(R.string.store_video, fileSize(video)))
-        Figure(colors.storageAudio, stringResource(R.string.store_audio, fileSize(audio)))
+        // A figure for a kind that is not stored would only say "0 B": the line is left out.
+        if (video > 0) Figure(colors.stored, stringResource(R.string.store_video, fileSize(video)))
+        if (audio > 0) Figure(colors.storageAudio, stringResource(R.string.store_audio, fileSize(audio)))
         Text(stringResource(R.string.store_free, fileSize(usage.freeBytes)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

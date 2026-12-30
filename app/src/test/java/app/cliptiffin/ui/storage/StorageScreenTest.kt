@@ -152,6 +152,30 @@ class StorageScreenTest {
     }
 
     @Test
+    fun `TC-CLN-1 no audio, no word about audio`() {
+        screen(StorageUiState(StorageUsage(videoBytes = 240_000_000, audioBytes = 0, freeBytes = 9_000_000_000), listOf(plainFile)))
+        compose.onNodeWithText(text(R.string.store_video, ""), substring = true).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.store_free, ""), substring = true).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.store_audio, ""), substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `TC-CLN-1 the switch can be switched off with nothing stored`() {
+        screen(StorageUiState(usage, emptyList(), rule = CleanupRule.DAYS_7))
+        compose.onNodeWithText(text(R.string.store_empty_title)).assertIsDisplayed()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text(R.string.store_auto)))
+        compose.onNodeWithText(text(R.string.store_auto)).performClick()
+        assertThat(calls).containsExactly("automatic false")
+    }
+
+    @Test
+    fun `TC-CLN-1 the switch is not offered with nothing stored while it is off`() {
+        screen(StorageUiState(usage, emptyList(), rule = CleanupRule.OFF))
+        compose.onNodeWithText(text(R.string.store_empty_title)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.store_auto)).assertDoesNotExist()
+    }
+
+    @Test
     fun `the switch shows the rule and asks for the change`() {
         screen(StorageUiState(usage, listOf(plainFile), rule = CleanupRule.OFF))
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text(R.string.store_auto)))

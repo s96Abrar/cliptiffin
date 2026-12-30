@@ -837,7 +837,7 @@ Back; "Storage" and the total in `displayLarge`; a 12 dp bar split into video (`
 - **Couldn’t remove:** `Notice` with DELETE_FAILED above the list; those rows come back.
 - **Remove button:** hidden when it would free nothing. Always confirms.
 - **Switch on:** if files already qualify, `dlg_auto_*` asks what to do with them.
-- *Loading:* the total as soon as it is known; rows after 300 ms as skeletons. *Empty:* `store_empty_*` under the title, and no total, bar, button or switch. *A file was already gone:* its row just leaves.
+- *Loading:* the total as soon as it is known; rows after 300 ms as skeletons. *Empty:* `store_empty_*` under the title, and no total, bar or button. The switch is there only when it is on, so that it can be switched off. *A file was already gone:* its row just leaves.
 
 ## 10. Size and shape of the window
 | Window | Change |
