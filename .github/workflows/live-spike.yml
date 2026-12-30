@@ -23,6 +23,8 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/gradle-setup
+        with:
+          scope: device
 
       - name: Let the emulator use hardware acceleration
         run: |

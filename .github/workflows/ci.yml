@@ -25,6 +25,7 @@ jobs:
       - uses: ./.github/actions/gradle-setup
         with:
           cache: write
+          scope: check
 
       - name: Lint, tests, screenshots, coverage and the repository checks
         run: ./gradlew check
@@ -51,6 +52,9 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/gradle-setup
+        with:
+          cache: write
+          scope: release
 
       - name: Build the release app and check its manifest
         run: ./gradlew :app:assembleRelease :app:checkManifest
@@ -68,6 +72,9 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/gradle-setup
+        with:
+          cache: write
+          scope: device
 
       - uses: ./.github/actions/device-tests
         with:
