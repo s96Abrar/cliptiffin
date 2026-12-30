@@ -5,11 +5,13 @@ import app.cliptiffin.core.CleanupRule
 import app.cliptiffin.core.ErrorCode
 import app.cliptiffin.core.JobType
 import app.cliptiffin.core.MediaKind
+import app.cliptiffin.core.TranscriptSource
 import app.cliptiffin.core.WatchState
 import app.cliptiffin.testing.Rig
 import app.cliptiffin.testing.ready
 import app.cliptiffin.testing.rigTest
 import app.cliptiffin.testing.until
+import app.cliptiffin.transcript.Segment
 import app.cliptiffin.ui.components.Message
 import app.cliptiffin.ui.components.Words
 import com.google.common.truth.Truth.assertThat
@@ -39,6 +41,16 @@ class StorageViewModelTest {
         assertThat(state.files!!.map { it.sizeBytes }).containsExactly(3_000L, 500L, 100L, 20L).inOrder()
         // The button: one clip, two files. The protected one isn't counted.
         assertThat(Triple(state.watchedClips, state.watchedFiles, state.watchedBytes)).isEqualTo(Triple(1, 2, 120L))
+    }
+
+    @Test
+    fun `TC-SET-3 the text has a size, and goes with its clip`() = rigTest { rig ->
+        val id = rig.clip(1)
+        rig.transcripts.replace(id, "en", TranscriptSource.CAPTIONS, listOf(Segment(0, 1_000, "ten bytes!"), Segment(1_000, 2_000, "ten bytes!")))
+        val page = rig.storagePage()
+        assertThat(page.known { it.textBytes > 0 }.textBytes).isEqualTo(2 * (3 * 10 + 40))
+        rig.clips.delete(listOf(id))
+        page.known { it.textBytes == 0L }
     }
 
     @Test

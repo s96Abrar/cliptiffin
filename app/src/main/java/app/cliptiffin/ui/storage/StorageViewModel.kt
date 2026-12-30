@@ -10,6 +10,7 @@ import app.cliptiffin.data.DeletedClips
 import app.cliptiffin.data.MediaRepository
 import app.cliptiffin.data.SettingsRepository
 import app.cliptiffin.data.StoredFileRow
+import app.cliptiffin.data.TranscriptRepository
 import app.cliptiffin.files.Cleanup
 import app.cliptiffin.files.CleanupPolicy
 import app.cliptiffin.files.StorageUsage
@@ -37,10 +38,13 @@ data class StorageUiState(
     val watchedFiles: Int = 0,
     val watchedBytes: Long = 0,
     val failed: ErrorCode? = null,
+    /** About what the texts take. They are in the library, not in files, so [usage] and [files] don't have them. */
+    val textBytes: Long = 0,
 )
 
 class StorageViewModel(
     private val media: MediaRepository,
+    transcripts: TranscriptRepository,
     settings: SettingsRepository,
     cleanup: Cleanup,
     private val deleted: DeletedClips,
@@ -55,13 +59,16 @@ class StorageViewModel(
         media.files().map<List<StoredFileRow>, List<StoredFileRow>?> { it }.onStart { emit(null) },
         settings.settings.map { it.cleanupRule },
         deleted.notRemoved,
-    ) { usage, files, rule, stuck ->
+        // Reads every line, which takes a moment in a large library. The page doesn't wait for it.
+        transcripts.bytes().onStart { emit(0) },
+    ) { usage, files, rule, stuck, text ->
         val watched = CleanupPolicy.removableByHand(files.orEmpty().map(::plain))
         StorageUiState(
             usage, files, rule,
             watchedClips = watched.distinctBy { it.clipId }.size, watchedFiles = watched.size, watchedBytes = watched.sumOf { it.sizeBytes },
             // Only while one of them is still in the list: it may have been deleted in the gallery since.
             failed = ErrorCode.DELETE_FAILED.takeIf { files.orEmpty().any { it.mediaId in stuck } },
+            textBytes = text,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StorageUiState())
 

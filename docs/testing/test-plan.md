@@ -213,7 +213,7 @@ A real capture may be added only after cleaning it as in TRD §11.2, from a publ
 | TC-SHR-5 | FR-16 | "Get video, then share", app open, app closed, process killed | Snackbar or notification with Share | JVM |
 | TC-SET-1 | FR-20 | Each setting | Survives restart and takes effect | JVM |
 | TC-SET-2 F | FR-20 | Settings file damaged | Defaults, no crash | JVM |
-| TC-SET-3 | FR-20 | Storage figures | Match the files | JVM |
+| TC-SET-3 | FR-20 | Storage figures; the size of the text beside a real database, Latin and Bangla | Match the files; the text within a fifth, and gone with its clip | JVM |
 | TC-SET-4 | FR-20 | Delete everything, also during a download or a transcript, also with a file that can't be deleted, also on a full phone | Order of TRD §11.2; "Try again" and "Delete the rest"; what remains is listed | JVM |
 | TC-SET-4 | FR-20 | The same with the real gallery, private files and Keystore, up to the last call | No file of the app is left; a document saved elsewhere stays | Emulator |
 | TC-SET-4 | FR-20 | Android's own clearing of the storage, which ends the process and any test in it | The installed app starts like a new one | By hand, and in `smoke.py` |

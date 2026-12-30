@@ -34,5 +34,15 @@ interface TranscriptDao {
     @Query("DELETE FROM transcript WHERE clip_id = :clipId") suspend fun deleteOfClip(clipId: Long): Int
     @Query("SELECT s.text FROM transcript_segment s JOIN transcript t ON t.id = s.transcript_id WHERE t.clip_id = :clipId ORDER BY s.idx")
     suspend fun texts(clipId: Long): List<String>
+    /**
+     * About what the texts take in this database. Android's SQLite can't tell the size of a table, so it is worked out: every
+     * byte of a line is stored twice and is in the search index, which comes to 3, and every line has its numbers and its
+     * place in an index, about 40. TranscriptSizeTest holds this against the size of a real database.
+     */
+    @Query(
+        """SELECT COALESCE(SUM(LENGTH(CAST(s.text AS BLOB)) * 3 + 40), 0) FROM transcript_segment s
+           JOIN transcript t ON t.id = s.transcript_id JOIN clip c ON c.id = t.clip_id WHERE c.deleted_at IS NULL""",
+    )
+    fun bytes(): Flow<Long>
     @Query("UPDATE transcript SET clip_id = :clipId WHERE id = :id") suspend fun moveTo(id: Long, clipId: Long)
 }

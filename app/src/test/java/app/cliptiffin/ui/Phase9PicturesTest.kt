@@ -83,7 +83,7 @@ class Phase9PicturesTest {
     @Test
     fun `TC-UI-1 storage with five files`() = storage(
         "storage",
-        StorageUiState(usage = Samples.settings.usage, files = Samples.storedFiles, rule = CleanupRule.DAYS_7, watchedClips = 3, watchedFiles = 4, watchedBytes = 560_000_000),
+        StorageUiState(usage = Samples.settings.usage, files = Samples.storedFiles, rule = CleanupRule.DAYS_7, watchedClips = 3, watchedFiles = 4, watchedBytes = 560_000_000, textBytes = 1_300_000),
     )
 
     @Test
@@ -94,7 +94,7 @@ class Phase9PicturesTest {
     )
 
     @Test
-    fun `TC-UI-1 storage with nothing stored`() = storage("storage-empty", StorageUiState(usage = Samples.settings.usage, files = emptyList()), lightOnly)
+    fun `TC-UI-1 storage with nothing stored`() = storage("storage-empty", StorageUiState(usage = Samples.settings.usage, files = emptyList(), textBytes = 1_300_000), lightOnly)
 
     @Test
     fun `TC-UI-1 storage with nothing stored and the switch on`() = storage(
@@ -107,7 +107,7 @@ class Phase9PicturesTest {
     @Config(qualifiers = "w840dp-h900dp-land")
     fun `TC-UI-1 storage on a wide window, the files side by side`() = storage(
         "storage-wide",
-        StorageUiState(usage = Samples.settings.usage, files = Samples.storedFiles, rule = CleanupRule.DAYS_7, watchedClips = 3, watchedFiles = 4, watchedBytes = 560_000_000),
+        StorageUiState(usage = Samples.settings.usage, files = Samples.storedFiles, rule = CleanupRule.DAYS_7, watchedClips = 3, watchedFiles = 4, watchedBytes = 560_000_000, textBytes = 1_300_000),
         lightOnly,
     )
 
@@ -115,7 +115,7 @@ class Phase9PicturesTest {
     @Config(qualifiers = "+land")
     fun `TC-UI-1 storage on its side`() = storage(
         "storage-landscape",
-        StorageUiState(usage = Samples.settings.usage, files = Samples.storedFiles, rule = CleanupRule.DAYS_7, watchedClips = 3, watchedFiles = 4, watchedBytes = 560_000_000),
+        StorageUiState(usage = Samples.settings.usage, files = Samples.storedFiles, rule = CleanupRule.DAYS_7, watchedClips = 3, watchedFiles = 4, watchedBytes = 560_000_000, textBytes = 1_300_000),
         listOf(Look.LARGE_TEXT),
     )
 
