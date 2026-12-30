@@ -1,14 +1,27 @@
 package app.cliptiffin.ui.components
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import app.cliptiffin.core.ErrorCode
 import app.cliptiffin.core.JobType
 import app.cliptiffin.core.Platform
@@ -78,6 +91,28 @@ class ClipRowItemTest {
         assertThat(row.config[SemanticsActions.CustomActions].map { it.label }).containsExactly("Mark as watched")
         assertThat(row.config[SemanticsActions.OnLongClick].label).isEqualTo("Select")
         assertThat(row.config[SemanticsProperties.ContentDescription]).hasSize(1)
+    }
+
+    @Test
+    fun `every card is equally high, whatever it holds`() {
+        val rows = listOf(Samples.biryani, Samples.ridge, Samples.redis, Samples.pending, Samples.bike, Samples.redis.copy(id = 90, title = "long ".repeat(60), author = "long ".repeat(60)))
+        var scale by mutableFloatStateOf(1f)
+        compose.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(scale)) {
+                ClipTiffinTheme(darkTheme = false, reducedMotion = true) {
+                    Column(Modifier.width(360.dp).verticalScroll(rememberScrollState())) {
+                        rows.forEach { row -> ClipRowItem(row, "YouTube, saved today", {}, {}, {}, Modifier.testTag("card")) }
+                    }
+                }
+            }
+        }
+        listOf(1f, 1.3f).forEach {
+            scale = it
+            compose.waitForIdle()
+            val heights = compose.onAllNodesWithTag("card").fetchSemanticsNodes().map { node -> node.size.height }
+            assertThat(heights).hasSize(rows.size)
+            assertThat(heights.toSet()).hasSize(1)
+        }
     }
 
     @Test

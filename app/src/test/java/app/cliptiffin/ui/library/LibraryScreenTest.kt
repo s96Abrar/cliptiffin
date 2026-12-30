@@ -147,7 +147,7 @@ class LibraryScreenTest {
         show()
         row("Three days").performTouchInput { swipeRight(0f, width.toFloat()) }
         compose.waitForIdle()
-        row("Three days").performTouchInput { swipeLeft(width.toFloat(), 0f) }
+        row("Three days").performTouchInput { swipeLeft(width - 1f, 0f) }
         compose.runOnIdle { assertThat(asked).containsExactly("WATCHED 2", "delete 2").inOrder() }
         row("Three days").assertIsDisplayed()
     }

@@ -66,6 +66,11 @@ class ThemeTest {
                 add(Pair3("onSurfaceVariant on the picture's tint", s.onSurfaceVariant, tintWorst, 4.5))
                 add(Pair3("text on a chip", c.onPicture, c.pictureChip.compositeOver(white), 4.5))
                 add(Pair3("icon on a picture button", c.onPicture, c.pictureButton.compositeOver(white), 3.0))
+                // The floating bar, over the darkest and the brightest picture there can be.
+                for (behind in listOf(Color.Black, white)) {
+                    add(Pair3("words on the bar", s.onSurface, c.bar.compositeOver(behind), 4.5))
+                    add(Pair3("words on the bar without blur", s.onSurface, c.barSolid.compositeOver(behind), 4.5))
+                }
                 // The hero's gradient, 70 % black fading out over 120 dp, 28 dp from the top.
                 add(Pair3("status bar on the hero", white, Color.Black.copy(alpha = 0.7f * (1 - 28f / 120f)).compositeOver(white), 4.5))
             }

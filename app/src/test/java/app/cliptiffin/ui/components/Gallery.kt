@@ -1,5 +1,6 @@
 package app.cliptiffin.ui.components
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -8,6 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -122,8 +125,16 @@ val gallery = listOf(
         ClipRowSample(Samples.pending, "Getting the title…")
         ClipRowSample(Samples.redis.copy(id = 90, title = LONG, author = LONG), "Opened in another app")
     },
+    item("rows-narrow") {
+        // Three pills with their words don't fit here, two do.
+        Column(Modifier.width(320.dp), Arrangement.spacedBy(8.dp)) {
+            ClipRowSample(Samples.redis, "Opened in another app")
+            ClipRowSample(Samples.biryani, "Facebook, saved just now")
+        }
+    },
     item("continue") {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // In the app they stand in a list that scrolls sideways, so none is squeezed.
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ContinueCard(Samples.redis, "Opened in another app", {}, {})
             ContinueCard(Samples.bike, "Opened in Facebook", {}, {})
         }

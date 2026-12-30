@@ -35,6 +35,7 @@ import app.cliptiffin.data.ClipRow
 import app.cliptiffin.data.SlotStatus
 import app.cliptiffin.ui.components.ClipIconButton
 import app.cliptiffin.ui.components.ClipPicture
+import app.cliptiffin.ui.components.PictureFrame
 import app.cliptiffin.ui.components.ClipProgress
 import app.cliptiffin.ui.components.ClipRowItem
 import app.cliptiffin.ui.components.ContinueCard
@@ -68,7 +69,7 @@ private val meta = mapOf(1L to "Facebook, saved just now", 2L to "YouTube, saved
 @Composable
 fun SampleClip(row: ClipRow, state: WatchState, slots: List<SlotUi>, progress: (JobType) -> Int? = { null }) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        ClipPicture(row.picture(), Modifier.fillMaxWidth().height(if (row.portrait) 375.dp else 232.dp), Corners.heroBottom, landscapeFrame = true, showDisc = false)
+        ClipPicture(row.picture(), Modifier.fillMaxWidth().height(if (row.portrait) 375.dp else 232.dp), Corners.heroBottom, frame = PictureFrame.WIDE, showDisc = false)
         Column(Modifier.padding(horizontal = 16.dp, vertical = 20.dp)) {
             Text(row.title.orEmpty(), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
             val quiet = MaterialTheme.colorScheme.onSurfaceVariant

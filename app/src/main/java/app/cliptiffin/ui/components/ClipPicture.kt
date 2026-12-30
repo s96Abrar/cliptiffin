@@ -66,6 +66,9 @@ data class PictureUi(
     val playable: Boolean,
 )
 
+/** The shape of the space for a picture. [OWN]: it was made for this picture. */
+enum class PictureFrame { OWN, WIDE, TALL }
+
 /** Takes a site's picture as portrait only when it is really taller than wide. */
 val ClipRow.portrait: Boolean get() = (thumbHeight ?: 0) > (thumbWidth ?: 0)
 
@@ -75,7 +78,7 @@ fun ClipRow.picture() = PictureUi(thumbPath, platform, portrait, averageColor, d
 
 /**
  * A clip's picture with its length and play disc. Give the size through [modifier].
- * [landscapeFrame]: a portrait picture is shown whole on a blurred copy of itself instead of being cropped.
+ * [frame]: a picture of the other shape is shown whole on a blurred copy of itself instead of being cropped.
  * It has no words for TalkBack; what it belongs to says everything.
  */
 @Composable
@@ -83,7 +86,7 @@ fun ClipPicture(
     picture: PictureUi,
     modifier: Modifier = Modifier,
     shape: Shape = MaterialTheme.shapes.medium,
-    landscapeFrame: Boolean = false,
+    frame: PictureFrame = PictureFrame.OWN,
     showLength: Boolean = true,
     showDisc: Boolean = true,
     showSite: Boolean = true,
@@ -99,16 +102,17 @@ fun ClipPicture(
         val arrives = remember { picture.path == null }
         if (!loaded) SiteTile(picture.platform, showSite)
         if (picture.path != null) {
+            val whole = frame == PictureFrame.WIDE && picture.portrait || frame == PictureFrame.TALL && !picture.portrait
             val context = LocalContext.current
             val file = remember(picture.path) { pictureFile(context, picture.path) }
             // Fades in only when it arrives while the tile is looked at, not on every scroll.
             val shown by animateFloatAsState(if (loaded || !arrives) 1f else 0f, tween(if (LocalReducedMotion.current) 0 else Durations.DETAILS_ARRIVE), label = "picture")
-            if (landscapeFrame && picture.portrait && loaded) Backdrop(file, picture.averageColor)
+            if (whole && loaded) Backdrop(file, picture.averageColor)
             AsyncImage(
                 model = file,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = shown },
-                contentScale = if (landscapeFrame && picture.portrait) ContentScale.Fit else ContentScale.Crop,
+                contentScale = if (whole) ContentScale.Fit else ContentScale.Crop,
                 onSuccess = { loaded = true },
                 onError = { loaded = false },
             )

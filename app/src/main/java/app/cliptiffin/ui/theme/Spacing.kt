@@ -3,6 +3,7 @@ package app.cliptiffin.ui.theme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 
 /** The 4 dp grid from design brief section 5.3. */
@@ -51,6 +52,8 @@ object Sizes {
     val timePillWidth = 50.dp
     val timePillHeight = 26.dp
 
+    /** S-01: every card's picture is this wide and as high as the card. */
+    val cardPicture = 124.dp
     val rowPicture = 120.dp
     val continuePicture = 160.dp
     val continuePictureLargeText = 240.dp
@@ -92,6 +95,12 @@ object Sizes {
     val maxGrid = 1000.dp
     val rail = 80.dp
     val navigationBar = 64.dp
+    /** The bar that floats at the bottom is never wider. */
+    val floatingBar = 480.dp
+    val barBlur = 20.dp
+    val barShadow = 16.dp
+    val barShadowOffset = DpOffset(0.dp, 4.dp)
+    val hairline = 1.dp
 
     /** Below this height, or from [railFromWidth], the navigation bar becomes a rail. */
     val railBelowHeight = 480.dp

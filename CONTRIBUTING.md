@@ -9,6 +9,18 @@ Use the forms under [Issues](https://github.com/s96Abrar/cliptiffin/issues/new/c
 
 If one site stopped working, try Settings → Download engine → Check now first. Most of these are repaired by an engine update, without a new app.
 
+## Find your way
+| | |
+|---|---|
+| Where the project stands | [status](docs/lifecycle/status.md) |
+| What the app does and why | [requirements](docs/sdlc/PRD.md), [technical design](docs/sdlc/TRD.md) |
+| How it looks and speaks | [design brief](docs/sdlc/design-brief.md) |
+| How it is tested | [test plan](docs/testing/test-plan.md) |
+| Try a preview, make a release | [release plan](docs/release/release-plan.md) |
+| Why GPL-3.0 | [licences](docs/legal/licences.md) |
+
+The README is for people who use the app. Keep technical things here.
+
 ## Build and test
 You need JDK 21 and the Android SDK.
 

@@ -3,9 +3,13 @@ description: Java, the Android SDK packages and Gradle, the same in every job.
 
 inputs:
   cache:
-    description: "'write' saves the Gradle cache on main, 'read' only uses it, 'off' starts clean."
+    description: "'write' saves on main and only uses elsewhere, 'read' only uses, 'off' starts clean."
     required: false
     default: read
+  scope:
+    description: Jobs that build the same things share one name. Another job's cache is used when there is none of this name.
+    required: false
+    default: check
 
 runs:
   using: composite
@@ -28,5 +32,52 @@ runs:
     - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       with:
         cache-provider: basic
-        cache-disabled: ${{ inputs.cache == 'off' }}
-        cache-read-only: ${{ inputs.cache != 'write' || github.ref != 'refs/heads/main' }}
+        # Its own cache counts only when every build file is the same as on main, and holds what one job needed.
+        cache-disabled: true
+
+    # Two caches. What was downloaded changes only with the build files; Gradle checks every file against
+    # verification-metadata.xml again. What was built is kept anew for each commit on main.
+    # Only main saves, so a pull request can't put anything into a later build.
+    - name: Use and keep what Gradle downloads
+      if: inputs.cache == 'write' && github.ref == 'refs/heads/main'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.gradle/caches/modules-2
+          ~/.gradle/wrapper/dists
+        key: gradle-downloads-1-${{ inputs.scope }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/verification-metadata.xml', 'gradle/wrapper/gradle-wrapper.properties') }}
+        restore-keys: |
+          gradle-downloads-1-${{ inputs.scope }}-
+          gradle-downloads-1-
+
+    - name: Use and keep what Gradle builds
+      if: inputs.cache == 'write' && github.ref == 'refs/heads/main'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.gradle/caches/build-cache-1
+        key: gradle-built-1-${{ inputs.scope }}-${{ github.sha }}
+        restore-keys: |
+          gradle-built-1-${{ inputs.scope }}-
+          gradle-built-1-
+
+    - name: Use what Gradle downloaded on main
+      if: inputs.cache == 'read' || (inputs.cache == 'write' && github.ref != 'refs/heads/main')
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.gradle/caches/modules-2
+          ~/.gradle/wrapper/dists
+        key: gradle-downloads-1-${{ inputs.scope }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/verification-metadata.xml', 'gradle/wrapper/gradle-wrapper.properties') }}
+        restore-keys: |
+          gradle-downloads-1-${{ inputs.scope }}-
+          gradle-downloads-1-
+
+    - name: Use what Gradle built on main
+      if: inputs.cache == 'read' || (inputs.cache == 'write' && github.ref != 'refs/heads/main')
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.gradle/caches/build-cache-1
+        key: gradle-built-1-${{ inputs.scope }}-${{ github.sha }}
+        restore-keys: |
+          gradle-built-1-${{ inputs.scope }}-
+          gradle-built-1-

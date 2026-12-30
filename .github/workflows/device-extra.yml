@@ -33,6 +33,8 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/gradle-setup
+        with:
+          scope: device
 
       - uses: ./.github/actions/device-tests
         with:
@@ -54,6 +56,8 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/gradle-setup
+        with:
+          scope: release
 
       - name: Build the three apps
         run: scripts/build_rehearsal.sh

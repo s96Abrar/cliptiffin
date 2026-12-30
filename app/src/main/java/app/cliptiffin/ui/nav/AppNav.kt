@@ -24,8 +24,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -61,6 +61,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
@@ -204,27 +205,29 @@ private fun Home(state: AppNavState, barInstead: @Composable (() -> Unit)?, tabC
     // Back leaves the app from the library, and goes to the library from the other two.
     BackHandler(enabled = state.tab != Tab.LIBRARY) { state.openTab(Tab.LIBRARY) }
     val rail = usesRail()
+    val behind = rememberBehindBar()
     Row(Modifier.fillMaxSize()) {
         if (rail) AppRail(state.tab, state::openTab)
         Scaffold(
             modifier = Modifier.weight(1f),
             bottomBar = {
-                if (barInstead != null) barInstead() else if (!rail) AppBar(state.tab, state::openTab)
+                if (barInstead != null) FloatingBar(behind) { barInstead() } else if (!rail) FloatingBar(behind) { AppBar(state.tab, state::openTab) }
             },
             snackbarHost = { ClipSnackbarHost(state.snackbars) },
             containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = if (rail) WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End) else WindowInsets.safeDrawing,
-        ) { padding -> Tabs(state.tab) { tabContent(it, padding) } }
+        ) { padding -> Tabs(state.tab, Modifier.behindBar(behind)) { tabContent(it, padding) } }
     }
 }
 
 /** Keeps the scroll position and typed text of the tabs that aren't on screen. */
 @Composable
-private fun Tabs(tab: Tab, content: @Composable (Tab) -> Unit) {
+private fun Tabs(tab: Tab, modifier: Modifier, content: @Composable (Tab) -> Unit) {
     val saved = rememberSaveableStateHolder()
     val reduced = LocalReducedMotion.current
     AnimatedContent(
         targetState = tab,
+        modifier = modifier,
         transitionSpec = {
             if (reduced) EnterTransition.None togetherWith ExitTransition.None else fadeIn(tween(Durations.TAB)) togetherWith fadeOut(tween(Durations.TAB))
         },
@@ -240,9 +243,10 @@ private fun Tabs(tab: Tab, content: @Composable (Tab) -> Unit) {
     }
 }
 
+/** See-through: [FloatingBar] gives it its colour, its shape and its place. */
 @Composable
 internal fun AppBar(tab: Tab, onTab: (Tab) -> Unit, modifier: Modifier = Modifier) {
-    ShortNavigationBar(modifier, containerColor = MaterialTheme.clipColors.raised, contentColor = MaterialTheme.colorScheme.onSurface) {
+    ShortNavigationBar(modifier, containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface, windowInsets = WindowInsets(0)) {
         Tab.entries.forEach { item ->
             HoldToReadLabel(item) {
                 ShortNavigationBarItem(
@@ -296,8 +300,9 @@ private fun NavigationItemColors.quiet(): NavigationItemColors {
         selectedTextColorTopIconPosition = colors.onSurface,
         selectedTextColorStartIconPosition = colors.onSurface,
         selectedIndicatorColor = colors.secondaryContainer,
-        unselectedIconColor = colors.onSurfaceVariant,
-        unselectedTextColor = colors.onSurfaceVariant,
+        // Not the quiet grey: over a dark picture that shines through, it would be hard to read.
+        unselectedIconColor = colors.onSurface,
+        unselectedTextColor = colors.onSurface,
     )
 }
 

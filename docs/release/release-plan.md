@@ -1,9 +1,11 @@
 # Release plan: ClipTiffin
 
-Version: 0.3   Status: In review   Last updated: 2026-12-28
-Changelog: 0.3 first version
+Version: 0.4   Status: In review   Last updated: 2026-12-30
+Changelog: 0.4 version 1.0.0-rc.1 prepared; 0.3 first version
 
-**Nothing is released yet.** There is no public version, no tag and no release key. The tag workflow is written in phase 10 and stays inactive until the owner adds the key (§7). Until then only the preview app exists.
+**Nothing is released yet.** There is no public version, no tag and no release key. The tag workflow stays inactive until the owner adds the key (§7). Until then only the preview app exists.
+
+**Prepared for 1.0.0-rc.1:** `version.txt`, the changelog, the workflow and its rehearsal. **Left for the owner:** §7 once, then §9 from step 3 on.
 
 ## 1. The three apps
 | Build | Application id | Name on the phone | Signed with | For |
@@ -125,7 +127,7 @@ You look at the draft and publish it yourself. No other workflow can use the env
 
 ## 9. Steps for 1.0
 1. The owner checks of all phases are ticked in `status.md`.
-2. A pull request sets `version.txt` to `1.0.0-rc.1` and adds the changelog entry in `docs/release/CHANGELOG.md`. Merge it.
+2. Done in phase 11: `version.txt` is `1.0.0-rc.1`, and `docs/release/CHANGELOG.md` has its entry. Only `config/release-certificate.txt` is still missing (§7, step 2).
 3. Tag it, on your computer:
    ```bash
    git switch main && git pull
@@ -167,7 +169,7 @@ A database change is never undone. A revert keeps the newer schema and its migra
 ## 12. Handing the app to others
 The app contains GPL-3.0 code. If you use it only yourself, you owe nothing. As soon as you give an APK to anyone, also a preview, give them the source too.
 
-**Public repository.** Enough: the release page links the tag, and the app shows the source link and the commit under Settings → About. Keep the tag as long as the APK is offered.
+**Public repository.** Enough: the release page links the tag, and the app links the project under Settings → Licences. Keep the tag as long as the APK is offered.
 
 **Private repository.** Send the source with the APK:
 ```bash
