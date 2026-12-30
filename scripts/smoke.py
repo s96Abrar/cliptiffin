@@ -3,14 +3,17 @@
 
 Usage: smoke.py <apk> <package> <folder for pictures>
 Minifying can break code that the debug app runs happily. No live site is asked: flight mode is on, and before
-it ends the app is fenced in, so that no packet of it leaves the phone but its questions for names.
+it ends the app is fenced in, so that no packet of it leaves the phone but its questions for names (TC-SEC-5).
 """
+import os
 import pathlib
 import re
 import struct
 import subprocess
 import sys
 import time
+
+import check_hosts
 
 LINK = "https://youtu.be/dQw4w9WgXcQ"
 
@@ -104,6 +107,34 @@ def go_online(seconds: int = 90) -> None:
         if time.monotonic() > end:
             raise SystemExit("FAIL: the phone never got online")
         time.sleep(2)
+
+
+NAMES = "/data/local/tmp/names.txt"
+
+
+def listen() -> None:
+    """Writes down every question for a name, from before the phone goes online."""
+    adb("shell", "settings", "put", "global", "private_dns_mode", "off")
+    root("sh", "-c", f"'nohup tcpdump -i any -n -l udp port 53 > {NAMES} 2>/dev/null &'")
+
+
+def check_names(image: str) -> None:
+    """TC-SEC-5. Only the image without Google's apps is quiet enough to judge; on the others the number is all."""
+    judged = image == "default"
+    if judged and not root("command", "-v", "tcpdump", check=False).strip():
+        raise SystemExit("FAIL: no tcpdump on the image `default`, so the hosts can't be checked")
+    root("pkill", "tcpdump", check=False)
+    time.sleep(1)
+    heard = check_hosts.names(root("cat", NAMES, check=False))
+    root("rm", "-f", NAMES, check=False)
+    print(f"Image {image or 'unknown'}: {len(heard)} names asked for")
+    if not judged:
+        return
+    others = check_hosts.unexpected(heard, check_hosts.allowed_hosts(), check_hosts.OWN)
+    if others:
+        raise SystemExit("FAIL: unexpected hosts: " + ", ".join(sorted(others)))
+    if "www.youtube.com" not in heard:
+        raise SystemExit("FAIL: www.youtube.com was never asked for, so the recording proves nothing")
 
 
 def running(package: str) -> bool:
@@ -221,6 +252,20 @@ def rest_of_the_app(package: str, folder: pathlib.Path) -> None:
         raise SystemExit("FAIL: the dark theme is gone after a restart")
 
 
+def private_lines(log: str) -> list[str]:
+    """The tags of the lines that hold a part of the link or of the text (`logcat -v tag`). Never the lines."""
+    hits = [line for line in log.splitlines() if "dQw4w9WgXcQ" in line or "ricepudding" in line]
+    return sorted({found[1].strip() if (found := re.match(r"[A-Z]/([^(:]{1,60})", line)) else "unknown" for line in hits})
+
+
+def check_log() -> None:
+    """TC-SEC-6."""
+    log = adb("logcat", "-d", "-v", "tag", "-b", "main", "-b", "system", "-b", "crash")
+    tags = private_lines(log)
+    if tags:
+        raise SystemExit("FAIL: the link or the text is in the log, tags: " + ", ".join(tags))
+
+
 def delete_everything(package: str, folder: pathlib.Path) -> None:
     """TC-SET-4 as the owner does it. No test inside the app can see its end: Android ends the app and its tests with it."""
     scroll_to(r"Delete everything")
@@ -272,6 +317,8 @@ def main() -> None:
     try:
         adb("install", "-r", apk)
         adb("shell", "pm", "clear", package)
+        # Room for the whole run, so that no line is gone before the log is read.
+        adb("logcat", "-G", "16M", check=False)
         adb("logcat", "-c")
         # The save sheet closes itself after a few seconds, and a slow emulator needs longer than that to be read once.
         # This is Android's own "time to take action", which the sheet respects.
@@ -298,11 +345,14 @@ def main() -> None:
         picture(folder, "minified-3-engine")
         # Android 10 has no such permission.
         adb("shell", "pm", "grant", package, "android.permission.POST_NOTIFICATIONS", check=False)
-        # The order matters: the fence, and only then the network.
+        # The order matters: the fence, then the recording, and only then the network.
         fenced = fence(package)
+        listen()
         go_online()
         download_without_internet(package, folder)
+        check_names(os.environ.get("EMULATOR_TARGET", ""))
         rest_of_the_app(package, folder)
+        check_log()
         tap(wait_for(r'Settings"'))
         delete_everything(package, folder)
         check_alive(package)

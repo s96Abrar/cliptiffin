@@ -1,0 +1,18 @@
+{
+  "heard": "12:00:00.000000 wlan0 Out IP 10.0.2.16.41000 > 10.0.2.3.53: 4242+ A? WWW.YouTube.com. (33)\n12:00:00.000001 IP 10.0.2.16.41001 > 10.0.2.3.53: 4243+ [1au] AAAA? rr1.sn-abc.googlevideo.com. (55)\n12:00:00.000002 IP 10.0.2.3.53 > 10.0.2.16.41000: 4242 1/0/0 A 192.0.2.1 (49)\n12:00:00.000003 IP 10.0.2.16.41002 > 10.0.2.3.53: 4244+ PTR? 3.2.0.10.in-addr.arpa. (39)\n",
+  "names": ["www.youtube.com", "rr1.sn-abc.googlevideo.com"],
+  "allowed": [
+    "www.youtube.com",
+    "rr1.sn-abc.googlevideo.com",
+    "api.github.com",
+    "time.android.com"
+  ],
+  "unexpected": [
+    "googlevideo.com",
+    "googlevideo.com.evil.example",
+    "evilgooglevideo.com",
+    "api.groq.com.example",
+    "firebaselogging.googleapis.com",
+    "mail.google.com"
+  ]
+}

@@ -60,6 +60,8 @@ runs:
     - name: Run on the emulator
       id: first
       continue-on-error: true
+      env:
+        EMULATOR_TARGET: ${{ inputs.target }}
       uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
       with:
         api-level: ${{ inputs.api-level }}
@@ -91,6 +93,8 @@ runs:
       id: second
       if: steps.boot.outputs.retry == 'true'
       continue-on-error: true
+      env:
+        EMULATOR_TARGET: ${{ inputs.target }}
       uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
       with:
         api-level: ${{ inputs.api-level }}

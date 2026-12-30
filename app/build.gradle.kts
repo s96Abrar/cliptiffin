@@ -243,6 +243,8 @@ val checkLiveReport = repoCheck("checkLiveReport", "live_report.py", "Tests the 
 checkLiveReport.configure { args("--self-test") }
 val checkGroqTry = repoCheck("checkGroqTry", "groq_try.py", "Tests the owner's Groq script against a server on this computer.")
 checkGroqTry.configure { args("--self-test") }
+val checkHosts = repoCheck("checkHosts", "check_hosts.py", "Tests the check of the hosts on its examples.")
+checkHosts.configure { args("--self-test") }
 val checkManifest = repoCheck("checkManifest", "check_manifest.py", "Checks the merged release manifest.")
 val checkCacert = repoCheck("checkCacert", "check_cacert.py", "Checks the list of certificate authorities.")
 
@@ -305,7 +307,7 @@ androidComponents {
 val repoChecks = tasks.register("repoChecks") {
     group = "verification"
     description = "Runs every check in scripts/. Each one tests itself on its bad examples first."
-    dependsOn(checkForbidden, checkFixtures, checkWorkflows, checkCacert, checkLiveReport, checkGroqTry, checkManifest, checkLicences)
+    dependsOn(checkForbidden, checkFixtures, checkWorkflows, checkCacert, checkLiveReport, checkGroqTry, checkHosts, checkManifest, checkLicences)
 }
 tasks.named("check") { dependsOn(repoChecks) }
 
