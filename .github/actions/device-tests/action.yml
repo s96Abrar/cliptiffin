@@ -25,6 +25,10 @@ runs:
         sudo udevadm trigger --name-match=kvm
         test -e /dev/kvm
 
+    - name: Watch for what a closed emulator leaves behind
+      shell: bash
+      run: setsid nohup scripts/end_leftovers.sh >/dev/null 2>&1 </dev/null &
+
     # Built first, so that the compiler and the emulator don't compete.
     - name: Build the test apps
       if: env.DEVICE_JOB != 'rehearsal' # it has built its own

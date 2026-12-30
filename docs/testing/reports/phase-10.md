@@ -63,8 +63,8 @@ From the GitHub runs, filled in by the orchestrator.
 
 | Run | Result |
 |---|---|
-| `check`, `release-build`, `device` on the final commit | Green on `9d0bc97`, the last commit that changed code or tests. The first `check` stopped before any test, because Maven Central refused a download (429); the second try passed. After that only the end of `run_device_tests.sh` and documents changed; those runs are on pull request 15 |
-| `device-extra`: API 29 (here TC-SEC-5 is judged: names asked for) | 37 device tests and the smoke test passed on `c6e95a9` and `9d0bc97`; 3 names asked for, all allowed. Both jobs were then cut off at 30 minutes: the emulator left its crash reporter running, and the job waited for it. The script now ends it |
+| `check`, `release-build`, `device` on the final commit | Green on `9d0bc97`, the last commit that changed code or tests. The first `check` stopped before any test, because Maven Central refused a download (429); the second try passed. After that only how CI ends an emulator and documents changed; those runs are on pull request 15 |
+| `device-extra`: API 29 (here TC-SEC-5 is judged: names asked for) | 37 device tests and the smoke test passed on `c6e95a9` and `9d0bc97`; 3 names asked for, all allowed. Both jobs were then cut off at 30 minutes, and on `20177dd` the emulator failed to start and the second try never came. One cause for all three: the closed emulator left its crash reporter running, and the job waited for it. `scripts/end_leftovers.sh` now ends it |
 | `device-extra`: 16 KB pages | Green |
 | `device-extra`: rehearsal (update, signed release app, speed) | Green. Update from 0.1.0-99: clip, text, search and dark theme kept. An open sheet was not tried, because the old app keeps no names. Release app signed with a key that was thrown away |
 | Cold start, ten times: median and worst (B4) | 938 and 1,096 ms; on `9d0bc97` 1,228 and 1,344 ms (target for the owner's phone: 1.5 s) |
