@@ -2,11 +2,20 @@ package app.cliptiffin.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.LayoutDirection
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.then
+import androidx.compose.ui.unit.LayoutDirection
 import app.cliptiffin.Look
 import app.cliptiffin.core.ErrorCode
 import app.cliptiffin.core.JobType
@@ -96,7 +105,7 @@ class Phase4PicturesTest {
 
     @Test
     @Config(qualifiers = "+land")
-    fun `TC-UI-1 library on its side`() = library("library-landscape", ready())
+    fun `TC-UI-1 library on its side`() = library("library-landscape", ready(), lightAndDark + Look.LARGE_TEXT)
 
     @Test
     fun `TC-UI-1 library with the finished card`() =
@@ -161,7 +170,7 @@ class Phase4PicturesTest {
 
     @Test
     @Config(qualifiers = "+land")
-    fun `TC-UI-1 clip on its side`() = clip("clip-landscape", watching[0])
+    fun `TC-UI-1 clip on its side`() = clip("clip-landscape", watching[0], lightAndDark + Look.LARGE_TEXT)
 
     @Test
     @Config(qualifiers = "+land")
@@ -173,12 +182,23 @@ class Phase4PicturesTest {
     fun `TC-UI-1 first run`() = compose.matchesLooks("first-run", Look.entries) { FirstRunScreen(listOf(Platform.YOUTUBE, Platform.FACEBOOK), {}, {}, {}) }
 
     @Test
+    @Config(qualifiers = "+land")
+    fun `TC-UI-1 first run on its side`() = compose.matchesLooks("first-run-landscape", listOf(Look.LARGE_TEXT)) {
+        FirstRunScreen(listOf(Platform.YOUTUBE, Platform.FACEBOOK), {}, {}, {})
+    }
+
+    @Test
     fun `TC-UI-1 show and sort`() = compose.matchesLooks("filter-sheet", Look.everywhere, sheet = true) {
         ShowAndSortBody(LibraryFilter(platform = Platform.YOUTUBE, stored = setOf(JobType.VIDEO)), {}, 7, {})
     }
 
     @Test
-    fun `TC-UI-1 rename`() = compose.matchesLooks("rename-sheet", lightAndDark, sheet = true) { RenameBody(rows[0].title!!) {} }
+    fun `TC-UI-1 rename`() = compose.matchesLooks("rename-sheet", Look.everywhere, sheet = true) { RenameBody(rows[0].title!!) {} }
+
+    @Test
+    fun `TC-UI-1 add a link`() = compose.matchesLooks("add-link", Look.everywhere, sheet = true) {
+        AddLinkBody(SaveUiState.Saving, {}, {}, SaveActions({}, {}, {}, {}))
+    }
 
     private val done = SaveUiState.Done(rows[1], alreadySaved = false, firstEver = false, offline = false)
 
@@ -187,6 +207,25 @@ class Phase4PicturesTest {
 
     @Test
     fun `TC-UI-1 save sheet at night`() = overlay("save-done-dark", dark = true) { SaveOverlay(done, SaveActions({}, {}, {}, {})) }
+
+    @Test
+    fun `TC-UI-1 save sheet at large text`() = overlay("save-done-large_text", fontScale = Look.LARGE_TEXT.fontScale) { SaveOverlay(done, SaveActions({}, {}, {}, {})) }
+
+    @Test
+    fun `TC-UI-1 save sheet right to left`() = overlay("save-done-rtl", rtl = true) { SaveOverlay(done, SaveActions({}, {}, {}, {})) }
+
+    @Test
+    @Config(qualifiers = "+land")
+    fun `TC-UI-1 save sheet on its side at large text`() = overlay("save-landscape-large_text", fontScale = Look.LARGE_TEXT.fontScale) {
+        SaveOverlay(done, SaveActions({}, {}, {}, {}))
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-land")
+    fun `TC-UI-1 save sheet on a small landscape screen reaches Rename`() {
+        compose.setContent { ClipTiffinTheme(darkTheme = false, reducedMotion = true) { SaveOverlay(done, SaveActions({}, {}, {}, {})) } }
+        compose.onNode(hasText("Rename") and hasClickAction()).performScrollTo().assertIsDisplayed()
+    }
 
     @Test
     fun `TC-UI-1 save sheet for the first clip`() = overlay("save-first") {
@@ -206,11 +245,16 @@ class Phase4PicturesTest {
 
     /** Sheets and dialogs are windows of their own, so the whole screen is pictured. */
     @OptIn(ExperimentalRoborazziApi::class)
-    private fun overlay(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
+    private fun overlay(name: String, dark: Boolean = false, fontScale: Float = 1f, rtl: Boolean = false, content: @Composable () -> Unit) {
         compose.setContent {
-            ClipTiffinTheme(darkTheme = dark, reducedMotion = true) {
-                Box(Modifier.fillMaxSize().background(Color.Gray))
-                content()
+            DeviceConfigurationOverride(
+                DeviceConfigurationOverride.FontScale(fontScale) then
+                    DeviceConfigurationOverride.LayoutDirection(if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr),
+            ) {
+                ClipTiffinTheme(darkTheme = dark, reducedMotion = true) {
+                    Box(Modifier.fillMaxSize().background(Color.Gray))
+                    content()
+                }
             }
         }
         compose.waitForIdle()

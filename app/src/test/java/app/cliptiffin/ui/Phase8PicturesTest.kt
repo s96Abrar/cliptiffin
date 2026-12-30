@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.performScrollTo
 import app.cliptiffin.Look
 import app.cliptiffin.core.Platform
 import app.cliptiffin.core.TranscriptSource
@@ -17,6 +21,7 @@ import app.cliptiffin.matchesLooks
 import app.cliptiffin.transcript.Segment
 import app.cliptiffin.ui.search.SearchScreen
 import app.cliptiffin.ui.search.SearchUiState
+import app.cliptiffin.ui.theme.ClipTiffinTheme
 import app.cliptiffin.ui.transcript.AddTextBody
 import app.cliptiffin.ui.transcript.AddTextProblem
 import app.cliptiffin.ui.transcript.AddTextUiState
@@ -34,6 +39,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** The screens of phase 8: S-12, S-04 and S-08. */
 @RunWith(RobolectricTestRunner::class)
@@ -60,7 +66,21 @@ class Phase8PicturesTest {
     fun `TC-UI-1 S-12 step A`() = help("help-a", ServiceUiState.Explain, Look.everywhere)
 
     @Test
-    fun `TC-UI-1 S-12 step B at the start`() = help("help-b-start", key(KeyCheck.EMPTY, opened = false))
+    @Config(qualifiers = "w640dp-h360dp-land")
+    fun `TC-UI-1 S-12 step A on a small landscape screen reaches Not now`() {
+        compose.setContent {
+            ClipTiffinTheme(darkTheme = false, reducedMotion = true) { TextHelpBody(ServiceUiState.Explain, false, TextHelpActions(onPasteText = {})) }
+        }
+        // The button sits below the scrolling part of the sheet, so it is always shown: it is only checked to be on screen.
+        compose.onNode(hasText("Not now") and hasClickAction()).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "+land")
+    fun `TC-UI-1 S-12 step A on its side`() = help("help-a-landscape", ServiceUiState.Explain, listOf(Look.LARGE_TEXT))
+
+    @Test
+    fun `TC-UI-1 S-12 step B at the start`() = help("help-b-start", key(KeyCheck.EMPTY, opened = false), Look.everywhere)
 
     @Test
     fun `TC-UI-1 S-12 step B back from Groq`() = help("help-b-back", key(KeyCheck.EMPTY, opened = true, clipboard = true))
@@ -121,6 +141,12 @@ class Phase8PicturesTest {
     }
 
     @Test
+    @Config(qualifiers = "+land")
+    fun `TC-UI-1 reader on its side`() = compose.matchesLooks("reader-landscape", listOf(Look.LARGE_TEXT)) {
+        Box(Modifier.fillMaxSize()) { TranscriptScreen(reader(), actions) }
+    }
+
+    @Test
     fun `TC-UI-1 reader of a Facebook clip`() = compose.matchesLooks("reader-facebook", listOf(Look.LIGHT)) {
         Box(Modifier.fillMaxSize()) { TranscriptScreen(reader(row = Samples.ridge.copy(platform = Platform.FACEBOOK)), actions) }
     }
@@ -155,6 +181,10 @@ class Phase8PicturesTest {
     @Test
     fun `TC-UI-1 search with hits in a text, a title and an author`() =
         search("search", SearchUiState(query = "চা", hits = hits, hitsFor = "চা"), Look.everywhere)
+
+    @Test
+    @Config(qualifiers = "+land")
+    fun `TC-UI-1 search on its side`() = search("search-landscape", SearchUiState(query = "চা", hits = hits, hitsFor = "চা"), listOf(Look.LARGE_TEXT))
 
     @Test
     fun `TC-UI-1 search with recent searches`() =
