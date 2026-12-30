@@ -61,4 +61,9 @@ find app/build/outputs/connected_android_test_additional_output \( -name '*.png'
 ./gradlew :app:assemblePreview -PsmokeAbi=x86_64
 python3 scripts/smoke.py app/build/outputs/apk/preview/app-preview.apk app.cliptiffin.preview "$out/ui-screens" || status=1
 
+# Speed with a full library (TC-PERF-2, TC-PERF-3). Only the rehearsal takes the time for it.
+if [ "${DEVICE_JOB:-tests}" = rehearsal ]; then
+  python3 scripts/perf.py app/build/outputs/apk/preview/app-preview.apk app.cliptiffin.preview "$out/ui-screens" || status=1
+fi
+
 exit "$status"
