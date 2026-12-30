@@ -56,13 +56,26 @@ def janky(info: str) -> str:
     found = re.search(r"Janky frames: (\d+) \((\d+(?:\.\d+)?)%\)", info)
     if not found:
         raise SystemExit("FAIL: Android gave no count of slow frames")
-    return f"{found[1]} ({found[2]} %)"
+    # Where the time goes: the app's own thread, or the drawing, which has no graphics card here.
+    more = [f"{name.lower()} {value[1]}" for name in ("50th percentile", "90th percentile", "Number Slow UI thread", "Number Slow issue draw commands")
+            if (value := re.search(rf"^{name}: (\S+)", info, re.MULTILINE))]
+    total = re.search(r"Total frames rendered: (\d+)", info)
+    return ", ".join([f"{found[1]} of {total[1] if total else '?'} ({found[2]} %)", *more])
 
 
-def report(starts: list[int], frames: str) -> str:
+def scroll(package: str) -> str:
+    """Twenty swipes through the list that is open, and how its frames did."""
+    adb("shell", "dumpsys", "gfxinfo", package, "reset")
+    for _ in range(20):
+        adb("shell", "input", "swipe", "540", "1600", "540", "600", "100")
+    return janky(adb("shell", "dumpsys", "gfxinfo", package))
+
+
+def report(starts: list[int], frames: str, android: str) -> str:
     return (f"Minified app, {CLIPS} clips with {LINES} lines of text each, emulator\n"
             f"Cold start, {len(starts)} times: median {statistics.median(starts):.0f} ms, worst {max(starts)} ms\n"
-            f"Slow frames in the library: {frames}\n")
+            f"Slow frames in the library: {frames}\n"
+            f"Slow frames in Android's own settings, to compare: {android}\n")
 
 
 def import_library(file: str) -> None:
@@ -110,10 +123,9 @@ def main() -> None:
             starts.append(total_time(adb(*start)))
         wait_for("Search titles and text")
         picture(folder, "perf-library")
-        adb("shell", "dumpsys", "gfxinfo", package, "reset")
-        for _ in range(20):
-            adb("shell", "input", "swipe", "540", "1600", "540", "600", "100")
-        text = report(starts, janky(adb("shell", "dumpsys", "gfxinfo", package)))
+        frames = scroll(package)
+        adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
+        text = report(starts, frames, scroll("com.android.settings"))
         (folder / "perf-minified.txt").write_text(text, encoding="utf-8")
         print(text, end="")
     except BaseException:

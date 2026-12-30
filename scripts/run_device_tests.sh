@@ -26,7 +26,20 @@ mkdir -p "$out/ui-screens"
 # From here on a failure belongs to the app or the tests, not to the emulator, so CI doesn't try again.
 touch "$out/started"
 
-if [ "${DEVICE_JOB:-tests}" = rehearsal ]; then exec scripts/run_rehearsal.sh "$out/ui-screens"; fi
+# An emulator once hung for 16 minutes while it closed, after everything had passed, and the job was cut off.
+# On CI it gets a minute to close and is then ended. Elsewhere it may be somebody's own emulator.
+# shellcheck disable=SC2329  # the trap calls it
+end_emulator() {
+  if [ -n "${CI:-}" ]; then
+    setsid nohup bash -c 'sleep 60; pkill -9 qemu-system; pkill -9 netsimd' >/dev/null 2>&1 </dev/null &
+  fi
+}
+trap end_emulator EXIT
+
+if [ "${DEVICE_JOB:-tests}" = rehearsal ]; then
+  scripts/run_rehearsal.sh "$out/ui-screens"
+  exit
+fi
 
 # Says which test hangs, and what the app's threads wait for. Without it the job only runs out of time.
 hang_report() {

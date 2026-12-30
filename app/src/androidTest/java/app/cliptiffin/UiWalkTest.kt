@@ -162,6 +162,11 @@ class UiWalkTest {
             assertThat(compose.onNode(quality).fetchSemanticsNode().positionInRoot.y).isLessThan(before / 2)
             savePhoneScreenshot("walk-11b-settings-scrolled")
             compose.assertNothingBehindClock()
+            // Back to the top, not as an action of the test: those check the page first, and where this scroll ends a row
+            // can stand 16 pixels high at the lower edge, with its words out of sight.
+            val page = compose.onNode(hasScrollAction()).fetchSemanticsNode()
+            compose.runOnUiThread { checkNotNull(page.config[SemanticsActions.ScrollBy].action)(0f, -before) }
+            compose.waitForIdle()
             // Storage, the theme, the licences and the danger row: each opens, is looked at, and goes back.
             tapScrolled(clean.app.getString(R.string.store_title))
             compose.wait(hasText(clean.app.getString(R.string.store_largest)))
