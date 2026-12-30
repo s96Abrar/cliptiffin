@@ -1243,7 +1243,7 @@ Permissions: `INTERNET`, `ACCESS_NETWORK_STATE`, `FOREGROUND_SERVICE`, `FOREGROU
 
 An entry joins the file with the step that needs it: `ShareReceiverActivity` in P4.1, `POST_NOTIFICATIONS` in P6.5. All others are there from P1.4.
 
-Also checked: `allowBackup="false"`, `dataExtractionRules` present and shutting out everything, `usesCleartextTraffic="false"`, not debuggable, `SystemForegroundService` has type `dataSync`.
+Also checked: the intent filters of everything exported (key `filters` in the file), `allowBackup="false"`, `dataExtractionRules` present and shutting out everything, `usesCleartextTraffic="false"`, not debuggable, `SystemForegroundService` has type `dataSync`.
 
 ### 11.2 Rules
 - All `PendingIntent`s are immutable. FileProvider (`<applicationId>.files`, not exported) shows only `filesDir/media` and `cacheDir/export`.
