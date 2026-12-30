@@ -92,6 +92,10 @@ Do this once, on your own computer, when you decide to release. Not in a cloud s
    ```bash
    keytool -list -v -keystore release.p12 -alias cliptiffin | grep SHA256
    ```
+   Put this fingerprint, 64 characters in lower case without colons, into `config/release-certificate.txt` with the pull request of the first release. It is public. This prints it in that form:
+   ```bash
+   keytool -list -v -keystore release.p12 -alias cliptiffin | sed -n 's/.*SHA256: //p' | head -1 | tr -d ':' | tr 'A-F' 'a-f'
+   ```
 3. Keep two copies of `release.p12` and the password, in two places, for example a password manager and a USB stick. **If the key is lost, the installed app can never be updated.** Everyone must then export, remove, install and import.
 4. On GitHub: **Settings → Environments → New environment**, name `release`.
    - **Required reviewers:** yourself.
@@ -113,7 +117,7 @@ Required reviewers need a public repository, or a paid plan for a private one. W
 
 | Job | Does | Has the key |
 |---|---|---|
-| `verify` | The tag is on `main`; tag, `version.txt` and changelog agree; `check`, `release-build` and `device` were green for this commit; the certificate list is at most 90 days old | No |
+| `verify` | The tag is on `main`; tag, `version.txt` and changelog agree; `check`, `release-build` and `device` were green for this commit; the certificate list is at most 90 days old; `config/release-certificate.txt` is there | No |
 | `build` | Builds the unsigned APK without a restored cache | No |
 | `sign` | Runs in the environment `release`, after your approval. Reads `RELEASE_READY`; without `yes` it stops with "Release key not set up". Signs with `apksigner`, checks the fingerprint, writes `SHA256SUMS`, makes a **draft** release with the APK, the sums and the mapping file | Yes |
 
