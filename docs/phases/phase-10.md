@@ -183,6 +183,8 @@ For the last one, in `app/build.gradle.kts`, `release`: `abiFilters += previewAb
 
 Then the composite action with `env: DEVICE_JOB: rehearsal`. First lines of `run_device_tests.sh` after `started` was written: `if [ "${DEVICE_JOB:-tests}" = rehearsal ]; then exec scripts/run_rehearsal.sh; fi`. That script runs C2, C3 and B4 one after the other, all of them even when one fails, and fails in the end if any did.
 
+**As built:** one script, `scripts/build_rehearsal.sh`, builds all three. `run_rehearsal.sh` calls `perf.py`; `run_device_tests.sh` hands over before its own tests. The parts that `smoke.py`, `perf.py` and `upgrade_test.py` share stand in `smoke.py`. The fence is checked again once the phone is online.
+
 ### C2. `scripts/upgrade_test.py` (TC-REL-2, fault 1 of the security report)
 Flight mode; helpers of `smoke.py`.
 1. Install `old.apk`, share the link, "Saved", end the first run, theme `Dark`, add a text as in B2.

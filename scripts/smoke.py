@@ -80,9 +80,15 @@ def fence(package: str) -> dict[str, str]:
         for tool in ("iptables", "ip6tables"):
             for rule in rules_of(uid):
                 root(tool, "-w", "-I", *rule)
-            if not re.search(rf"--uid-owner {uid}\b.*REJECT", root(tool, "-w", "-S", "OUTPUT")):
-                raise SystemExit("FAIL: the app is not fenced in, so it must not go online")
+    check_fence(apps)
     return apps
+
+
+def check_fence(apps: dict[str, str]) -> None:
+    for uid in apps.values():
+        for tool in ("iptables", "ip6tables"):
+            if not re.search(rf"--uid-owner {uid}\b.*REJECT", root(tool, "-w", "-S", "OUTPUT")):
+                raise SystemExit("FAIL: the app is not fenced in, so it must not be online")
 
 
 def close_up(apps: dict[str, str]) -> None:
@@ -208,8 +214,8 @@ def brightness(raw: bytes) -> int:
     return sum(raw[at:at + 3])
 
 
-def rest_of_the_app(package: str, folder: pathlib.Path) -> None:
-    """B2: a text by hand, search, export and the theme after a restart. Starts on the clip's page."""
+def add_text() -> None:
+    """Starts on the clip's page and ends where the text shows."""
     tap(wait_for(r'More options"'))
     tap(wait_for(r'Add text"'))
     tap(edit_text())
@@ -217,15 +223,28 @@ def rest_of_the_app(package: str, folder: pathlib.Path) -> None:
     time.sleep(1)
     tap(wait_for(r'Save text"'))
     wait_for("(?:Text on this phone|Added by you)")
-    picture(folder, "minified-6-text")
-    back_to_tabs()
-    tap(wait_for(r'Library"'))
 
-    # The index of the minified build.
+
+def search_text() -> None:
+    """Starts and ends on the tabs."""
+    tap(wait_for(r'Library"'))
     tap(wait_for("Search titles and text"))
     edit_text()
     adb("shell", "input", "text", "ricepudding")
     wait_for(r'[^"]*the ricepudding')
+
+
+def is_dark() -> bool:
+    return brightness(subprocess.run(["adb", "exec-out", "screencap"], capture_output=True, timeout=60).stdout) < 200
+
+
+def rest_of_the_app(package: str, folder: pathlib.Path) -> None:
+    """B2: a text by hand, search, export and the theme after a restart. Starts on the clip's page."""
+    add_text()
+    picture(folder, "minified-6-text")
+    back_to_tabs()
+    # The index of the minified build.
+    search_text()
     picture(folder, "minified-7-search")
     back_to_tabs()
 
@@ -247,8 +266,7 @@ def rest_of_the_app(package: str, folder: pathlib.Path) -> None:
     wait_for(r'Settings"')
     time.sleep(3)
     picture(folder, "minified-8-dark")
-    raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True, timeout=60).stdout
-    if brightness(raw) >= 200:
+    if not is_dark():
         raise SystemExit("FAIL: the dark theme is gone after a restart")
 
 
@@ -309,6 +327,36 @@ def picture(folder: pathlib.Path, name: str) -> None:
     (folder / f"{name}.png").write_bytes(done.stdout)
 
 
+def take_time(on: bool) -> None:
+    """The save sheet closes itself after a few seconds, and a slow emulator needs longer than that to be read once.
+
+    This is Android's own "time to take action", which the sheet respects."""
+    for kind in ("interactive", "non_interactive"):
+        name = f"accessibility_{kind}_ui_timeout_ms"
+        if on:
+            adb("shell", "settings", "put", "secure", name, "120000")
+        else:
+            adb("shell", "settings", "delete", "secure", name, check=False)
+
+
+def save_the_link(package: str, folder: pathlib.Path, name: str) -> None:
+    """Shares the link into a new app, ends its first run and leaves it on the tabs."""
+    take_time(True)
+    adb(
+        "shell", "am", "start", "-W", "-a", "android.intent.action.SEND", "-t", "text/plain",
+        "--es", "android.intent.extra.TEXT", LINK, "-n", f"{package}/app.cliptiffin.share.ShareReceiverActivity",
+    )
+    wait_for("Saved")
+    picture(folder, name)
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    adb("shell", "am", "start", "-W", "-n", f"{package}/app.cliptiffin.MainActivity")
+    # Either button ends the first run; "Start" is there when neither app is installed.
+    tap(wait_for(r"(?:Start|Paste a link instead)\""))
+    wait_for("(?:Library|Add a link)")
+    adb("shell", "input", "keyevent", "KEYCODE_BACK", check=False)
+    adb("shell", "am", "start", "-W", "-n", f"{package}/app.cliptiffin.MainActivity")
+
+
 def main() -> None:
     apk, package, folder = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3])
     folder.mkdir(parents=True, exist_ok=True)
@@ -320,23 +368,7 @@ def main() -> None:
         # Room for the whole run, so that no line is gone before the log is read.
         adb("logcat", "-G", "16M", check=False)
         adb("logcat", "-c")
-        # The save sheet closes itself after a few seconds, and a slow emulator needs longer than that to be read once.
-        # This is Android's own "time to take action", which the sheet respects.
-        for kind in ("interactive", "non_interactive"):
-            adb("shell", "settings", "put", "secure", f"accessibility_{kind}_ui_timeout_ms", "120000")
-        adb(
-            "shell", "am", "start", "-W", "-a", "android.intent.action.SEND", "-t", "text/plain",
-            "--es", "android.intent.extra.TEXT", LINK, "-n", f"{package}/app.cliptiffin.share.ShareReceiverActivity",
-        )
-        wait_for("Saved")
-        picture(folder, "minified-1-saved")
-        adb("shell", "input", "keyevent", "KEYCODE_BACK")
-        adb("shell", "am", "start", "-W", "-n", f"{package}/app.cliptiffin.MainActivity")
-        # Either button ends the first run; "Start" is there when neither app is installed.
-        tap(wait_for(r"(?:Start|Paste a link instead)\""))
-        wait_for("(?:Library|Add a link)")
-        adb("shell", "input", "keyevent", "KEYCODE_BACK", check=False)
-        adb("shell", "am", "start", "-W", "-n", f"{package}/app.cliptiffin.MainActivity")
+        save_the_link(package, folder, "minified-1-saved")
         tap(wait_for(r"Settings\""))
         wait_for("Storage and library")
         picture(folder, "minified-2-settings")
@@ -349,6 +381,8 @@ def main() -> None:
         fenced = fence(package)
         listen()
         go_online()
+        # Android rebuilds some of its own rules when the network comes. Ours must still be there before anything is tapped.
+        check_fence(fenced)
         download_without_internet(package, folder)
         check_names(os.environ.get("EMULATOR_TARGET", ""))
         rest_of_the_app(package, folder)
@@ -366,8 +400,7 @@ def main() -> None:
         print(why_it_ended(package))
         raise
     finally:
-        for kind in ("interactive", "non_interactive"):
-            adb("shell", "settings", "delete", "secure", f"accessibility_{kind}_ui_timeout_ms", check=False)
+        take_time(False)
         # Also when the fence was not finished: the apps are cleared and flight mode is never ended here.
         close_up(fenced)
 

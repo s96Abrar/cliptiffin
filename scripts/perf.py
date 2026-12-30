@@ -13,7 +13,7 @@ import sys
 import tempfile
 import time
 
-from smoke import adb, picture, reach, tap, wait_for
+from smoke import adb, picture, reach, take_time, tap, wait_for
 
 CLIPS = 1000
 LINES = 40
@@ -90,8 +90,7 @@ def main() -> None:
     try:
         adb("install", "-r", apk)
         adb("shell", "pm", "clear", package)
-        for kind in ("interactive", "non_interactive"):
-            adb("shell", "settings", "put", "secure", f"accessibility_{kind}_ui_timeout_ms", "120000")
+        take_time(True)
         with tempfile.TemporaryDirectory() as work:
             local = pathlib.Path(work) / NAME
             local.write_text(json.dumps(library()), encoding="utf-8")
@@ -121,8 +120,7 @@ def main() -> None:
         picture(folder, "perf-failed")
         raise
     finally:
-        for kind in ("interactive", "non_interactive"):
-            adb("shell", "settings", "delete", "secure", f"accessibility_{kind}_ui_timeout_ms", check=False)
+        take_time(False)
         adb("shell", "rm", "-f", f"/sdcard/Download/{NAME}", check=False)
         # Throws queued work away, so that nothing is left for a network to start.
         adb("shell", "pm", "clear", package, check=False)

@@ -37,9 +37,10 @@ val appVersionCode = providers.gradleProperty("versionCode").orNull?.toInt()
             "Install git and clone the full history (git fetch --unshallow), or pass -PversionCode=<number>.",
     )
 
-// GitHub's emulators are x86_64. -PsmokeAbi=x86_64 builds the preview app for them.
-val previewAbi = providers.gradleProperty("smokeAbi").getOrElse("arm64-v8a")
-require(previewAbi in setOf("arm64-v8a", "x86_64")) { "smokeAbi must be arm64-v8a or x86_64, not '$previewAbi'" }
+// GitHub's emulators are x86_64. -PsmokeAbi=x86_64 builds the preview and the release app for them.
+// scripts/check_release_apk.sh refuses a release app that isn't arm64.
+val phoneAbi = providers.gradleProperty("smokeAbi").getOrElse("arm64-v8a")
+require(phoneAbi in setOf("arm64-v8a", "x86_64")) { "smokeAbi must be arm64-v8a or x86_64, not '$phoneAbi'" }
 
 kotlin {
     jvmToolchain(21)
@@ -91,7 +92,7 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Always unsigned here. The owner's key is used only by the release workflow, without Gradle.
             signingConfig = null
-            ndk { abiFilters += "arm64-v8a" }
+            ndk { abiFilters += phoneAbi }
         }
         // The release build under another name, so it can be kept next to the real app.
         create("preview") {
@@ -101,7 +102,7 @@ android {
             signingConfig = signingConfigs.getByName("preview")
             ndk {
                 abiFilters.clear()
-                abiFilters += previewAbi
+                abiFilters += phoneAbi
             }
         }
     }

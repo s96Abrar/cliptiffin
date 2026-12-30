@@ -27,6 +27,7 @@ runs:
 
     # Built first, so that the compiler and the emulator don't compete.
     - name: Build the test apps
+      if: env.DEVICE_JOB != 'rehearsal' # it has built its own
       shell: bash
       run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
 
