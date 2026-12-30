@@ -22,9 +22,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.cliptiffin.R
@@ -42,21 +44,39 @@ internal val Slot.hasPill: Boolean
 
 /**
  * What a clip has on this phone (design brief section 3.2). Not buttons; the row is the target and says the same
- * to TalkBack. [progress] is read only while drawing.
+ * to TalkBack. [progress] is read only while drawing. [oneLine]: when their words don't fit side by side, all of them
+ * go without, and the symbols say what is there.
  */
 @Composable
-fun MediaPills(slots: List<Slot>, progress: (JobType) -> Int?, modifier: Modifier = Modifier) {
+fun MediaPills(slots: List<Slot>, progress: (JobType) -> Int?, modifier: Modifier = Modifier, oneLine: Boolean = false) {
+    val shown = slots.filter { it.hasPill }
+    if (oneLine) {
+        Layout(
+            listOf({ PillRow(shown, progress, words = true) }, { PillRow(shown, progress, words = false) }),
+            modifier.clearAndSetSemantics {},
+        ) { (worded, bare), constraints ->
+            val fits = worded.first().maxIntrinsicWidth(Constraints.Infinity) <= constraints.maxWidth
+            val row = (if (fits) worded else bare).first().measure(constraints.copy(minWidth = 0, minHeight = 0))
+            layout(row.width, row.height) { row.place(0, 0) }
+        }
+        return
+    }
     FlowRow(
         modifier.clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        slots.forEach { slot -> if (slot.hasPill) StoredPill(slot, progress) }
+        shown.forEach { StoredPill(it, progress) }
     }
 }
 
 @Composable
-fun StoredPill(slot: Slot, progress: (JobType) -> Int?, modifier: Modifier = Modifier) {
+private fun PillRow(slots: List<Slot>, progress: (JobType) -> Int?, words: Boolean) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { slots.forEach { StoredPill(it, progress, words = words) } }
+}
+
+@Composable
+fun StoredPill(slot: Slot, progress: (JobType) -> Int?, modifier: Modifier = Modifier, words: Boolean = true) {
     val clip = MaterialTheme.clipColors
     val colors = MaterialTheme.colorScheme
     val kind = kindName(slot.type)
@@ -83,16 +103,18 @@ fun StoredPill(slot: Slot, progress: (JobType) -> Int?, modifier: Modifier = Mod
             .clip(Corners.full)
             .then(background)
             .heightIn(min = Sizes.pill)
-            .padding(start = 8.dp, end = 12.dp),
+            .padding(start = if (words) 8.dp else 12.dp, end = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            painterResource(if (slot.status == SlotStatus.FAILED) R.drawable.ic_error else kindIcon(slot.type)),
+            // Without words the symbol has to say which of the three it is; that it failed, its colour and edge say.
+            painterResource(if (slot.status == SlotStatus.FAILED && words) R.drawable.ic_error else kindIcon(slot.type)),
             contentDescription = null,
             modifier = Modifier.size(Sizes.iconPill),
             tint = content,
         )
+        if (!words) return@Row
         val style = MaterialTheme.typography.labelMedium
         // False until the first percentage, then true: the only thing here that is composed again.
         val known by remember(slot.type) { derivedStateOf { currentProgress(slot.type) != null } }

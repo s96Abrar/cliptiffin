@@ -1,11 +1,6 @@
 package app.cliptiffin.ui.library
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,13 +9,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -83,24 +76,24 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.cliptiffin.R
-import app.cliptiffin.core.JobType
 import app.cliptiffin.core.WatchState
 import app.cliptiffin.data.ClipRow
 import app.cliptiffin.data.LibraryFilter
 import app.cliptiffin.data.LibraryTab
 import app.cliptiffin.ui.components.ClipIconButton
 import app.cliptiffin.ui.components.ClipRowItem
-import app.cliptiffin.ui.components.QuestionCard
 import app.cliptiffin.ui.components.ContinueCard
 import app.cliptiffin.ui.components.EmptyState
 import app.cliptiffin.ui.components.FadingRow
 import app.cliptiffin.ui.components.FinishedCard
 import app.cliptiffin.ui.components.MainButton
 import app.cliptiffin.ui.components.PlainButton
+import app.cliptiffin.ui.components.QuestionCard
 import app.cliptiffin.ui.components.ScreenTitle
 import app.cliptiffin.ui.components.SearchButton
 import app.cliptiffin.ui.components.StatusPill
 import app.cliptiffin.ui.components.TonalButton
+import app.cliptiffin.ui.components.cardHeight
 import app.cliptiffin.ui.components.clipTitle
 import app.cliptiffin.ui.components.picture
 import app.cliptiffin.ui.components.playable
@@ -391,7 +384,7 @@ private fun SwipeRow(row: ClipRow, selected: Boolean, selecting: Boolean, line: 
     SwipeToDismissBox(
         swipe,
         backgroundContent = { SwipeBackground(swipe) },
-        modifier = modifier,
+        modifier = modifier.padding(horizontal = Spacing.screenEdge, vertical = Spacing.inset),
         enableDismissFromStartToEnd = row.watchState != WatchState.WATCHED,
         gesturesEnabled = !selecting,
         onDismiss = { to ->
@@ -404,15 +397,13 @@ private fun SwipeRow(row: ClipRow, selected: Boolean, selecting: Boolean, line: 
         val picking by rememberUpdatedState(selecting)
         val watch = remember(actions) { { id: Long -> if (picking) actions.onSelect(id) else actions.onWatch(current) } }
         val open = remember(actions) { { id: Long -> if (picking) actions.onSelect(id) else actions.onOpen(current) } }
-        Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-            ClipRowItem(
-                row, line, watch, open, actions.onSelect,
-                // The job's id is in the row: the percentage is read by the bar while it draws.
-                progress = { _, type -> row.slots.firstOrNull { it.type == type }?.jobId?.let(percent) },
-                selected = selected,
-                actions = if (selecting) emptyList() else rowActions(row, actions),
-            )
-        }
+        ClipRowItem(
+            row, line, watch, open, actions.onSelect,
+            // The job's id is in the row: the percentage is read by the bar while it draws.
+            progress = { _, type -> row.slots.firstOrNull { it.type == type }?.jobId?.let(percent) },
+            selected = selected,
+            actions = if (selecting) emptyList() else rowActions(row, actions),
+        )
     }
 }
 
@@ -421,7 +412,7 @@ private fun RowScope.SwipeBackground(swipe: SwipeToDismissBoxState) {
     val watched = swipe.dismissDirection == SwipeToDismissBoxValue.StartToEnd
     if (swipe.dismissDirection == SwipeToDismissBoxValue.Settled) return
     Row(
-        Modifier.weight(1f).fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = Spacing.section).clearAndSetSemantics {},
+        Modifier.weight(1f).fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.largeIncreased).padding(horizontal = Spacing.section).clearAndSetSemantics {},
         Arrangement.spacedBy(Spacing.small, if (watched) Alignment.Start else Alignment.End),
         Alignment.CenterVertically,
     ) {
@@ -480,16 +471,8 @@ private fun Skeleton(modifier: Modifier) {
     LaunchedEffect(Unit) { delay(Durations.SKELETON_AFTER); late = true }
     if (!late) return
     val quiet = MaterialTheme.colorScheme.surfaceContainerHigh
-    Column(modifier.padding(horizontal = Spacing.screenEdge, vertical = Spacing.large).clearAndSetSemantics {}, Arrangement.spacedBy(Spacing.betweenRows)) {
-        repeat(3) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.large)) {
-                Box(Modifier.width(Sizes.rowPicture).aspectRatio(16f / 9f).background(quiet, MaterialTheme.shapes.medium))
-                Column(Modifier.weight(1f).padding(top = Spacing.inset), Arrangement.spacedBy(Spacing.small)) {
-                    Box(Modifier.fillMaxWidth(0.9f).height(Sizes.iconSmall).background(quiet, MaterialTheme.shapes.extraSmall))
-                    Box(Modifier.fillMaxWidth(0.5f).height(Spacing.item).background(quiet, MaterialTheme.shapes.extraSmall))
-                }
-            }
-        }
+    Column(modifier.padding(horizontal = Spacing.screenEdge, vertical = Spacing.small).clearAndSetSemantics {}, Arrangement.spacedBy(Spacing.small)) {
+        repeat(3) { Box(Modifier.fillMaxWidth().height(cardHeight()).background(quiet, MaterialTheme.shapes.largeIncreased)) }
     }
 }
 

@@ -137,6 +137,11 @@ data class ClipColors(
     val scrim: Color = Color(0x66000000),
     /** Behind the save sheet, so the other app stays in view. */
     val saveScrim: Color = Color(0x33000000),
+    /** Over the blurred page behind the floating bar. Its words stay readable over any picture (ThemeTest). */
+    val bar: Color,
+    /** The same bar where Android can't blur. */
+    val barSolid: Color,
+    val barShadow: Color,
 )
 
 val LightClipColors = ClipColors(
@@ -149,6 +154,9 @@ val LightClipColors = ClipColors(
     raised = Color(0xFFFFFFFF),
     snackbarAction = Color(0xFF363A43),
     storageAudio = Color(0xFF6E5000),
+    bar = Color(0xB8FFFFFF),
+    barSolid = Color(0xF5FFFFFF),
+    barShadow = Color(0x29101216),
 )
 
 val DarkClipColors = ClipColors(
@@ -161,6 +169,9 @@ val DarkClipColors = ClipColors(
     raised = Color(0xFF191C22),
     snackbarAction = Color(0xFFD3D7DE),
     storageAudio = Color(0xFF8A6C1A),
+    bar = Color(0xB8262A33),
+    barSolid = Color(0xF5262A33),
+    barShadow = Color(0x66000000),
 )
 
 val LocalClipColors = staticCompositionLocalOf { LightClipColors }

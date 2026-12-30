@@ -1,21 +1,15 @@
 package app.cliptiffin.ui.library
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -42,7 +36,6 @@ import app.cliptiffin.core.JobType
 import app.cliptiffin.ui.theme.LargeText
 import app.cliptiffin.ui.theme.Sizes
 import app.cliptiffin.ui.theme.Spacing
-import app.cliptiffin.ui.theme.clipColors
 
 class SelectionActions(
     val onGet: (JobType) -> Unit = {},
@@ -59,9 +52,8 @@ fun SelectionBar(one: Boolean, actions: SelectionActions, modifier: Modifier = M
     Row(
         modifier
             .fillMaxWidth()
-            .background(MaterialTheme.clipColors.raised)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-            .heightIn(min = Sizes.navigationBar),
+            .heightIn(min = Sizes.navigationBar)
+            .padding(horizontal = Spacing.small),
         Arrangement.SpaceAround,
         Alignment.CenterVertically,
     ) {

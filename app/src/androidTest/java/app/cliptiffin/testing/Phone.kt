@@ -9,10 +9,13 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onRoot
 import androidx.core.view.ViewCompat
@@ -109,6 +112,14 @@ fun ComposeTestRule.assertNothingBehindClock() {
     val pixels = onRoot().captureToImage().toPixelMap()
     val colours = buildSet { for (y in 0 until clock) for (x in 0 until pixels.width step 3) add(pixels[x, y]) }
     assertThat(colours).hasSize(1)
+}
+
+/** Every fourth pixel of a line through the bar at the bottom, between its symbols and its upper edge, as Android drew it. */
+fun ComposeTestRule.navigationBarPixels(): List<Int> {
+    val item = onNode(hasText("Library") and isSelectable()).fetchSemanticsNode().boundsInRoot
+    val pixels = onRoot().captureToImage().toPixelMap()
+    val line = (item.top + 3).toInt()
+    return (pixels.width / 8 until pixels.width * 7 / 8 step 4).map { pixels[it, line].toArgb() }
 }
 
 /** The whole screen with every window on it, also other apps', for ui-screens. */

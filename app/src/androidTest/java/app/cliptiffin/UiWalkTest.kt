@@ -28,10 +28,12 @@ import app.cliptiffin.testing.assertBelowClock
 import app.cliptiffin.testing.assertNothingBehindClock
 import app.cliptiffin.testing.goBack
 import app.cliptiffin.testing.goBackPastKeyboard
+import app.cliptiffin.testing.navigationBarPixels
 import app.cliptiffin.testing.savePhoneScreenshot
 import app.cliptiffin.testing.tapInOtherApp
 import app.cliptiffin.testing.wait
 import app.cliptiffin.testing.waitGone
+import app.cliptiffin.ui.nav.canBlurBehind
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -157,11 +159,14 @@ class UiWalkTest {
             // Not a swipe: one from the lower edge of the page would start on the navigation bar.
             val quality = hasText(clean.app.getString(R.string.set_quality)) and hasClickAction()
             val before = compose.onNode(quality).fetchSemanticsNode().positionInRoot.y
+            val barBefore = compose.navigationBarPixels()
             compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, before) }
             compose.waitForIdle()
             assertThat(compose.onNode(quality).fetchSemanticsNode().positionInRoot.y).isLessThan(before / 2)
             savePhoneScreenshot("walk-11b-settings-scrolled")
             compose.assertNothingBehindClock()
+            // The page is seen through the bar, and what is seen moves with the page. Without blur the bar is nearly solid.
+            if (canBlurBehind) assertThat(compose.navigationBarPixels()).isNotEqualTo(barBefore)
             // Back to the top, not as an action of the test: those check the page first, and where this scroll ends a row
             // can stand 16 pixels high at the lower edge, with its words out of sight.
             val page = compose.onNode(hasScrollAction()).fetchSemanticsNode()
