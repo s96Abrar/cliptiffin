@@ -156,7 +156,7 @@ class Rig {
 
     fun sharePage(id: Long, first: ShareKind? = null) = page(ShareViewModel(id, first, clips, media, jobs, shareOut, messages, moved, dispatchers, appScope))
 
-    fun storagePage() = page(StorageViewModel(media, settings, cleanup, deleted, messages, appScope))
+    fun storagePage() = page(StorageViewModel(media, transcripts, settings, cleanup, deleted, messages, appScope))
     val engine = FakeVideoEngine()
     val updater = FakeEngineUpdater()
     /** What "Delete everything" asked Android for, in order. */

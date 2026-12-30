@@ -152,6 +152,18 @@ class StorageScreenTest {
     }
 
     @Test
+    fun `TC-SET-3 the size of the text, with files and without, and not when there is none`() {
+        var state by mutableStateOf(StorageUiState(usage, listOf(plainFile), textBytes = 35_000))
+        compose.setContent { ClipTiffinTheme(darkTheme = false, reducedMotion = true) { StorageScreen(state, StorageActions()) } }
+        val line = hasText("Text, about 35 kB")
+        compose.onNode(line).assertIsDisplayed()
+        state = StorageUiState(usage, emptyList(), textBytes = 35_000)
+        compose.onNode(line).assertIsDisplayed()
+        state = StorageUiState(usage, listOf(plainFile))
+        compose.onNodeWithText(text(R.string.store_text, ""), substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun `TC-CLN-1 no audio, no word about audio`() {
         screen(StorageUiState(StorageUsage(videoBytes = 240_000_000, audioBytes = 0, freeBytes = 9_000_000_000), listOf(plainFile)))
         compose.onNodeWithText(text(R.string.store_video, ""), substring = true).assertIsDisplayed()

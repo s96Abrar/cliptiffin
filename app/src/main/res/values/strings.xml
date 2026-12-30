@@ -342,6 +342,8 @@
     <string name="store_title">Storage</string>
     <string name="store_video">Video %1$s</string>
     <string name="store_audio">Audio %1$s</string>
+    <!-- What the texts of all clips take. Worked out, not measured -->
+    <string name="store_text">Text, about %1$s</string>
     <string name="store_free">%1$s free on this phone</string>
     <plurals name="store_bulk">
         <item quantity="one">Remove files from %1$d watched clip</item>

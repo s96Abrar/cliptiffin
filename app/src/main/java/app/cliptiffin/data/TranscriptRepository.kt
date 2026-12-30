@@ -25,6 +25,9 @@ class TranscriptRepository(private val db: ClipTiffinDatabase, private val clock
         }
     }.distinctUntilChanged().flowOn(db.queryExecutor.asCoroutineDispatcher())
 
+    /** About what all texts take on the phone. */
+    fun bytes(): Flow<Long> = dao.bytes().distinctUntilChanged()
+
     /** The clip may be gone by now. Then nothing is stored. */
     suspend fun replace(clipId: Long, language: String?, source: TranscriptSource, segments: List<Segment>) = db.withTransaction {
         if (!db.clips().isThere(clipId)) return@withTransaction

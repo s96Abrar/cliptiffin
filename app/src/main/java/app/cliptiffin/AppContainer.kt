@@ -177,7 +177,7 @@ open class AppContainer(private val context: Context) {
         transfer, context.contentResolver, messages, clock, dispatchers, appScope, settingsRepository, mediaRepository, engine, engineUpdater, serviceKeys,
         queue = { downloadQueue.schedule() }, wiper = wiper,
     )
-    fun storageViewModel() = StorageViewModel(mediaRepository, settingsRepository, cleanup, deletedClips, messages, appScope)
+    fun storageViewModel() = StorageViewModel(mediaRepository, transcriptRepository, settingsRepository, cleanup, deletedClips, messages, appScope)
     fun licencesViewModel() = LicencesViewModel(licences)
 
     // --- Storage (phase 9) ---

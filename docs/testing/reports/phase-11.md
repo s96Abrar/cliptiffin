@@ -12,6 +12,7 @@ Date: 2026-12-30. Branch `phase-11-cards-bar-release`, pull request 16. Written 
 | Speed of the minified app with 1,000 clips, emulator without a graphics card | Cold start 976 ms in the middle, 1,167 ms at worst. Half of the library's frames within 101 ms; it was 89 ms before the blur. Android's own settings there: 150 ms. Says little about a phone |
 | `verify_release.sh` with `v1.0.0-rc.1` | Stops only at the missing fingerprint of the owner's key |
 | Certificate list | Good enough for a release until 2027-02-17 |
+| Size of the text (P11.6), beside a real database with invented words | 8 % and 6 % too low in Latin letters, 11 % too high in Bangla. 15,000 lines are added up in a few milliseconds on a computer |
 
 ## Faults found
 | # | Fault | How it was mended |

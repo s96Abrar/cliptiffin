@@ -120,14 +120,15 @@ fun StorageScreen(state: StorageUiState, actions: StorageActions, modifier: Modi
             // Nothing stored: no figure. One that is a moment behind the list would name a size that isn't there.
             item(span = FullLine) { Total(usage, showSize = files?.isEmpty() != true) }
             if (files == null) {
-                if (usage != null) item(span = FullLine) { Figures(usage) }
+                if (usage != null) item(span = FullLine) { Figures(usage, state.textBytes) }
                 if (late) items(LOADING_ROWS) { LoadingRow() }
             } else if (files.isEmpty()) {
                 item(span = FullLine) { EmptyState(stringResource(R.string.store_empty_title), body = stringResource(R.string.store_empty_body), edge = 0.dp) }
+                if (state.textBytes > 0) item(span = FullLine) { TextFigure(state.textBytes, Modifier.padding(top = Spacing.item)) }
                 // Nothing is stored, but the rule may still be on: the switch stays, so that it can be switched off.
                 if (state.rule != CleanupRule.OFF) automatic(state.rule, actions.onAutomatic)
             } else {
-                if (usage != null) item(span = FullLine) { Figures(usage) }
+                if (usage != null) item(span = FullLine) { Figures(usage, state.textBytes) }
                 state.failed?.let { code ->
                     item(span = FullLine) {
                         Notice(
@@ -321,7 +322,7 @@ private fun Total(usage: StorageUsage?, showSize: Boolean) {
 
 /** The bar of video, audio and free space, then the three figures in words. */
 @Composable
-private fun Figures(usage: StorageUsage) {
+private fun Figures(usage: StorageUsage, textBytes: Long) {
     val colors = MaterialTheme.clipColors
     val free = MaterialTheme.colorScheme.surfaceContainerHighest
     val video = usage.videoBytes
@@ -340,8 +341,18 @@ private fun Figures(usage: StorageUsage) {
         // A figure for a kind that is not stored would only say "0 B": the line is left out.
         if (video > 0) Figure(colors.stored, stringResource(R.string.store_video, fileSize(video)))
         if (audio > 0) Figure(colors.storageAudio, stringResource(R.string.store_audio, fileSize(audio)))
+        TextFigure(textBytes)
         Text(stringResource(R.string.store_free, fileSize(usage.freeBytes)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** The texts, far too small for a part of the bar, so without a dot. */
+@Composable
+private fun TextFigure(bytes: Long, modifier: Modifier = Modifier) {
+    if (bytes > 0) Text(
+        stringResource(R.string.store_text, fileSize(bytes)), modifier,
+        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** A figure of the bar, with a dot of its colour. The dot says nothing to TalkBack: the words say it all. */

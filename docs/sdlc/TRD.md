@@ -690,6 +690,7 @@ class TranscriptRepository(db: ClipTiffinDatabase, clock: Clock) {
     fun transcript(clipId: Long): Flow<TranscriptView?>
     suspend fun replace(clipId: Long, language: String?, source: TranscriptSource, segments: List<Segment>)
     suspend fun remove(clipId: Long)
+    fun bytes(): Flow<Long>                                             // about what all texts take, worked out from their length; for S-14
 }
 data class TranscriptView(val language: String?, val source: TranscriptSource, val segments: List<Segment>)
 class SearchRepository(db: ClipTiffinDatabase) {
