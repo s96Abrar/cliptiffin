@@ -26,12 +26,13 @@ mkdir -p "$out/ui-screens"
 # From here on a failure belongs to the app or the tests, not to the emulator, so CI doesn't try again.
 touch "$out/started"
 
-# An emulator once hung for 16 minutes while it closed, after everything had passed, and the job was cut off.
+# The API 29 emulator can leave its crash reporter behind, which keeps the output open: the job then waits until it is
+# cut off, although everything has passed.
 # On CI it gets a minute to close and is then ended. Elsewhere it may be somebody's own emulator.
 # shellcheck disable=SC2329  # the trap calls it
 end_emulator() {
   if [ -n "${CI:-}" ]; then
-    setsid nohup bash -c 'sleep 60; pkill -9 qemu-system; pkill -9 netsimd' >/dev/null 2>&1 </dev/null &
+    setsid nohup bash -c 'sleep 60; pkill -9 qemu-system; pkill -9 netsimd; pkill -9 crashpad' >/dev/null 2>&1 </dev/null &
   fi
 }
 trap end_emulator EXIT

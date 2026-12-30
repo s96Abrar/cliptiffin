@@ -1,6 +1,6 @@
 # Lifecycle status: ClipTiffin 1.0 (native Android, no backend)
 
-Updated: 2026-12-30   Phase: 10 prepared   Next step: build phase 10 (no release)
+Updated: 2026-12-30   Phase: 10 finished   Next step: the owner checks (`docs/testing/owner-checks.md`). A release only when the owner decides on one
 
 **Nothing is released.** There is no tag and no release key. A test app comes from the "Preview APK" workflow.
 
@@ -13,7 +13,7 @@ Updated: 2026-12-30   Phase: 10 prepared   Next step: build phase 10 (no release
 | Licences | 0.4; made by a script from what is shipped. Some sources couldn't be reached and are listed there | `docs/legal/licences.md` |
 | Test plan and fixtures | 0.3; fixtures checked by script | `docs/testing/` |
 | Release plan | 0.3 | `docs/release/release-plan.md` |
-| Code | In progress, see the phases below | `app/` |
+| Code | All ten phases built; preview app only | `app/` |
 
 ## Phases
 | Phase | Prepared | Built | Tested | Merged |
@@ -27,7 +27,7 @@ Updated: 2026-12-30   Phase: 10 prepared   Next step: build phase 10 (no release
 | 7 Watch and share | done | done | [report](../testing/reports/phase-7.md) | with its pull request |
 | 8 Transcripts | done | done | [report](../testing/reports/phase-8.md) | with its pull request |
 | 9 Storage and settings | done | done | [report](../testing/reports/phase-9.md) | with its pull request |
-| 10 Hardening | done; security review done | – | – | – |
+| 10 Hardening | done; security review done | done | [report](../testing/reports/phase-10.md) | with its pull request |
 
 ## Decided on 2026-12-28
 | # | Decision |

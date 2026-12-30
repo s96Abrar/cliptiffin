@@ -54,27 +54,27 @@ None of level High or above was found by reading. **All eight were fixed after t
 - *Another quality puts a job at the back of the queue:* it is a new request, and with one download at a time the order seldom matters.
 - *Undo gives "Watched" a new date:* the file is then kept seven days longer, never shorter. A change would touch TRD §5.
 - *A phone that stays full and has nothing to remove* still can't note the date; the button on the storage page works.
-- *About 57 sizes stand in screens instead of the theme:* moving them changes no pixel and risks some. Rule from now on: "A size that two files need goes to `ui/theme`; one that belongs to a single component may stand there with a name." (Not yet in `agent-rules.md`, fault 3.)
+- *About 57 sizes stand in screens instead of the theme:* moving them changes no pixel and risks some. Rule from now on: "A size that two files need goes to `ui/theme`; one that belongs to a single component may stand there with a name."
 - *`TC-SRCH-3` failed once:* the test tool reports an exception of an earlier test's left-over coroutine in the next test. The culprit was not named then. CI keeps `check-reports` of a red run; its "Suppressed" lines name the class. Mend it when that happens, never by running the test again.
 - Bengali and Arabic marks after a link, and a name or port in a link, were fixed in P10.4.
 
 ## Emulator and rehearsal
-*To be filled in by the orchestrator* from the GitHub runs.
+From the GitHub runs, filled in by the orchestrator.
 
 | Run | Result |
 |---|---|
-| `check`, `release-build`, `device` on the final commit | to be filled in by the orchestrator |
-| `device-extra`: API 29 (here TC-SEC-5 is judged: names asked for) | to be filled in by the orchestrator |
-| `device-extra`: 16 KB pages | to be filled in by the orchestrator |
-| `device-extra`: rehearsal (update, signed release app, speed) | to be filled in by the orchestrator |
-| Cold start, ten times: median and worst (B4) | to be filled in by the orchestrator |
-| Slow frames in the library with 1,000 clips (B4) | to be filled in by the orchestrator |
-| Share → "Saved" (`perf-share.txt`, TC-PERF-1) | to be filled in by the orchestrator |
-| Real screens looked at, among them `walk-11b-settings-scrolled` | to be filled in by the orchestrator |
-| After the runs: no tag, no release | to be filled in by the orchestrator |
+| `check`, `release-build`, `device` on the final commit | Green on `9d0bc97`, the last commit that changed code or tests. The first `check` stopped before any test, because Maven Central refused a download (429); the second try passed. After that only the end of `run_device_tests.sh` and documents changed; those runs are on pull request 15 |
+| `device-extra`: API 29 (here TC-SEC-5 is judged: names asked for) | 37 device tests and the smoke test passed on `c6e95a9` and `9d0bc97`; 3 names asked for, all allowed. Both jobs were then cut off at 30 minutes: the emulator left its crash reporter running, and the job waited for it. The script now ends it |
+| `device-extra`: 16 KB pages | Green |
+| `device-extra`: rehearsal (update, signed release app, speed) | Green. Update from 0.1.0-99: clip, text, search and dark theme kept. An open sheet was not tried, because the old app keeps no names. Release app signed with a key that was thrown away |
+| Cold start, ten times: median and worst (B4) | 938 and 1,096 ms; on `9d0bc97` 1,228 and 1,344 ms (target for the owner's phone: 1.5 s) |
+| Slow frames in the library with 1,000 clips (B4) | 98 of 108 (90.7 %), half of them within 89 ms. **Far from the 5 % of TC-PERF-3, but not proof of a slow list:** Android's own settings on the same emulator, which draws without a graphics card, had 79 of 81 (97.5 %) and 150 ms. The app's own thread was slow in 72 of 108 frames, against 44 of 81. Reading the list found nothing to mend: stable keys, reused rows, texts worked out once. Only the owner's phone can decide it (owner check) |
+| Share → "Saved" (`perf-share.txt`, TC-PERF-1) | 19 of 20 within 1,907 and 2,474 ms in two runs. **Target of 1 s missed** on the emulator, with the debug app. To be judged on the owner's phone |
+| Real screens looked at, among them `walk-11b-settings-scrolled` | Yes: the walk, the minified app, the update and the library with 1,000 clips. Nothing shows through behind the clock. Nothing to correct |
+| After the runs: no tag, no release | 0 tags, 0 releases |
 
 ## Not tested
-- Everything that needs an emulator: `smoke.py`, `perf.py`, `upgrade_test.py`, the walk, `rehearse_release.sh`. They were read, not run.
+- By the tester: everything that needs an emulator. It ran on GitHub, see above.
 - `release.yml`, `verify_release.sh` past the changelog, and `sign_release.sh`: they need a tag and the owner's key.
 - TC-SEC-5 covers the first host of what the run does. A clip picture is never fetched (no details answer), and no engine update is forced. It does not show where yt-dlp goes after an answer. Names asked as other record types than A and AAAA are not read.
 - TC-PERF-3 during a download, and the time of a search on a phone: not measured.
