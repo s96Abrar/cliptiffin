@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -27,6 +28,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TileMode
@@ -37,6 +39,7 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import app.cliptiffin.ui.theme.Corners
@@ -75,9 +78,16 @@ internal fun Modifier.behindBar(behind: BehindBar): Modifier {
 /** A round bar that floats over the page: the page shows through it, blurred. Where Android can't blur, hardly at all. */
 @Composable
 internal fun FloatingBar(behind: BehindBar, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val page = MaterialTheme.colorScheme.background
     Box(
         modifier
             .fillMaxWidth()
+            // Below the bar the page fades away: no words behind the phone's own buttons, and no slice of a row
+            // that a finger or a screen reader could still reach.
+            .background(Brush.verticalGradient(0.3f to page.copy(alpha = 0f), 1f to page))
+            // A group counts as covering what lies behind it; without buttons to choose from it says nothing itself.
+            .selectableGroup()
+            .pointerInput(Unit) {}
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
             .padding(start = Spacing.screenEdge, top = Spacing.small, end = Spacing.screenEdge, bottom = Spacing.small),
         Alignment.Center,
