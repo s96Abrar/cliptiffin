@@ -116,7 +116,9 @@ Use `lightColorScheme(...)` and `darkColorScheme(...)` with **every** parameter 
 | workingFill | `#FFE9AD` | `#4D3D12` | Working |
 | workingSupport | `#4D3B00` | `#D3D7DE` | Second line while working |
 | workingEdge | `#6E5000` | `#FFC83D` | Line and wave |
-| raised | `#FFFFFF` | `#191C22` | Search field, list groups, sheets, navigation bar, empty compartments |
+| raised | `#FFFFFF` | `#191C22` | Search field, cards of the library, list groups, sheets, empty compartments |
+| bar | `#FFFFFF` 72 % | `#262A33` 72 % | Over the blurred page, in the floating bar |
+| barSolid | `#FFFFFF` 96 % | `#262A33` 96 % | The floating bar before Android 12L, which has no blur that follows the page |
 | snackbarAction | `#363A43` | `#D3D7DE` | Behind the snackbar action |
 | storageAudio | `#6E5000` | `#8A6C1A` | Audio part of the storage bar |
 | onPicture | `#FFFFFF` | `#FFFFFF` | Text and icons on pictures |
@@ -238,7 +240,7 @@ textDirection = TextDirection.Content
 No shadows. Depth comes from surface tone. Pictures have a 1 dp inner border, `onSurface` at 8 %.
 
 ### 5.3 Space
-4 dp grid. Screen edge 16; sheet edge 20; text beside a heading or group is inset another 4. Between rows on S-01 20; picture to text 16; inside list items 14 × 16; between groups 20; heading to its group 8; between stacked buttons 8. Lists end with 24 dp plus the bottom inset.
+4 dp grid. Screen edge 16; sheet edge 20; text beside a heading or group is inset another 4. Between cards on S-01 8; inside list items 14 × 16; between groups 20; heading to its group 8; between stacked buttons 8. Lists end with 24 dp plus the bottom inset.
 
 ### 5.4 Icons
 Material Symbols **Rounded**, weight 400, grade 0, optical size 24, downloaded as vector drawables named `ic_<symbol>`; no icon library. "Filled" means the FILL 1 version, named `ic_<symbol>_filled`.
@@ -311,22 +313,22 @@ Material Symbols **Rounded**, weight 400, grade 0, optical size 24, downloaded a
 | `MainButton` | Min height 56 dp, full width, corner full, `titleMedium`, icon 20 dp. *Ink*: `primary`. *Stored*: `stored`. Pressed: 10 % state layer. Disabled: `onSurface` at 12 % with text at 38 %. Text wraps to two lines, never a fixed height. `InkButton` is the same at 48 dp, for the answer "yes" beside a text button |
 | `TonalButton`, `TextButton` | Min height 48 dp, `labelLarge`. Tonal: `secondaryContainer`. Text button: `onSurface`, no container; in code it is `PlainButton`, because Material has a `TextButton` too. Small tonal (inside list items): 40 dp high with a 48 dp target |
 | `RemoveButton` | Min height 64 dp, corner 20, `errorContainer`, icon and two lines of text at the start |
-| `ClipPicture` | Landscape 16:9, portrait 4:5 in rows, `ContentScale.Crop`. In a landscape frame, a portrait picture is shown whole on its own blurred copy (`Modifier.blur(14.dp)`, black 40 %). Below Android 12, use the clip's average colour instead of the blur. **States:** loading and missing = `surfaceContainerHigh` tile with `smart_display` 24 dp and the site's name in `labelSmall`, `onSurfaceVariant`. Never an empty grey box |
+| `ClipPicture` | `ContentScale.Crop`. In a frame of the other shape, a picture is shown whole on its own blurred copy (`Modifier.blur(14.dp)`, black 40 %). Below Android 12, use the clip's average colour instead of the blur. **States:** loading and missing = `surfaceContainerHigh` tile with `smart_display` 24 dp and the site's name in `labelSmall`, `onSurfaceVariant`. Never an empty grey box |
 | Length chip | Bottom end, 6 dp in; `pictureChip`, `labelSmall` 600, corner 6, padding 6 |
 | Play disc | 32 dp, bottom start, 6 dp in; `pictureChip` with a 20 dp `play_arrow`. Only when the video or audio is stored |
-| `ClipRow` | Picture 120 dp wide (68 or 150 high), then title (2 lines), author, "Site, saved when" or "Opened in …", then pills 10 dp below. Row height follows content. Picture and row are separate touch targets. **States:** normal, details pending, no details, selected (24 dp check disc top start of the picture, `secondaryContainer` behind the row, corner 20), swiping |
+| `ClipRow` | A card, `raised`, corner 20. **All cards are equally high:** three lines of title, two small lines and a line of pills, at the phone's text size. Picture 124 dp wide over the full height, also for a landscape picture. Title at the top (up to 3 lines); author, "Site, saved when" or "Opened in …" and the pills at the lower edge. When the pills don't fit side by side, they lose their words and keep their symbols. From 150 % text: picture 16:9 above the words, title up to 4 lines, and the card is as high as its words need. Picture and card are separate touch targets. **States:** normal, details pending, no details, selected (24 dp check disc top start of the picture, `surfaceContainerHighest`), swiping |
 | `SearchField` | 52 dp, full, `raised`, `bodyLarge` |
 | `StatusPill` | 40 dp high in a 48 dp target, 16 dp padding, `titleSmall`. Off `surfaceContainerHigh`; on `primary`. Count in the same colour at 80 % |
 | `ChoiceGroup` | Connected `ToggleButton`s, 48 dp, 2 dp apart, inner corners 8, outer 24; selected is `primary` and fully round. `fontScale` ≥ 1.3, or a label that doesn't fit: full-width radio rows, 56 dp |
 | `ListGroup` | `SegmentedListItem`s 2 dp apart on `raised`, outer corners 20, inner 4, min height 64 |
-| Navigation | `ShortNavigationBar`, 64 dp plus inset, `raised`, three items, icon above label. Selected: filled icon, bold label, `secondaryContainer` pill |
+| Navigation | `ShortNavigationBar` in a `FloatingBar`: 64 dp high, fully round, at most 480 dp wide, 16 dp from the sides and 8 dp above the inset. The page runs on behind it and shows through, blurred by 20 dp under `bar`; edge 1 dp, soft shadow outside only. Three items, icon above label, all in `onSurface`, because grey would be hard to read over a dark picture. Selected: filled icon, bold label, `secondaryContainer` pill |
 | `Notice` | Neutral message on S-03: `surfaceContainerHigh`, corner 20, padding 16, title `titleMedium`, body `bodyMedium`, text buttons below. Never red |
 | Snackbar | `inverseSurface`, corner 16, action in a 40 dp pill of `snackbarAction`. 4 s; with Undo 10 s. Use `calculateRecommendedTimeoutMillis`. Sits 8 dp above the navigation bar |
 | Sheet | `ModalBottomSheet`, `raised`, max width 640 dp, content scrolls, buttons stay above the keyboard (`imePadding`) |
 | Dialog | `surfaceContainerHigh`, corner 28. The button that removes something is a `TextButton` in `error`; Cancel comes first |
 | Menu | `surfaceContainer`, corner 16, 48 dp items |
 | Text field | Outlined, corner 16, 2 dp `outline`, `primary` when focused, `error` with text below when wrong |
-| Skeleton | Three `ClipRow` shapes in `surfaceContainerHigh`, no animation |
+| Skeleton | Three card shapes in `surfaceContainerHigh`, no animation |
 
 ## 7. Errors
 Keys: `err_<code in lower case>_title`, `_body`, `_short`. `%1$s` is the site's name unless noted. The short form is the compartment's second line and the TalkBack reason. Buttons use the action keys in §8.1.
@@ -698,14 +700,14 @@ Sizes are for a 412 dp wide phone. All screens: edge to edge, `contentPadding` f
 Order from the top: title `headlineLarge` with **Add** (48 dp) at the end → search field → status pills with the filter button pinned at the end → finished card, if any → **Continue** row → clips. Title and search scroll away (`enterAlwaysScrollBehavior`); the pills stay.
 
 - **Pills:** Not watched, Watching, Watched, All. Horizontal scroll with a 28 dp fade before the filter button. The first two show counts. The selected pill scrolls into view.
-- **Continue** (Not watched tab only, hidden when empty): up to five Watching clips, newest activity first. Cards 160 × 90 dp, corner 16, 12 dp apart, title on one line, then "Opened in another app" (when stored) or "Opened in Facebook". Tapping the picture plays or opens; tapping the text opens S-03.
+- **Continue** (Not watched tab only, hidden when empty): up to five Watching clips, newest activity first. Cards 160 dp wide, up to 240 with the text size, `raised`, corner 16, 12 dp apart: picture 16:9, title on two lines, then "Opened in another app" (when stored) or "Opened in Facebook". Tapping the picture plays or opens; tapping the text opens S-03.
 - **Row:** tapping the picture plays the stored copy, else opens the original app. Tapping elsewhere opens S-03. Swipe towards the end marks watched, towards the start deletes; both with Undo. Swipe background `surfaceContainerHigh` with icon and word, threshold 35 % of the width.
 - **Filter button:** opens "Show and sort". When something is set, the button shows a count badge (`primary`), and removable chips appear under the pills. Sorting shows a chip only when it isn't Newest first.
 - **Pull down** tries missing details again. The app also does this by itself when it opens online.
 
 | State | What shows |
 |---|---|
-| Loading | Nothing for 300 ms, then three skeleton rows |
+| Loading | Nothing for 300 ms, then three grey cards |
 | New clip, details pending | Site tile; as title the words that came with the link, else "Facebook reel"; "Getting the title…". Fades to the real thing |
 | Details not available | Site tile, the words that came with the link, else `title_fallback`. **Rename** is first in the menu |
 | Offline | No banner. New clips say "Details when you’re online" |
@@ -716,7 +718,7 @@ Order from the top: title `headlineLarge` with **Add** (48 dp) at the end → se
 | Finished card | `surfaceContainerHigh`, corner 20, padding 16: picture 48 dp, "Finished watching?", clip title on one line, **Watched** (ink) and **Not yet** (text), both 48 dp. First list item on every tab. Asked only after 20 s or more away; stays until answered, up to 7 days, and survives a restart. After Watched: "Marked as watched", Undo |
 | Clean-up offer | Same card shape, once, after the first downloaded clip becomes Watched: `offer_title`, `offer_body`, **Turn on**, **No thanks** |
 
-**Selecting several.** Long press selects a row and opens selection; more taps add rows. The title row becomes close, "3 selected", **Select all**. A bar replaces the navigation bar (same height, `raised`): Get video, Get audio, Watched, Delete, More, each icon over label. More: Copy link, Share and Rename, only with one clip selected. Back or close ends it. **Get video** uses the quality in Settings (720p and Better if none was chosen yet) and never asks. Then: "5 videos added to downloads", **See**; if some were there already, add `snack_already_here` as a second sentence.
+**Selecting several.** Long press selects a row and opens selection; more taps add rows. The title row becomes close, "3 selected", **Select all**. A bar of the same kind replaces the navigation bar: Get video, Get audio, Watched, Delete, More, each icon over label. More: Copy link, Share and Rename, only with one clip selected. Back or close ends it. **Get video** uses the quality in Settings (720p and Better if none was chosen yet) and never asks. Then: "5 videos added to downloads", **See**; if some were there already, add `snack_already_here` as a second sentence.
 
 ### S-02 Save sheet
 Opens over the other app with a 20 % scrim, so the feed stays in view. Content: 32 dp ink circle with the tick being drawn, "Saved" in `titleLarge` → 18 dp → picture 80 dp wide (80 × 45 or 80 × 100), title (2 lines), author, site → 22 dp → **Rename** or **Add a name** at the start, **Done** (text) and **Open** (tonal) at the end.

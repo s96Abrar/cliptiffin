@@ -1,6 +1,6 @@
 # Lifecycle status: ClipTiffin 1.0 (native Android, no backend)
 
-Updated: 2026-12-30   Phase: 10 finished   Next step: the owner checks (`docs/testing/owner-checks.md`). A release only when the owner decides on one
+Updated: 2026-12-30   Phase: 11 finished   Next step: the owner makes the release key and the tag (`docs/release/release-plan.md` §7 and §9)
 
 **Nothing is released.** There is no tag and no release key. A test app comes from the "Preview APK" workflow.
 
@@ -13,7 +13,7 @@ Updated: 2026-12-30   Phase: 10 finished   Next step: the owner checks (`docs/te
 | Licences | 0.4; made by a script from what is shipped. Some sources couldn't be reached and are listed there | `docs/legal/licences.md` |
 | Test plan and fixtures | 0.3; fixtures checked by script | `docs/testing/` |
 | Release plan | 0.3 | `docs/release/release-plan.md` |
-| Code | All ten phases built; preview app only | `app/` |
+| Code | All eleven phases built; preview app only | `app/` |
 
 ## Phases
 | Phase | Prepared | Built | Tested | Merged |
@@ -28,6 +28,7 @@ Updated: 2026-12-30   Phase: 10 finished   Next step: the owner checks (`docs/te
 | 8 Transcripts | done | done | [report](../testing/reports/phase-8.md) | with its pull request |
 | 9 Storage and settings | done | done | [report](../testing/reports/phase-9.md) | with its pull request |
 | 10 Hardening | done; security review done | done | [report](../testing/reports/phase-10.md) | with its pull request |
+| 11 Cards, floating bar, 1.0.0-rc.1 prepared | done | done | [report](../testing/reports/phase-11.md) | with its pull request |
 
 ## Decided on 2026-12-28
 | # | Decision |
@@ -46,6 +47,12 @@ The rulings on the critique, and their reasons, are in `critique-review.md`. Tec
 | # | Decision |
 |---|---|
 | D-12 | No player and no play controls in the app. Stored files open in the phone's player (VLC or the system's). The player built in phase 7 was removed |
+
+## Decided on 2026-12-30
+| # | Decision |
+|---|---|
+| D-13 | The library shows cards of one size, and the bar at the bottom floats and shows the page blurred |
+| D-14 | A release is prepared. The key and the tag are made by the owner |
 
 ## Decided when the owner created the repository
 | # | Decision |

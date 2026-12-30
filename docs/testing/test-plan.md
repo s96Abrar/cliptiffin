@@ -247,6 +247,8 @@ A real capture may be added only after cleaning it as in TRD §11.2, from a publ
 | TC-UI-3 | UX-1 | Both colour schemes | No role is purple (brief §4) | JVM |
 | TC-UI-4 | UX-1 | Animator scale 0 | No movement; same end result | JVM |
 | TC-UI-5 | UX-1 | Back from a clip with the gesture: held at any point, a short swipe, taken back; and the back button | Never both screens at once; the clip page is gone within 0.35 s; taken back, it is as before | JVM |
+| TC-UI-6 | UX-1 | Cards of the library with a short and a very long title, without details, with every kind of pill, at 100 and 130 % text | All equally high | JVM |
+| TC-UI-7 | UX-1 | The floating bar over black and over white, and while a page scrolls behind it | Its words have a contrast of 4.5; what shows through moves with the page | JVM, Emulator |
 | TC-A11Y-1 | A11Y-1 | Contrast of every pair in brief §4.1, blended colours included | At least the **Needed** column | JVM |
 | TC-A11Y-2 | A11Y-1 | Touch targets | ≥ 48 dp | JVM |
 | TC-A11Y-3 | A11Y-1 | 200 % text on all screens, Bangla titles | Nothing cut off | JVM |
