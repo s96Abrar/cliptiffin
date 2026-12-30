@@ -130,8 +130,6 @@ android {
         disable += listOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
         // The app is for phones, and the engine doubles the size with every ABI.
         disable += "ChromeOsAbiSupport"
-        // P2.2 adds all texts and icons long before the screens that use them. P10.1 removes this line.
-        disable += "UnusedResources"
     }
 }
 
