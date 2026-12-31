@@ -7,7 +7,7 @@ For a real phone, 64-bit, Android 10 or later. Each block takes about 10 minutes
 ## 1. Install (once)
 - [ ] GitHub → Actions → **Preview APK** → Run workflow on `main`. Download the zip on the phone and install it (release plan §4 and §5).
 - [ ] The app is called "ClipTiffin Preview". Settings, at the bottom, shows a version.
-- [ ] GitHub → Settings: `main` is protected (pull request, `check`, `release-build`, `device`), Dependabot security updates and secret scanning are on.
+- [ ] GitHub → Settings: `main` is protected (pull request, `check`, `release-build`), Dependabot security updates and secret scanning are on.
 
 ## 2. Save links
 - [ ] Share three videos from the YouTube app and three from Facebook to ClipTiffin. "Saved" comes at once, also when the app wasn't open.

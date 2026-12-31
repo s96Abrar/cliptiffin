@@ -9,7 +9,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Every commit on main gets its own run to the end, because a release needs one. A pull request only needs its newest.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -62,7 +63,10 @@ jobs:
       - name: At most 35 MB, arm64 only, unsigned
         run: scripts/check_release_apk.sh app/build/outputs/apk/release/app-release-unsigned.apk 36700160
 
+  # About 13 minutes, so a pull request doesn't wait for it. It runs on main after every merge, and no release goes out
+  # before it is green for that commit. For a risky change, start device-extra.yml by hand on the branch.
   device:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

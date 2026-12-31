@@ -1286,7 +1286,7 @@ Also checked: the intent filters of everything exported (key `filters` in the fi
 ### 12.2 Workflows
 | File | Starts | Jobs |
 |---|---|---|
-| `ci.yml` | every pull request, and pushes to main | `check`, `release-build`, `device`; in parallel |
+| `ci.yml` | every pull request, and pushes to main | `check`, `release-build`; on main also `device`; in parallel |
 | `device-extra.yml` | nightly on main, and by hand | Emulator tests on API 29 (there also TC-SEC-5) and on a 16 KB-page image; from phase 10 an update over the last version and a rehearsed release with a throwaway key |
 | `preview-apk.yml` | by hand | Preview APK in a zip |
 | `live-spike.yml` | by hand, from phase 5 | Real sites, public test links only |
