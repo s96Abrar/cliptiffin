@@ -134,7 +134,7 @@ A version with a hyphen, such as `1.0.0-rc.2`, becomes a pre-release. One withou
 4. A job failed? Open it, the last line says why. Correct it and choose **Re-run failed jobs**.
 5. A fault in the app: fix it on `main` with the next number, `1.0.0-rc.2`. A version that is out is never replaced.
 
-1.0.0 followed 1.0.0-rc.1 on the same day, at the owner's wish and with the same app. After a larger change, use a release candidate for a week first.
+1.0.0 followed 1.0.0-rc.1 on the same day, at the owner's wish and with one small repair. After a larger change, use a release candidate for a week first.
 
 ## 10. Checklist for each release
 - [ ] All JVM, CI and Emulator tests are green on this commit

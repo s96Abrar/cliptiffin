@@ -4,7 +4,10 @@ Each release gets a heading with only its version, such as `## 1.0.0`. The relea
 
 ## 1.0.0
 
-The first version for everyone. The app is the same as 1.0.0-rc.1, so it installs over it and your library stays.
+The first version for everyone. It installs over 1.0.0-rc.1 and your library stays.
+
+**New since 1.0.0-rc.1**
+- Search: emptying the box clears the old results at once
 
 **What it does**
 - Share a link from YouTube or Facebook to ClipTiffin. It is saved in a moment; nothing is downloaded until you ask for it
