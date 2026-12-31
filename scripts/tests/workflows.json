@@ -152,15 +152,15 @@
     },
     {
       "file": "release.yml",
-      "replace": "    tags: [\"v*\"]\n",
-      "with": "    tags: [\"v*\"]\n    branches: [main]\n",
-      "expect": "starts for a tag"
+      "replace": "    branches: [main]\n",
+      "with": "    branches: [\"**\"]\n",
+      "expect": "starts for a new version"
     },
     {
       "file": "release.yml",
-      "replace": "    tags: [\"v*\"]\n",
-      "with": "    tags: [\"v*\"]\n  workflow_dispatch:\n",
-      "expect": "starts for a tag"
+      "replace": "  workflow_dispatch:\n",
+      "with": "  workflow_dispatch:\n  pull_request:\n",
+      "expect": "starts for a new version"
     },
     {
       "file": "release.yml",

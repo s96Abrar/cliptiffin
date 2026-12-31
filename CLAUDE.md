@@ -31,7 +31,7 @@ You are one of three: **preparer** (writes `docs/phases/phase-N.md`), **implemen
 13. Deleting a clip deletes its files, also from the gallery. The app says so first, and offers Undo.
 14. `EXTRACTOR_OUTDATED` jobs stay `FAILED`, are shown under Next with "Check now", and are queued again after an engine update (TRD §7.4, §7.9).
 15. Pull requests never contact the live sites. Only the workflows started by hand do, with public test links and no keys.
-16. Never create a tag, a release or a release key. Only the owner does. `config/preview.p12` is public on purpose.
+16. Never create a tag, a release or a release key, and never approve or reject the job `sign` of `release.yml`. Only the owner does. A new number in `version.txt` on `main` starts a release, so change it only when the owner asked for that version. `config/preview.p12` is public on purpose.
 17. An **owner check** is never ticked by an agent.
 18. No player and no play controls inside the app; files open in the phone's player.
 

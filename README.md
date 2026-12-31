@@ -34,7 +34,7 @@ Your library stays on your phone. ClipTiffin has no server, no sign-up and no tr
 It is free, and its code is open for everyone to read.
 
 ## Get the app
-> **The first version is 1.0.0-rc.1**, one to try before 1.0.0. You’ll find it under [Releases](https://github.com/s96Abrar/cliptiffin/releases). Is that page still empty? Then it is about to come out: choose **Watch → Custom → Releases** at the top of this page to hear about it.
+> **1.0.0-rc.1 is out**, a first version to try before 1.0.0. Get it under [Releases](https://github.com/s96Abrar/cliptiffin/releases). To hear about the next one, choose **Watch → Custom → Releases** at the top of this page.
 
 You’ll need a 64-bit phone with **Android 10 or later**. Then:
 
