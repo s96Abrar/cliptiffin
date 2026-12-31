@@ -1,7 +1,5 @@
 # Changelog
 
-Nothing released yet. The first entry below is ready for the owner's tag.
-
 Each release gets a heading with only its version, such as `## 1.0.0`. The release workflow looks for it and uses the text below it.
 
 ## 1.0.0-rc.1

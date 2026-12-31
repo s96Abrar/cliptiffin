@@ -3,7 +3,7 @@
 Version: 0.4   Status: In review   Last updated: 2026-12-30
 Changelog: 0.4 version 1.0.0-rc.1 prepared; 0.3 first version
 
-**Nothing is released yet.** There is no public version, no tag and no release key. The tag workflow stays inactive until the owner adds the key (§7). Until then only the preview app exists.
+**What is out** stands on the [Releases page](https://github.com/s96Abrar/cliptiffin/releases). Before the first tag there is nothing there. The tag workflow stays inactive until the owner adds the key (§7). Until then only the preview app exists.
 
 **Prepared for 1.0.0-rc.1:** `version.txt`, the changelog, the workflow and its rehearsal. **Left for the owner:** §7 once, then §9 from step 3 on.
 
@@ -90,7 +90,7 @@ Do this once, on your own computer, when you decide to release. Not in a cloud s
    keytool -genkeypair -storetype PKCS12 -keystore release.p12 -alias cliptiffin \
      -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=ClipTiffin"
    ```
-2. Note its fingerprint. It goes into `README.md` later, so others can check the app.
+2. Note its fingerprint. It is in `README.md` too, so others can check the app.
    ```bash
    keytool -list -v -keystore release.p12 -alias cliptiffin | grep SHA256
    ```
@@ -100,7 +100,7 @@ Do this once, on your own computer, when you decide to release. Not in a cloud s
    ```
 3. Keep two copies of `release.p12` and the password, in two places, for example a password manager and a USB stick. **If the key is lost, the installed app can never be updated.** Everyone must then export, remove, install and import.
 4. On GitHub: **Settings → Environments → New environment**, name `release`.
-   - **Required reviewers:** yourself.
+   - **Required reviewers:** yourself. Leave "Prevent self-review" off, or you can't approve your own tag.
    - **Deployment branches and tags:** Selected; add a rule for tags: `v*`.
 5. In that environment, not in the repository's secrets, add:
 
@@ -109,7 +109,7 @@ Do this once, on your own computer, when you decide to release. Not in a cloud s
    | `RELEASE_KEY_BASE64` | Output of `base64 -w0 release.p12` (on a Mac: `base64 -i release.p12`) |
    | `RELEASE_KEY_PASSWORD` | The password |
 
-6. **Settings → Rules → Rulesets → New tag ruleset**: pattern `v*`, only you may create, change or delete such tags.
+6. **Settings → Rules → Rulesets → New tag ruleset**: pattern `v*`, switch on "Restrict creations", "Restrict updates", "Restrict deletions" and "Block force pushes". **Bypass list → Add bypass → Repository admin → Always allow.** With an empty list nobody may make such a tag, not even you, and the push of the tag is refused.
 7. On the environment's page add the variable `RELEASE_READY` = `yes`. This makes the workflow active.
 
 Required reviewers need a public repository, or a paid plan for a private one. Without them, do not add the key; sign on your own computer instead with `scripts/rehearse_release.sh --key <file>`, which asks for the password.
@@ -127,8 +127,8 @@ You look at the draft and publish it yourself. No other workflow can use the env
 
 ## 9. Steps for 1.0
 1. The owner checks of all phases are ticked in `status.md`.
-2. Done in phase 11: `version.txt` is `1.0.0-rc.1`, and `docs/release/CHANGELOG.md` has its entry. Only `config/release-certificate.txt` is still missing (§7, step 2).
-3. Tag it, on your computer:
+2. Done in phase 11: `version.txt` is `1.0.0-rc.1`, and `docs/release/CHANGELOG.md` has its entry. `config/release-certificate.txt` has the fingerprint that the owner gave on 2026-12-31.
+3. Wait until `check`, `release-build` and `device` are green for the newest commit on `main`, about 20 minutes after the merge; `verify` refuses the tag before that. Then tag it, on your computer:
    ```bash
    git switch main && git pull
    git tag -a v1.0.0-rc.1 -m "ClipTiffin 1.0.0-rc.1"

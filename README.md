@@ -34,7 +34,7 @@ Your library stays on your phone. ClipTiffin has no server, no sign-up and no tr
 It is free, and its code is open for everyone to read.
 
 ## Get the app
-> **Almost ready.** The first version isn’t out yet. When it is, you’ll find it under [Releases](https://github.com/s96Abrar/cliptiffin/releases). To hear about it, choose **Watch → Custom → Releases** at the top of this page.
+> **The first version is 1.0.0-rc.1**, one to try before 1.0.0. You’ll find it under [Releases](https://github.com/s96Abrar/cliptiffin/releases). Is that page still empty? Then it is about to come out: choose **Watch → Custom → Releases** at the top of this page to hear about it.
 
 You’ll need a 64-bit phone with **Android 10 or later**. Then:
 
@@ -73,6 +73,18 @@ Hardly any. The words of a ten-minute clip need about 35 KB, less than one small
 <summary><b>A download stopped working. What now?</b></summary>
 
 Sites change often. Open **Settings → Download engine → Check now**; that repairs most of it. If not, [tell us](https://github.com/s96Abrar/cliptiffin/issues/new/choose). Everything there is public, so leave out private links.
+</details>
+
+<details>
+<summary><b>How do I know that a file is really ClipTiffin?</b></summary>
+
+Take it from [Releases](https://github.com/s96Abrar/cliptiffin/releases) here. If you got it elsewhere, compare its signature. Every real version is signed with the certificate that has this SHA-256 fingerprint:
+
+```
+5ff4528a1f1e85510bcd7e64bbe9908a130325704f5e879c550c8053552ed4bf
+```
+
+On a computer with the Android build tools, `apksigner verify --print-certs` shows the one of your file. Android itself refuses an update with another signature.
 </details>
 
 <details>
