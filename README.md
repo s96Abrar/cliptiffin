@@ -76,6 +76,18 @@ Sites change often. Open **Settings → Download engine → Check now**; that re
 </details>
 
 <details>
+<summary><b>How do I know that a file is really ClipTiffin?</b></summary>
+
+Take it from [Releases](https://github.com/s96Abrar/cliptiffin/releases) here. If you got it elsewhere, compare its signature. Every real version is signed with the certificate that has this SHA-256 fingerprint:
+
+```
+5ff4528a1f1e85510bcd7e64bbe9908a130325704f5e879c550c8053552ed4bf
+```
+
+On a computer with the Android build tools, `apksigner verify --print-certs` shows the one of your file. Android itself refuses an update with another signature.
+</details>
+
+<details>
 <summary><b>Can it save private or paid videos?</b></summary>
 
 No, and it won’t. It never signs in to a site.

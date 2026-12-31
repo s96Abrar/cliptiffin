@@ -90,7 +90,7 @@ Do this once, on your own computer, when you decide to release. Not in a cloud s
    keytool -genkeypair -storetype PKCS12 -keystore release.p12 -alias cliptiffin \
      -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=ClipTiffin"
    ```
-2. Note its fingerprint. It goes into `README.md` later, so others can check the app.
+2. Note its fingerprint. It is in `README.md` too, so others can check the app.
    ```bash
    keytool -list -v -keystore release.p12 -alias cliptiffin | grep SHA256
    ```
@@ -127,7 +127,7 @@ You look at the draft and publish it yourself. No other workflow can use the env
 
 ## 9. Steps for 1.0
 1. The owner checks of all phases are ticked in `status.md`.
-2. Done in phase 11: `version.txt` is `1.0.0-rc.1`, and `docs/release/CHANGELOG.md` has its entry. Only `config/release-certificate.txt` is still missing (§7, step 2).
+2. Done in phase 11: `version.txt` is `1.0.0-rc.1`, and `docs/release/CHANGELOG.md` has its entry. `config/release-certificate.txt` has the fingerprint that the owner gave on 2026-12-31.
 3. Wait until `check`, `release-build` and `device` are green for the newest commit on `main`, about 20 minutes after the merge; `verify` refuses the tag before that. Then tag it, on your computer:
    ```bash
    git switch main && git pull
