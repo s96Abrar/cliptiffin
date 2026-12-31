@@ -1,8 +1,8 @@
 # Lifecycle status: ClipTiffin 1.0 (native Android, no backend)
 
-Updated: 2026-12-31   Phase: 11 finished   Next step: the owner uses 1.0.0-rc.1 for a week, then 1.0.0 (`docs/release/release-plan.md` §9)
+Updated: 2026-12-31   Phase: 11 finished   Next step: the owner approves 1.0.0 (`docs/release/release-plan.md` §9)
 
-**1.0.0-rc.1 is out as a pre-release since 2026-12-31.** What is out stands on the [Releases page](https://github.com/s96Abrar/cliptiffin/releases). A test app comes from the "Preview APK" workflow.
+**1.0.0-rc.1 is out as a pre-release since 2026-12-31, and 1.0.0 waits for the owner's approval.** What is out stands on the [Releases page](https://github.com/s96Abrar/cliptiffin/releases). A test app comes from the "Preview APK" workflow.
 
 | Area | State | File |
 |---|---|---|
