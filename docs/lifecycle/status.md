@@ -1,8 +1,8 @@
 # Lifecycle status: ClipTiffin 1.0 (native Android, no backend)
 
-Updated: 2026-12-30   Phase: 11 finished   Next step: the owner makes the release key and the tag (`docs/release/release-plan.md` §7 and §9)
+Updated: 2026-12-31   Phase: 11 finished   Next step: the owner tags `v1.0.0-rc.1` (`docs/release/release-plan.md` §9)
 
-**Nothing is released.** There is no tag and no release key. A test app comes from the "Preview APK" workflow.
+**1.0.0-rc.1 is ready for the owner's tag.** What is out stands on the [Releases page](https://github.com/s96Abrar/cliptiffin/releases). A test app comes from the "Preview APK" workflow.
 
 | Area | State | File |
 |---|---|---|
@@ -68,6 +68,7 @@ The rulings on the critique, and their reasons, are in `critique-review.md`. Tec
 
 ## Owner checks
 Only the owner ticks these. All of them in plain words on one page: `docs/testing/owner-checks.md`.
+On 2026-12-31 the owner said that all of them are done. The boxes stay for the owner to tick.
 - [ ] Phase 1: branch protection, Dependabot and secret scanning switched on; first preview app installed
 - [ ] Phase 2: screenshots looked at
 - [ ] Phase 4: used with real links; TC-LIVE-4 and SP-2 (Facebook share links)
