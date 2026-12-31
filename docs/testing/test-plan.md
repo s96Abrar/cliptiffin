@@ -1,14 +1,14 @@
 # Test plan: ClipTiffin v1
 
-Version: 0.3   Status: In review   Last updated: 2026-12-28
-Changelog: 0.3 "Where" for every case; new cases from the critique; screenshot, retry and caption contradictions fixed; device tests on every pull request · 0.2 emulator testing, online transcripts
+Version: 0.4   Status: In review   Last updated: 2026-12-28
+Changelog: 0.4 device tests run after the merge, not on pull requests · 0.3 "Where" for every case; new cases from the critique; screenshot, retry and caption contradictions fixed; device tests on every pull request · 0.2 emulator testing, online transcripts
 
 ## 1. Layers
 | Where | Tools | Runs | Network |
 |---|---|---|---|
 | **JVM** | JUnit 4, Truth, Turbine, coroutines-test, Robolectric (API 36, Java 21), work-testing, Compose test, Roborazzi, MockWebServer | Every pull request, job `check` | Local only |
 | **CI** | Python scripts and Gradle checks | Every pull request, jobs `check` and `release-build` | None |
-| **Emulator** | AndroidX test, Compose test, real MediaStore, Keystore, codecs, WorkManager and engine files | Every pull request on API 36, job `device`; nightly on API 29 and a 16 KB-page image | Local test server |
+| **Emulator** | AndroidX test, Compose test, real MediaStore, Keystore, codecs, WorkManager and engine files | On `main` after every merge on API 36, job `device`, and required for a release; nightly on API 29 and a 16 KB-page image | Local test server |
 | **Manual run** | GitHub workflows started by hand: `live-spike.yml` | When the phase asks, and before a release | Real sites, public test links, no keys |
 | **Owner** | A real phone, or an emulator on the owner's own computer | Before a phase is called finished, and before a release | Real sites, home connection |
 

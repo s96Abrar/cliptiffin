@@ -39,7 +39,8 @@ You are one of three: **preparer** (writes `docs/phases/phase-N.md`), **implemen
 - `./gradlew check` runs everything the `check` job needs, screenshots and Python checks included
 - `./gradlew :app:testDebugUnitTest --tests '*LinkParser*'` runs one test class. It does **not** compare screenshots
 - `./gradlew verifyRoborazziDebug` compares screenshots; `recordRoborazziDebug` updates them. Look at each changed image before committing
-- `./gradlew connectedDebugAndroidTest` needs an emulator; without one, use the `device` job
+- `./gradlew connectedDebugAndroidTest` needs an emulator. The `device` job runs it on `main` after each merge, not on pull requests
+- Before merging a change to screens, navigation, downloads, storage, the engine, the manifest or the build, run `gh workflow run device-extra.yml --ref <branch>` and wait for green. If `device` is red on `main`, repair that before anything else
 
 ## Stop and ask when
 A test has failed three times, a fixture looks wrong, or the documents disagree. Say what you tried.
