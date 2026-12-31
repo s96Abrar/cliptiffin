@@ -12,6 +12,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
@@ -81,9 +82,17 @@ class CleanApp : ExternalResource() {
     }
 }
 
-fun ComposeTestRule.wait(what: SemanticsMatcher) = waitUntil(15_000) { onAllNodes(what).fetchSemanticsNodes().isNotEmpty() }
+fun ComposeTestRule.wait(what: SemanticsMatcher) = waitOrShow { onAllNodes(what).fetchSemanticsNodes().isNotEmpty() }
 
-fun ComposeTestRule.waitGone(what: SemanticsMatcher) = waitUntil(15_000) { onAllNodes(what).fetchSemanticsNodes().isEmpty() }
+fun ComposeTestRule.waitGone(what: SemanticsMatcher) = waitOrShow { onAllNodes(what).fetchSemanticsNodes().isEmpty() }
+
+/** Fails like any other wait, but leaves a picture of what stood there instead. */
+private fun ComposeTestRule.waitOrShow(condition: () -> Boolean) = try {
+    waitUntil(15_000, condition)
+} catch (late: ComposeTimeoutException) {
+    savePhoneScreenshot("waited-in-vain-${SystemClock.elapsedRealtime()}")
+    throw late
+}
 
 /** Leaves a sheet with a text field: the phone's Back closes an open keyboard first and the sheet only then. */
 fun ComposeTestRule.goBackPastKeyboard(what: SemanticsMatcher) {
