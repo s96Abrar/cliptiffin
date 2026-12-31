@@ -42,14 +42,15 @@ class SearchViewModel(
     private val results = MutableStateFlow(Results())
 
     val state: StateFlow<SearchUiState> = combine(query, results, settings.settings.map { it.recentSearches }.distinctUntilChanged()) { query, found, recent ->
-        SearchUiState(query, recent, found.searching, found.hits, found.hitsFor)
+        // The words change first and the results a moment later. Old results never stand beside an emptied box.
+        if (tooShort(query.trim())) SearchUiState(query, recent) else SearchUiState(query, recent, found.searching, found.hits, found.hitsFor)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchUiState(query.value))
 
     init {
         viewModelScope.launch {
             var lastRound = 0
             combine(query, round) { query, round -> query.trim() to round }.distinctUntilChanged().collectLatest { (words, round) ->
-                if (words.codePointCount(0, words.length) < FEWEST) {
+                if (tooShort(words)) {
                     results.value = Results()
                     return@collectLatest
                 }
@@ -70,6 +71,8 @@ class SearchViewModel(
 
     /** The screen can be seen again: a clip may have been deleted, or lost its text. */
     fun refresh() = round.update { it + 1 }
+
+    private fun tooShort(words: String) = words.codePointCount(0, words.length) < FEWEST
 
     /** Where a tapped result leads: to the line, or to the clip. Only now is the search worth remembering. */
     fun open(hit: SearchHit): Route {

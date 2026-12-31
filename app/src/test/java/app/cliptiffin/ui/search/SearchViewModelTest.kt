@@ -12,7 +12,9 @@ import app.cliptiffin.ui.nav.Route
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -84,6 +86,24 @@ class SearchViewModelTest {
         assertThat(searches).isEqualTo(2)
         page.type("")
         assertThat(page.state.first { it.query.isEmpty() && !it.searching }.hits).isNull()
+    }
+
+    /** The words change at once, the results only when the search before has let go. Here that takes as long as the test likes. */
+    @Test
+    fun `an emptied box never stands beside the old results, not even for a moment`() = rigTest { rig ->
+        rig.text(1, "soak the rice")
+        var gate = CompletableDeferred(Unit)
+        val page = rig.searchPage(pause = { withContext(NonCancellable) { gate.await() } })
+        page.type("soak")
+        page.found("soak")
+        gate = CompletableDeferred()
+        page.type("rice")
+        page.state.first { it.query == "rice" && it.searching }
+        page.type("")
+        val emptied = page.state.first { it.query.isEmpty() }
+        gate.complete(Unit)
+        assertThat(emptied.hits).isNull()
+        assertThat(emptied.searching).isFalse()
     }
 
     @Test
