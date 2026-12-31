@@ -1290,7 +1290,7 @@ Also checked: the intent filters of everything exported (key `filters` in the fi
 | `device-extra.yml` | nightly on main, and by hand | Emulator tests on API 29 (there also TC-SEC-5) and on a 16 KB-page image; from phase 10 an update over the last version and a rehearsed release with a throwaway key |
 | `preview-apk.yml` | by hand | Preview APK in a zip |
 | `live-spike.yml` | by hand, from phase 5 | Real sites, public test links only |
-| `release.yml` | tag `v*`, from phase 10 | Signed release. **Inactive until the owner adds the key** |
+| `release.yml` | new number in `version.txt` on `main`, or by hand | Signed release, **after the owner's approval** |
 
 | Job | What must be green |
 |---|---|
@@ -1305,7 +1305,7 @@ Emulator set-up: `ubuntu-latest`, KVM rule enabled, `reactivecircus/android-emul
 - `permissions: contents: read` at the top of every file. Only the publishing job of `release.yml` gets more.
 - `pull_request` only, never `pull_request_target`. `ci.yml`, `device-extra.yml`, `preview-apk.yml` and `live-spike.yml` use no secrets.
 - Runs by hand print no links and no raw engine output.
-- `release.yml` has three jobs: *verify* checks the tag and that the required checks were green; *build* makes an unsigned APK without secrets and without a restored cache; *sign* runs in the protected environment `release`, waits for the owner's approval, and uses only `apksigner` and `gh`. No Gradle there and no third-party action.
+- `release.yml` has three jobs: *verify* checks the version and changelog and waits for green required checks; *build* makes an unsigned APK without secrets and without a restored cache; *sign* runs in the protected environment `release`, waits for the owner's approval, and uses only `apksigner` and `gh`. No Gradle there and no third-party action.
 - Dependabot opens security fixes and action updates only. The owner reviews each. Nothing is merged automatically.
 
 ## 13. Budgets

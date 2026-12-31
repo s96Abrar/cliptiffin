@@ -71,8 +71,8 @@ def check_release(name, text):
     before = text.partition("\njobs:\n")[0] + head
     if not jobs or re.search(r"\bsecrets\b", before):
         problems.append(f"{name}: secrets only inside a job")
-    if not re.search(r"^on:\n  push:\n    tags: \[\"v\*\"\]\n(?=\S|\n)", text, re.M):
-        problems.append(f"{name}: starts for a tag v* and nothing else")
+    if not re.search(r"^on:\n  push:\n    branches: \[main\]\n    paths: \[version\.txt\]\n  workflow_dispatch:\n(?=\S|\n)", text, re.M):
+        problems.append(f"{name}: starts for a new version on main or by hand, and for nothing else")
     for job in jobs:
         protected = re.search(r"^    environment: release\b", job, re.M)
         if re.search(r"\bsecrets\b", job) and not protected:

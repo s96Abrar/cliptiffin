@@ -1,8 +1,8 @@
 # Lifecycle status: ClipTiffin 1.0 (native Android, no backend)
 
-Updated: 2026-12-31   Phase: 11 finished   Next step: the owner tags `v1.0.0-rc.1` (`docs/release/release-plan.md` §9)
+Updated: 2026-12-31   Phase: 11 finished   Next step: the owner uses 1.0.0-rc.1 for a week, then 1.0.0 (`docs/release/release-plan.md` §9)
 
-**1.0.0-rc.1 is ready for the owner's tag.** What is out stands on the [Releases page](https://github.com/s96Abrar/cliptiffin/releases). A test app comes from the "Preview APK" workflow.
+**1.0.0-rc.1 is out as a pre-release since 2026-12-31.** What is out stands on the [Releases page](https://github.com/s96Abrar/cliptiffin/releases). A test app comes from the "Preview APK" workflow.
 
 | Area | State | File |
 |---|---|---|
@@ -12,7 +12,7 @@ Updated: 2026-12-31   Phase: 11 finished   Next step: the owner tags `v1.0.0-rc.
 | PRD, TRD, App flow, Design brief, Plan | 0.3 | `docs/sdlc/` |
 | Licences | 0.4; made by a script from what is shipped. Some sources couldn't be reached and are listed there | `docs/legal/licences.md` |
 | Test plan and fixtures | 0.3; fixtures checked by script | `docs/testing/` |
-| Release plan | 0.3 | `docs/release/release-plan.md` |
+| Release plan | 0.5 | `docs/release/release-plan.md` |
 | Code | All eleven phases built; preview app only | `app/` |
 
 ## Phases
@@ -52,7 +52,7 @@ The rulings on the critique, and their reasons, are in `critique-review.md`. Tec
 | # | Decision |
 |---|---|
 | D-13 | The library shows cards of one size, and the bar at the bottom floats and shows the page blurred |
-| D-14 | A release is prepared. The key and the tag are made by the owner |
+| D-14 | The owner makes the key and approves every release. The workflow makes the tag (2026-12-31, at the owner's wish; before that the owner made it) |
 
 ## Decided when the owner created the repository
 | # | Decision |

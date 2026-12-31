@@ -1,11 +1,11 @@
 # Release plan: ClipTiffin
 
-Version: 0.4   Status: In review   Last updated: 2026-12-30
-Changelog: 0.4 version 1.0.0-rc.1 prepared; 0.3 first version
+Version: 0.5   Status: In review   Last updated: 2026-12-31
+Changelog: 0.5 a release needs only the owner's approval; 0.4 version 1.0.0-rc.1 prepared; 0.3 first version
 
-**What is out** stands on the [Releases page](https://github.com/s96Abrar/cliptiffin/releases). Before the first tag there is nothing there. The tag workflow stays inactive until the owner adds the key (§7). Until then only the preview app exists.
+**What is out** stands on the [Releases page](https://github.com/s96Abrar/cliptiffin/releases). The first was 1.0.0-rc.1 on 2026-12-31.
 
-**Prepared for 1.0.0-rc.1:** `version.txt`, the changelog, the workflow and its rehearsal. **Left for the owner:** §7 once, then §9 from step 3 on.
+**A release in one line:** a pull request with a new number in `version.txt` is merged, and you approve once (§9).
 
 ## 1. The three apps
 | Build | Application id | Name on the phone | Signed with | For |
@@ -100,8 +100,8 @@ Do this once, on your own computer, when you decide to release. Not in a cloud s
    ```
 3. Keep two copies of `release.p12` and the password, in two places, for example a password manager and a USB stick. **If the key is lost, the installed app can never be updated.** Everyone must then export, remove, install and import.
 4. On GitHub: **Settings → Environments → New environment**, name `release`.
-   - **Required reviewers:** yourself. Leave "Prevent self-review" off, or you can't approve your own tag.
-   - **Deployment branches and tags:** Selected; add a rule for tags: `v*`.
+   - **Required reviewers:** yourself. Leave "Prevent self-review" off, or you can't approve your own release.
+   - **Deployment branches and tags:** Selected; add a rule for branches: `main`. No rule for tags.
 5. In that environment, not in the repository's secrets, add:
 
    | Secret | Value |
@@ -109,35 +109,32 @@ Do this once, on your own computer, when you decide to release. Not in a cloud s
    | `RELEASE_KEY_BASE64` | Output of `base64 -w0 release.p12` (on a Mac: `base64 -i release.p12`) |
    | `RELEASE_KEY_PASSWORD` | The password |
 
-6. **Settings → Rules → Rulesets → New tag ruleset**: pattern `v*`, switch on "Restrict creations", "Restrict updates", "Restrict deletions" and "Block force pushes". **Bypass list → Add bypass → Repository admin → Always allow.** With an empty list nobody may make such a tag, not even you, and the push of the tag is refused.
+6. **Settings → Rules → Rulesets → New tag ruleset**: pattern `v*`, switch on "Restrict updates", "Restrict deletions" and "Block force pushes", with an empty bypass list: a version that is out can't be changed by anyone. Leave "Restrict creations" **off**, because the workflow makes the tag. A tag starts nothing.
 7. On the environment's page add the variable `RELEASE_READY` = `yes`. This makes the workflow active.
 
 Required reviewers need a public repository, or a paid plan for a private one. Without them, do not add the key; sign on your own computer instead with `scripts/rehearse_release.sh --key <file>`, which asks for the password.
 
 ## 8. How the release workflow works
-`release.yml` starts only for a tag `v*`.
+`release.yml` starts when a new number in `version.txt` reaches `main`. It can also be started by hand: **Actions → Release → Run workflow**, branch `main`.
 
 | Job | Does | Has the key |
 |---|---|---|
-| `verify` | The tag is on `main`; tag, `version.txt` and changelog agree; `check`, `release-build` and `device` were green for this commit; the certificate list is at most 90 days old; `config/release-certificate.txt` is there | No |
-| `build` | Builds the unsigned APK without a restored cache | No |
-| `sign` | Runs in the environment `release`, after your approval. Reads `RELEASE_READY`; without `yes` it stops with "Release key not set up". Signs with `apksigner`, checks the fingerprint, writes `SHA256SUMS`, makes a **draft** release with the APK, the sums and the mapping file | Yes |
+| `verify` | The version isn't out yet and the changelog describes it; `config/release-certificate.txt` is there; the certificate list is at most 90 days old; the commit is on `main`. Then it waits until `check`, `release-build` and `device` are green for this commit, at most an hour | No |
+| `build` | Builds the unsigned APK without a restored cache. Shows the version and its changelog on the page of the run | No |
+| `sign` | Runs in the environment `release`, **after your approval**. Reads `RELEASE_READY`; without `yes` it stops with "Release key not set up". Signs with `apksigner`, checks the fingerprint, writes `SHA256SUMS`, then makes the tag and publishes the release with the APK, the sums and the mapping file | Yes |
 
-You look at the draft and publish it yourself. No other workflow can use the environment.
+A version with a hyphen, such as `1.0.0-rc.2`, becomes a pre-release. One without becomes the latest release. No other workflow can use the environment.
 
-## 9. Steps for 1.0
-1. The owner checks of all phases are ticked in `status.md`.
-2. Done in phase 11: `version.txt` is `1.0.0-rc.1`, and `docs/release/CHANGELOG.md` has its entry. `config/release-certificate.txt` has the fingerprint that the owner gave on 2026-12-31.
-3. Wait until `check`, `release-build` and `device` are green for the newest commit on `main`, about 20 minutes after the merge; `verify` refuses the tag before that. Then tag it, on your computer:
-   ```bash
-   git switch main && git pull
-   git tag -a v1.0.0-rc.1 -m "ClipTiffin 1.0.0-rc.1"
-   git push origin v1.0.0-rc.1
-   ```
-4. Open the run on the Actions page, look at `verify` and `build`, then **Review deployments → Approve**.
-5. Mark the draft as a **pre-release** and publish it. Install it. Move your library over (§6). Use it for a week.
-6. A fault: fix it on `main`, then `v1.0.0-rc.2`. Never move a tag that was pushed.
-7. No fault: a pull request with `1.0.0`, then tag `v1.0.0`, approve, publish.
+**Your approval is the only gate, and what comes after it is public at once.** So keep yourself as the required reviewer.
+
+## 9. Steps for a release
+1. A pull request with the new number in `version.txt` and its part in `docs/release/CHANGELOG.md`. Merge it.
+2. After about 25 minutes GitHub asks you for a review, by e-mail and on the page of the run. Go through §10, then **Review deployments → release → Approve and deploy**. A few minutes later it is out.
+3. Not now? **Reject**, or leave it: after 30 days it ends by itself. Nothing was signed or published. Start it again by hand when you want it.
+4. A job failed? Open it, the last line says why. Correct it and choose **Re-run failed jobs**.
+5. A fault in the app: fix it on `main` with the next number, `1.0.0-rc.2`. A version that is out is never replaced.
+
+For 1.0: use 1.0.0-rc.1 for a week (moving your library: §6). No fault: release `1.0.0`.
 
 ## 10. Checklist for each release
 - [ ] All JVM, CI and Emulator tests are green on this commit
@@ -149,7 +146,7 @@ You look at the draft and publish it yourself. No other workflow can use the env
 - [ ] Certificate list at most 90 days old
 - [ ] Changelog in plain words, with known limits
 - [ ] The source of this commit is reachable for everyone who gets the APK (§12)
-- [ ] The draft's APK is signed with the right fingerprint: `apksigner verify --print-certs`
+- [ ] After it is out: it installs over the version before
 
 ## 11. When a release is bad
 Android can't go back to a lower version without removing the app, and removing it deletes the library.
