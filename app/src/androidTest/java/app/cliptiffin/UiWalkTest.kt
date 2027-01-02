@@ -33,6 +33,7 @@ import app.cliptiffin.testing.savePhoneScreenshot
 import app.cliptiffin.testing.tapInOtherApp
 import app.cliptiffin.testing.wait
 import app.cliptiffin.testing.waitGone
+import app.cliptiffin.testing.waitOrShow
 import app.cliptiffin.ui.nav.canBlurBehind
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
@@ -55,13 +56,23 @@ class UiWalkTest {
 
     /**
      * A row of the settings page may be below the fold on a small phone: the page scrolls to it first. The page runs on
-     * behind the navigation bar, so a row that has just come into view is scrolled further, clear of the bar.
+     * behind the navigation bar, so a row that has just come into view is scrolled further, clear of the bar. The tap
+     * waits until the row stands still there: on a slow phone it once came too early and hit the bar instead.
      */
     private fun tapScrolled(text: String) {
         val row = compose.onNode(hasText(text) and hasClickAction()).performScrollTo()
         val bar = compose.onNode(hasText("Library") and isSelectable()).fetchSemanticsNode().boundsInRoot.top
-        val behind = row.fetchSemanticsNode().boundsInRoot.bottom - bar
-        if (behind > 0) compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, behind) }
+        var before = Float.NaN
+        compose.waitOrShow {
+            // Not the bounds: those are cut off at the edge of the screen, and empty while the row is still below it.
+            val node = row.fetchSemanticsNode()
+            val top = node.positionInRoot.y
+            val behind = top + node.size.height - bar
+            val still = top == before
+            before = top
+            if (still && behind > 0) compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, behind) }
+            still && top >= 0 && behind <= 0
+        }
         row.performClick()
     }
 
