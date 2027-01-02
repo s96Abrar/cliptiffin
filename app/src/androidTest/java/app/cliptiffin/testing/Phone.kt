@@ -87,7 +87,7 @@ fun ComposeTestRule.wait(what: SemanticsMatcher) = waitOrShow { onAllNodes(what)
 fun ComposeTestRule.waitGone(what: SemanticsMatcher) = waitOrShow { onAllNodes(what).fetchSemanticsNodes().isEmpty() }
 
 /** Fails like any other wait, but leaves a picture of what stood there instead. */
-private fun ComposeTestRule.waitOrShow(condition: () -> Boolean) = try {
+fun ComposeTestRule.waitOrShow(condition: () -> Boolean) = try {
     waitUntil(15_000, condition)
 } catch (late: ComposeTimeoutException) {
     savePhoneScreenshot("waited-in-vain-${SystemClock.elapsedRealtime()}")
